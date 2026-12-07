@@ -62,7 +62,7 @@ class OpenTasksSource(private val context: Context) {
                 resolver.query(
                     Uri.parse("content://$authority/tasks"),
                     arrayOf("_id", "list_id", "title", "description", "due", "is_allday", "tz", "status", "completed"),
-                    "list_id IN (${byLocalId.keys.joinToString(",")}) AND (status < 2 OR completed >= ?)",
+                    "list_id IN (${byLocalId.keys.joinToString(",")}) AND (status IS NULL OR status < 2 OR completed >= ?)",
                     arrayOf(cutoff.toString()),
                     "due IS NULL, due ASC, title ASC",
                 )?.use { c ->
