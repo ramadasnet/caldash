@@ -136,13 +136,18 @@ private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEve
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(96.dp)) {
-            if (e.task != null) {
-                TaskMark(e)
-            } else if (e.allDay || (e.startDate != date && e.endDate != date)) {
-                Text(stringResource(R.string.all_day), style = MaterialTheme.typography.titleSmall, color = c.textSecondary)
-            } else {
-                Text(f.time(e.start), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
-                Text(f.time(e.end), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+            when {
+                e.task != null -> TaskMark(e)
+                e.allDay || (e.startDate != date && e.endDate != date) ->
+                    Text(stringResource(R.string.all_day), style = MaterialTheme.typography.titleSmall, color = c.textSecondary)
+                e.startDate != e.endDate && date == e.startDate ->
+                    Text(stringResource(R.string.from_time, f.time(e.start)), style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                e.startDate != e.endDate && date == e.endDate ->
+                    Text(stringResource(R.string.until_time, f.time(e.end)), style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                else -> {
+                    Text(f.time(e.start), style = MaterialTheme.typography.titleMedium, color = c.textPrimary)
+                    Text(f.time(e.end), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                }
             }
         }
         Box(Modifier.width(5.dp).height(40.dp).clip(RoundedCornerShape(3.dp)).background(Color(e.color)))
