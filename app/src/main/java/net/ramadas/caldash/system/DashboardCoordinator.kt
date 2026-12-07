@@ -1,0 +1,166 @@
+package net.ramadas.caldash.system
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import net.ramadas.caldash.MainActivity
+import net.ramadas.caldash.R
+import net.ramadas.caldash.billing.Entitlement
+import net.ramadas.caldash.billing.limitedTo
+import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.data.calendar.CalendarRepository
+import net.ramadas.caldash.data.settings.ScreenMode
+import net.ramadas.caldash.data.settings.Settings
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+
+/**
+ * Process-wide brain that decides screen state, fires event reminders and
+ * schedules the next alarm so it all keeps working while the screen is off.
+ */
+class DashboardCoordinator(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val settingsFlow: StateFlow<Settings?>,
+    private val entitlement: StateFlow<Entitlement>,
+    private val clock: StateFlow<Instant>,
+    private val calendars: CalendarRepository,
+    private val alarms: AlarmScheduler,
+    private val waker: ScreenWaker,
+    private val sounds: SoundPlayer,
+) {
+    private val _keepScreenOn = MutableStateFlow(true)
+    val keepScreenOn: StateFlow<Boolean> = _keepScreenOn.asStateFlow()
+
+    private val _reminders = MutableStateFlow<List<ReminderPlanner.Reminder>>(emptyList())
+    val reminders: StateFlow<List<ReminderPlanner.Reminder>> = _reminders.asStateFlow()
+
+    @Volatile var activityVisible = false
+    private var lastInteraction: Instant = Instant.now()
+    private var upcoming: List<CalendarEvent> = emptyList()
+    private val shown = mutableSetOf<String>()
+    private val lock = Mutex()
+    private var started = false
+
+    fun start() {
+        if (started) return
+        started = true
+        createChannel()
+        scope.launch {
+            val day = clock.map { LocalDate.now() }.distinctUntilChanged()
+            combine(settingsFlow.filterNotNull(), entitlement.map { it.unlocked }.distinctUntilChanged(), calendars.changes, day) { s, unlocked, _, today ->
+                Triple(s, unlocked, today)
+            }.collectLatest { (s, _, today) ->
+                val selected = s.selectedCalendarIds.limitedTo(entitlement.value, Entitlement.FREE_CALENDARS)
+                val cals = calendars.loadCalendars(s.calendarColors).filter { it.id in selected }
+                upcoming = calendars.loadEvents(today.minusDays(1), today.plusDays(3), cals)
+                evaluate(fromAlarm = false)
+            }
+        }
+        scope.launch { clock.collect { evaluate(fromAlarm = false) } }
+    }
+
+    fun onInteraction() {
+        lastInteraction = Instant.now()
+        if (!_keepScreenOn.value) scope.launch { evaluate(fromAlarm = false) }
+    }
+
+    fun onAlarm(done: () -> Unit) {
+        start()
+        scope.launch {
+            try { evaluate(fromAlarm = true) } finally { done() }
+        }
+    }
+
+    fun dismissReminder(id: String) {
+        _reminders.value = _reminders.value.filterNot { it.id == id }
+        if (_reminders.value.isEmpty()) sounds.stop()
+    }
+
+    fun previewReminder(event: CalendarEvent) {
+        _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now()))
+        settingsFlow.value?.let { if (it.reminderSoundEnabled) sounds.play(it.reminderSound) }
+    }
+
+    private suspend fun evaluate(fromAlarm: Boolean) = lock.withLock {
+        val s = settingsFlow.value ?: return@withLock
+        val now = Instant.now()
+
+        val awake = ScreenPolicy.shouldBeAwake(now, s.screenMode, upcoming, lastInteraction)
+        val wasAwake = _keepScreenOn.value
+        _keepScreenOn.value = awake
+        if (awake && fromAlarm && s.screenMode != ScreenMode.ALWAYS_ON) waker.wakeScreen()
+        if (!awake && wasAwake && activityVisible) waker.turnOff()
+
+        // Drop reminder popups once their event has started a few minutes ago.
+        _reminders.value = _reminders.value.filter { now.isBefore(it.event.start.plus(Duration.ofMinutes(5))) }
+
+        if (s.remindersEnabled) {
+            val due = ReminderPlanner.due(now, upcoming, s.reminderMinutes, shown)
+            if (due.isNotEmpty()) {
+                due.forEach { shown += it.id }
+                _reminders.value = (_reminders.value.filterNot { r -> due.any { it.event.key == r.event.key } } + due)
+                    .sortedBy { it.event.start }
+                waker.wakeScreen()
+                lastInteraction = now
+                _keepScreenOn.value = true
+                if (s.reminderSoundEnabled) sounds.play(s.reminderSound)
+                if (!activityVisible) due.forEach { notify(it) }
+            }
+        }
+
+        val nextWake = ScreenPolicy.nextWake(now, s.screenMode, upcoming)
+        val nextReminder = if (s.remindersEnabled) ReminderPlanner.next(now, upcoming, s.reminderMinutes) else null
+        alarms.scheduleAt(listOfNotNull(nextWake, nextReminder).minOrNull())
+    }
+
+    private fun createChannel() {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+    }
+
+    private fun notify(r: ReminderPlanner.Reminder) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val open = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val title = r.event.title.ifBlank { context.getString(R.string.untitled_event) }
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(context.resources.getQuantityString(R.plurals.starts_in_minutes, r.minutesBefore, title, r.minutesBefore))
+            .setColor(r.event.color)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(r.id.hashCode(), n)
+    }
+
+    companion object {
+        private const val CHANNEL = "reminders"
+    }
+}
