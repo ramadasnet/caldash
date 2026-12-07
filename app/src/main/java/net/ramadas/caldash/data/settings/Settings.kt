@@ -1,0 +1,52 @@
+package net.ramadas.caldash.data.settings
+
+enum class DashboardView { MONTH, FIVE_DAYS, SCHEDULE, PER_CALENDAR }
+
+enum class ScreenMode { ALWAYS_ON, SMART, BATTERY_SAVER }
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class ThemeStyle { MATERIAL, GLASS, STARLIGHT, PAPER }
+
+enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
+
+enum class ReminderSound(val resName: String) {
+    CHIME("sound_chime"), MARIMBA("sound_marimba"), BELL("sound_bell"), BUBBLE("sound_bubble"), HARP("sound_harp")
+}
+
+data class Settings(
+    val selectedCalendarIds: Set<Long> = emptySet(),
+    val calendarColors: Map<Long, Int> = emptyMap(),
+    val selectedTaskListIds: Set<String> = emptySet(),
+    val googleTasksAccount: String? = null,
+    val allowEventEditing: Boolean = false,
+    val allowTaskCompletion: Boolean = false,
+    val screenMode: ScreenMode = ScreenMode.SMART,
+    val remindersEnabled: Boolean = true,
+    val reminderMinutes: List<Int> = DEFAULT_REMINDERS,
+    val reminderSoundEnabled: Boolean = false,
+    val reminderSound: ReminderSound = ReminderSound.CHIME,
+    val animationsEnabled: Boolean = true,
+    val fullScreen: Boolean = true,
+    val weatherEnabled: Boolean = false,
+    val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    val defaultView: DashboardView = DashboardView.MONTH,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeStyle: ThemeStyle = ThemeStyle.MATERIAL,
+    val showTasksPanel: Boolean = true,
+    val showCalendarLabels: Boolean = false,
+    val tasksOnCalendar: Boolean = false,
+    /** Tasks due more than this many days ahead are hidden. */
+    val taskHorizonDays: Int = DEFAULT_TASK_HORIZON,
+    /** Permanently delete completed tasks without a due date after [autoDeleteAfterDays]. */
+    val autoDeleteCompleted: Boolean = false,
+    val autoDeleteAfterDays: Int = DEFAULT_AUTO_DELETE_DAYS,
+    val proPurchased: Boolean = false,
+    val debugForcePro: Boolean = false,
+) {
+    companion object {
+        val DEFAULT_REMINDERS = listOf(60, 30, 5)
+        const val DEFAULT_TASK_HORIZON = 30
+        const val DEFAULT_AUTO_DELETE_DAYS = 30
+    }
+}
