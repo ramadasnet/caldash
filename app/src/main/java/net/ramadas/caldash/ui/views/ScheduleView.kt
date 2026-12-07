@@ -57,7 +57,7 @@ fun ScheduleView(
 ) {
     val c = Caldash.colors
     val f = LocalFormats.current
-    val grouped = remember(events, today, startDay) {
+    val grouped = remember(events, today, startDay, now) {
         (0 until days).map { startDay.plusDays(it.toLong()) }
             .map { d -> d to events.filter { it.occursOn(d) && (d != today || it.allDay || it.end.isAfter(now)) } }
             .filter { (d, l) -> l.isNotEmpty() || d == startDay }
