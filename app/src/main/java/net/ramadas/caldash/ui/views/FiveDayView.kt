@@ -80,7 +80,12 @@ fun FiveDayView(
     // Visible hour range adapts to the events, defaulting to 7:00–21:00.
     val firstHour = timed.values.flatten().minOfOrNull { it.start.atZone(zone).hour }?.coerceAtMost(7) ?: 7
     val lastHour = timed.values.flatten().maxOfOrNull {
-        val t = it.end.atZone(zone).toLocalTime(); if (t.minute > 0) t.hour + 1 else t.hour
+        val end = it.end.atZone(zone)
+        if (end.toLocalDate().isAfter(it.startDate)) 24
+        else {
+            val t = end.toLocalTime()
+            if (t.minute > 0 || t.second > 0 || t.nano > 0) t.hour + 1 else t.hour
+        }
     }?.coerceIn(21, 24) ?: 21
 
     Column(modifier.card().padding(top = 12.dp, bottom = 4.dp)) {
