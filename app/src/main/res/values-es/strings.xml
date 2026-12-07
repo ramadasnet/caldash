@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Views -->
+    <string name="view_month">Mes</string>
+    <string name="view_five_days">Próximos días</string>
+    <string name="view_schedule">Agenda</string>
+    <string name="view_per_calendar">Por calendario</string>
+    <string name="upcoming">Próximamente</string>
+    <string name="today">Hoy</string>
+    <string name="tomorrow">Mañana</string>
+    <string name="yesterday">Ayer</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+    <string name="all_day">Todo el día</string>
+    <string name="from_time">Desde las %1$s</string>
+    <string name="until_time">Hasta las %1$s</string>
+    <string name="nothing_planned">Nada previsto</string>
+    <string name="untitled_event">(Sin título)</string>
+    <plurals name="more_events">
+        <item quantity="one">+%1$d más</item>
+        <item quantity="many">+%1$d más</item>
+        <item quantity="other">+%1$d más</item>
+    </plurals>
+    <plurals name="event_count">
+        <item quantity="one">%1$d evento</item>
+        <item quantity="many">%1$d eventos</item>
+        <item quantity="other">%1$d eventos</item>
+    </plurals>
+
+    <!-- Empty states -->
+    <string name="welcome_title">Te damos la bienvenida a Caldash</string>
+    <string name="welcome_body">Caldash muestra los calendarios que ya están en este dispositivo. Permite el acceso al calendario para empezar.</string>
+    <string name="grant_calendar_access">Permitir acceso al calendario</string>
+    <string name="choose_calendars_title">Elige tus calendarios</string>
+    <string name="choose_calendars_body">Elige qué calendarios aparecen en el panel.</string>
+    <string name="open_settings">Abrir ajustes</string>
+
+    <!-- Tasks -->
+    <string name="tasks">Tareas</string>
+    <string name="no_tasks">¡Todo hecho! 🎉</string>
+    <string name="due_date">Vence %1$s</string>
+    <string name="task_completed">Completada</string>
+    <string name="task_open">Sin completar</string>
+    <string name="mark_done">Marcar como hecha</string>
+    <string name="mark_not_done">Marcar como no hecha</string>
+
+    <!-- Popups -->
+    <string name="close">Cerrar</string>
+    <string name="edit_event">Editar evento</string>
+    <string name="no_calendar_app">No se ha encontrado ninguna app de calendario para editar este evento.</string>
+    <string name="apps">Apps</string>
+    <string name="now">Ahora</string>
+    <string name="min_short">min</string>
+    <string name="got_it">Entendido</string>
+    <string name="starting_now">Empieza ahora</string>
+    <plurals name="starts_in_minutes_short">
+        <item quantity="one">empieza en %1$d minuto</item>
+        <item quantity="many">empieza en %1$d minutos</item>
+        <item quantity="other">empieza en %1$d minutos</item>
+    </plurals>
+    <plurals name="starts_in_minutes">
+        <item quantity="one">%1$s empieza en %2$d minuto</item>
+        <item quantity="many">%1$s empieza en %2$d minutos</item>
+        <item quantity="other">%1$s empieza en %2$d minutos</item>
+    </plurals>
+    <string name="reminder_channel">Recordatorios de eventos</string>
+    <string name="sample_event_title">Entrenamiento de fútbol</string>
+
+    <!-- Pro -->
+    <string name="pro_title">Caldash Pro</string>
+    <string name="pro_owned">¡Gracias! Pro está desbloqueado.</string>
+    <plurals name="trial_days_left">
+        <item quantity="one">Prueba de Pro: queda %1$d día</item>
+        <item quantity="many">Prueba de Pro: quedan %1$d días</item>
+        <item quantity="other">Prueba de Pro: quedan %1$d días</item>
+    </plurals>
+    <string name="trial_ended">Tu prueba gratuita ha terminado</string>
+    <string name="free_version_limits">Versión gratuita: 1 calendario, 1 lista de tareas, sin tiempo meteorológico.</string>
+    <string name="pro_feature_calendars">Calendarios ilimitados</string>
+    <string name="pro_feature_tasks">Listas de tareas ilimitadas</string>
+    <string name="pro_feature_weather">Tiempo y previsión a 5 días</string>
+    <string name="buy_pro_price">Desbloquear Pro · %1$s</string>
+    <string name="buy_pro_unavailable">Las compras de Google Play no están disponibles en este momento</string>
+    <string name="pro_one_time">Pago único. Sin suscripción.</string>
+    <string name="upgrade">Mejorar</string>
+
+    <!-- Settings -->
+    <string name="settings">Ajustes</string>
+    <string name="back">Atrás</string>
+    <string name="grant">Permitir</string>
+    <string name="choose">Elegir</string>
+    <string name="add">Añadir</string>
+    <string name="remove">Quitar</string>
+    <string name="preview">Vista previa</string>
+    <string name="connect">Conectar</string>
+    <string name="disconnect">Desconectar</string>
+    <string name="connected">Conectado</string>
+    <string name="not_connected">No conectado</string>
+
+    <string name="calendars">Calendarios</string>
+    <string name="calendars_subtitle">Elige qué calendarios mostrar. Toca el color para cambiarlo.</string>
+    <string name="calendar_permission_needed">Caldash necesita acceso a tus calendarios.</string>
+    <string name="no_calendars">No se han encontrado calendarios en este dispositivo. Añade una cuenta en los ajustes de Android.</string>
+    <string name="free_calendar_limit">La versión gratuita muestra 1 calendario. Mejora a Pro para verlos todos.</string>
+    <string name="use_device_color">Usar el color propio del calendario</string>
+
+    <string name="task_lists">Listas de tareas</string>
+    <string name="task_lists_subtitle">Muestra tareas de Google Tasks o de una app de tareas de este dispositivo (OpenTasks, Tasks.org).</string>
+    <string name="google_tasks">Google Tasks</string>
+    <string name="device_tasks">En este dispositivo</string>
+    <string name="google_reconnect_needed">Vuelve a conectar tu cuenta de Google</string>
+    <string name="google_error">No se puede acceder a Google Tasks. Se volverá a intentar pronto.</string>
+    <string name="google_connect_failed">No se ha podido conectar con Google: %1$s</string>
+    <string name="opentasks_not_installed">Consejo: instala OpenTasks o Tasks.org para mostrar otras listas de tareas.</string>
+    <string name="opentasks_permission_needed">Permite que Caldash lea las tareas de tu app de tareas.</string>
+    <string name="free_task_limit">La versión gratuita muestra 1 lista de tareas. Mejora a Pro para verlas todas.</string>
+
+    <string name="display">Pantalla</string>
+    <string name="default_view">Empezar con</string>
+    <string name="theme">Tema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_system">Sistema</string>
+    <string name="animations">Transiciones y efectos</string>
+    <string name="animations_subtitle">Desactívalo en dispositivos más antiguos o lentos.</string>
+    <string name="full_screen">Pantalla completa</string>
+    <string name="full_screen_subtitle">Oculta las barras de estado y de navegación.</string>
+    <string name="show_tasks_panel">Mostrar tareas junto al calendario</string>
+
+    <string name="screen_control">Pantalla</string>
+    <string name="screen_always_on">Siempre encendida</string>
+    <string name="screen_always_on_desc">La pantalla nunca se apaga mientras Caldash está abierto.</string>
+    <string name="screen_smart">Inteligente</string>
+    <string name="screen_smart_desc">Encendida desde 30 minutos antes de un evento hasta 30 minutos después, o hasta 30 minutos después de tocar la pantalla por última vez.</string>
+    <string name="screen_battery">Ahorro de batería</string>
+    <string name="screen_battery_desc">Encendida desde 1 minuto antes de un evento hasta 1 minuto después.</string>
+    <string name="allow_screen_off">Permitir que Caldash apague la pantalla</string>
+    <string name="allow_screen_off_desc">Requiere el permiso de administrador del dispositivo. Sin él, la pantalla se apaga tras el tiempo de espera del sistema.</string>
+    <string name="exact_alarm_needed">Permite las alarmas para que Caldash pueda encender la pantalla a tiempo.</string>
+    <string name="use_as_home">Usar como pantalla de inicio</string>
+    <string name="use_as_home_desc">Convierte Caldash en el launcher de este dispositivo.</string>
+    <string name="choose_home_hint">Elige Caldash como app de inicio predeterminada.</string>
+    <string name="device_admin_description">Permite que Caldash apague la pantalla cuando no hay eventos próximos.</string>
+
+    <string name="reminders">Recordatorios de eventos</string>
+    <string name="reminders_subtitle">Muestra una ventana grande antes de cada evento. Toca un tiempo para quitarlo.</string>
+    <string name="reminder_popup">Ventana de recordatorio</string>
+    <plurals name="minutes_before">
+        <item quantity="one">%1$d minuto antes</item>
+        <item quantity="many">%1$d minutos antes</item>
+        <item quantity="other">%1$d minutos antes</item>
+    </plurals>
+    <string name="minutes">Minutos</string>
+    <string name="reminder_sound">Reproducir un sonido</string>
+    <string name="sound_chime">Carillón</string>
+    <string name="sound_marimba">Marimba</string>
+    <string name="sound_bell">Campana</string>
+    <string name="sound_bubble">Burbujas</string>
+    <string name="sound_harp">Arpa</string>
+    <string name="notification_permission_hint">Permite las notificaciones para recibir recordatorios mientras usas otra app.</string>
+    <string name="test_reminder">Mostrar un recordatorio de prueba</string>
+
+    <string name="weather">Tiempo</string>
+    <string name="weather_pro_only">El tiempo forma parte de Caldash Pro.</string>
+    <string name="show_weather">Mostrar el tiempo y la previsión</string>
+    <string name="location_permission_needed">Caldash necesita tu ubicación aproximada para la previsión.</string>
+    <string name="weather_not_configured">El servicio meteorológico no está configurado en esta compilación.</string>
+    <string name="temperature_unit">Unidad de temperatura</string>
+
+    <string name="editing">Edición</string>
+    <string name="editing_subtitle">De forma predeterminada, Caldash es de solo lectura.</string>
+    <string name="allow_event_editing">Permitir editar eventos</string>
+    <string name="allow_event_editing_desc">Muestra un botón Editar que abre tu app de calendario.</string>
+    <string name="allow_task_completion">Permitir completar tareas</string>
+    <string name="allow_task_completion_desc">Toca una tarea para marcarla como hecha o no hecha.</string>
+
+    <string name="about">Información</string>
+    <string name="calendar_not_synced">Aún no se sincroniza con este dispositivo. Selecciónalo para empezar a sincronizar.</string>
+    <string name="calendar_sync_started">Sincronizando %1$s… Los eventos aparecerán en cuanto lleguen.</string>
+    <string name="calendar_sync_failed">No se pudo activar la sincronización de %1$s.</string>
+    <string name="change_account">Cambiar cuenta</string>
+    <string name="task">Tarea</string>
+    <string name="tasks_on_calendar">Mostrar tareas en el calendario</string>
+    <string name="tasks_on_calendar_desc">Las tareas aparecen en las vistas del calendario en lugar de en un panel aparte. Las tareas sin fecha aparecen hoy.</string>
+    <string name="task_horizon">Mostrar tareas que vencen en</string>
+    <string name="task_horizon_desc">Las tareas que vencen más tarde se ocultan. Las tareas sin fecha siempre se muestran.</string>
+    <string name="days">Días</string>
+    <string name="auto_delete_completed">Eliminar automáticamente las tareas completadas</string>
+    <string name="auto_delete_completed_desc">Elimina definitivamente las tareas completadas sin fecha de las listas seleccionadas, también en Google Tasks o en tu app de tareas.</string>
+    <string name="auto_delete_after">Eliminar después de</string>
+    <string name="auto_delete_after_desc">Días desde que se completó la tarea.</string>
+    <string name="theme_style">Estilo</string>
+    <string name="style_material">Material</string>
+    <string name="style_glass">Cristal</string>
+    <string name="style_starlight">Starlight</string>
+    <string name="style_paper">Papel</string>
+    <string name="style_paper_note">Papel imita una pantalla de tinta electrónica, así que las vistas cambian al instante, sin transiciones.</string>
+    <string name="show_calendar_labels">Mostrar etiquetas de calendario</string>
+    <string name="show_calendar_labels_desc">Etiquetas de colores sobre el calendario muestran a quién pertenece cada color.</string>
+</resources>
