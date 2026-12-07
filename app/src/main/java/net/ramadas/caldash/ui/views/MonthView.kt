@@ -1,0 +1,213 @@
+package net.ramadas.caldash.ui.views
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import net.ramadas.caldash.R
+import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.data.DailyForecast
+import net.ramadas.caldash.ui.DashboardViewModel
+import net.ramadas.caldash.ui.components.EventChip
+import net.ramadas.caldash.ui.components.LocalFormats
+import net.ramadas.caldash.ui.components.WeatherIcon
+import net.ramadas.caldash.ui.components.card
+import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.onColor
+import net.ramadas.caldash.data.settings.TemperatureUnit
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+
+@Composable
+fun MonthView(
+    month: YearMonth,
+    today: LocalDate,
+    events: List<CalendarEvent>,
+    forecast: Map<LocalDate, DailyForecast>,
+    unit: TemperatureUnit,
+    compact: Boolean,
+    onEvent: (CalendarEvent) -> Unit,
+    onDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Caldash.colors
+    val f = LocalFormats.current
+    val gridStart = DashboardViewModel.monthGridStart(month)
+    val weeks = run {
+        val last = month.atEndOfMonth()
+        var n = 0
+        while (gridStart.plusDays(7L * n) <= last) n++
+        n
+    }
+    val byDay = remember(events, month) {
+        (0 until weeks * 7).associate { i ->
+            val d = gridStart.plusDays(i.toLong())
+            d to events.filter { it.occursOn(d) }
+        }
+    }
+    Column(modifier.card().padding(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            for (i in 0 until 7) {
+                val d = gridStart.plusDays(i.toLong())
+                Text(
+                    f.format(f.weekdayShort, d).trimEnd('.').uppercase(f.locale),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.textSecondary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Column(Modifier.fillMaxSize()) {
+            for (w in 0 until weeks) {
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    for (i in 0 until 7) {
+                        val date = gridStart.plusDays((w * 7 + i).toLong())
+                        DayCell(
+                            date = date,
+                            inMonth = YearMonth.from(date) == month,
+                            isToday = date == today,
+                            isPast = date.isBefore(today),
+                            events = byDay[date].orEmpty(),
+                            forecast = forecast[date],
+                            unit = unit,
+                            compact = compact,
+                            onEvent = onEvent,
+                            onDay = { onDay(date) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayCell(
+    date: LocalDate,
+    inMonth: Boolean,
+    isToday: Boolean,
+    isPast: Boolean,
+    events: List<CalendarEvent>,
+    forecast: DailyForecast?,
+    unit: TemperatureUnit,
+    compact: Boolean,
+    onEvent: (CalendarEvent) -> Unit,
+    onDay: () -> Unit,
+    modifier: Modifier,
+) {
+    val c = Caldash.colors
+    val f = LocalFormats.current
+    val weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
+    val cell = if (c.skylightLayout) {
+        // Ruled grid like a wall calendar; today gets a soft wash instead of a tile.
+        modifier
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawLine(c.outline, Offset(size.width, 0f), Offset(size.width, size.height), stroke)
+                drawLine(c.outline, Offset(0f, size.height), Offset(size.width, size.height), stroke)
+            }
+            .background(if (isToday) c.accent.copy(alpha = 0.08f) else Color.Transparent)
+            .clickable(onClick = onDay)
+            .padding(6.dp)
+    } else {
+        modifier
+            .padding(2.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(if (isToday) c.today.copy(alpha = 0.07f) else if (weekend) c.weekend else Color.Transparent)
+            .then(if (isToday) Modifier.border(1.5.dp, c.today.copy(alpha = 0.5f), MaterialTheme.shapes.small) else Modifier)
+            .clickable(onClick = onDay)
+            .padding(4.dp)
+    }
+    Box(cell) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val density = LocalDensity.current
+            val rowHeight = if (compact) 18.dp else 24.dp
+            val headerHeight = 26.dp
+            val capacity = with(density) { ((maxHeight - headerHeight).toPx() / rowHeight.toPx()).toInt() }.coerceAtLeast(0)
+            val shown = if (events.size > capacity) (capacity - 1).coerceAtLeast(0) else events.size
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.height(headerHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            date.dayOfMonth.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = when {
+                                isToday -> c.today.onColor()
+                                !inMonth -> c.textSecondary.copy(alpha = 0.45f)
+                                isPast -> c.textSecondary
+                                else -> c.textPrimary
+                            },
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold,
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (forecast != null && !compact) {
+                        WeatherIcon(forecast.condition, size = 18.dp)
+                        Text(
+                            f.temperature(forecast.max, unit),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.textSecondary,
+                            modifier = Modifier.padding(start = 2.dp),
+                        )
+                    }
+                }
+                val alpha = if (inMonth) 1f else 0.5f
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().alpha(alpha)) {
+                    events.take(shown).forEach { e ->
+                        EventChip(
+                            e,
+                            compact = true,
+                            timeLabel = if (!e.allDay && e.startDate == date && !compact) f.time(e.start) else null,
+                            onClick = { onEvent(e) },
+                            modifier = Modifier.height(rowHeight - 2.dp),
+                        )
+                    }
+                    val more = events.size - shown
+                    if (more > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.more_events, more, more),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.accent,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

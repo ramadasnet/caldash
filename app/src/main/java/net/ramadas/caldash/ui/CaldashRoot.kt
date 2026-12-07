@@ -1,0 +1,369 @@
+package net.ramadas.caldash.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.ramadas.caldash.R
+import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.data.settings.DashboardView
+import net.ramadas.caldash.data.settings.Settings
+import net.ramadas.caldash.ui.components.AppsDrawer
+import net.ramadas.caldash.ui.components.CaldashIcons
+import net.ramadas.caldash.ui.components.CalendarLabels
+import net.ramadas.caldash.ui.components.ClockBlock
+import net.ramadas.caldash.ui.components.DateFirstClock
+import net.ramadas.caldash.ui.components.DayDetails
+import net.ramadas.caldash.ui.components.EventDetails
+import net.ramadas.caldash.ui.components.LocalFormats
+import net.ramadas.caldash.ui.components.Overlay
+import net.ramadas.caldash.ui.components.PeriodBar
+import net.ramadas.caldash.ui.components.ReminderPopup
+import net.ramadas.caldash.ui.components.RoundIconButton
+import net.ramadas.caldash.ui.components.SettingsButton
+import net.ramadas.caldash.ui.components.TaskDetails
+import net.ramadas.caldash.ui.components.TasksPanel
+import net.ramadas.caldash.ui.components.UpgradeDialog
+import net.ramadas.caldash.ui.components.ViewSwitcher
+import net.ramadas.caldash.ui.components.WeatherBlock
+import net.ramadas.caldash.ui.components.card
+import net.ramadas.caldash.ui.settings.SettingsActions
+import net.ramadas.caldash.ui.settings.SettingsEnv
+import net.ramadas.caldash.ui.settings.SettingsScreen
+import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.motion
+import net.ramadas.caldash.ui.theme.motionOf
+import net.ramadas.caldash.ui.theme.tint
+import net.ramadas.caldash.ui.theme.CaldashBackground
+import net.ramadas.caldash.ui.theme.CaldashTheme
+import net.ramadas.caldash.data.settings.ThemeStyle
+import net.ramadas.caldash.ui.views.FiveDayView
+import net.ramadas.caldash.ui.views.MonthView
+import net.ramadas.caldash.ui.views.PerCalendarView
+import net.ramadas.caldash.ui.views.ScheduleView
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+@Composable
+fun CaldashRoot(
+    vm: DashboardViewModel,
+    settings: Settings,
+    env: SettingsEnv,
+    actions: SettingsActions,
+    onEditEvent: (CalendarEvent) -> Unit,
+) {
+    val nav by vm.nav.collectAsStateWithLifecycle()
+    val data by vm.data.collectAsStateWithLifecycle()
+    val weatherState by vm.weather.collectAsStateWithLifecycle()
+    val now by vm.clock.collectAsStateWithLifecycle()
+    val entitlement by vm.entitlement.collectAsStateWithLifecycle()
+    val tasksState by vm.tasksState.collectAsStateWithLifecycle()
+    val reminders by vm.reminders.collectAsStateWithLifecycle()
+    val calendarPermission by vm.calendarPermission.collectAsStateWithLifecycle()
+    val price by vm.proPrice.collectAsStateWithLifecycle()
+
+    val today = remember(now) { LocalDate.now() }
+    val focusDay by vm.focusDay.collectAsStateWithLifecycle()
+    val weather = weatherState.weather
+    val forecast = remember(weather) { weather?.daily?.associateBy { it.date }.orEmpty() }
+    val palette = Caldash.colors
+    val tasks = remember(tasksState, settings, entitlement, today, palette) {
+        vm.visibleTasks(tasksState, settings, entitlement).map { t -> t.color?.let { t.copy(color = palette.tint(it)) } ?: t }
+    }
+    val showTasks = settings.showTasksPanel && settings.selectedTaskListIds.isNotEmpty() && !settings.tasksOnCalendar
+    // With "tasks on the calendar", tasks become all-day entries and each list gets a per-calendar column.
+    val accent = Caldash.colors.accent.toArgb()
+    val taskLists = remember(tasks, settings.tasksOnCalendar, accent) {
+        if (settings.tasksOnCalendar) DashboardRules.taskListCalendars(tasks, accent) else emptyMap()
+    }
+    // Styles may restyle calendar colours (Paper mutes them like colour e-ink).
+    val events = remember(data.events, palette) { data.events.map { it.copy(color = palette.tint(it.color)) } }
+    val columns = remember(data.visibleCalendars, taskLists, palette) {
+        data.visibleCalendars.map { it.copy(color = palette.tint(it.color)) } + taskLists.values
+    }
+    val entries = remember(events, tasks, taskLists, focusDay) {
+        if (taskLists.isEmpty()) events
+        else (events + DashboardRules.tasksAsEvents(tasks, focusDay, ZoneId.systemDefault(), taskLists))
+            .sortedWith(compareBy({ it.startDate }, { !it.allDay }, { it.task != null }, { it.start }, { it.title }))
+    }
+    val onEntry: (CalendarEvent) -> Unit = { e -> e.task?.let { vm.openTask(it) } ?: vm.openEvent(e) }
+
+    Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
+            val width = maxWidth
+            val landscape = maxWidth > maxHeight
+            val narrow = maxWidth < 720.dp
+            // Themes change the look only; the layout and navigation are identical for all of them.
+            val clock: @Composable (Boolean) -> Unit = { large ->
+                if (palette.skylightLayout) DateFirstClock(now) else ClockBlock(now, large = large)
+            }
+            Column(Modifier.fillMaxSize()) {
+                // Header
+                if (landscape) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        clock(true)
+                        Spacer(Modifier.width(24.dp))
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            ViewSwitcher(nav.view, vm::selectView, showLabels = width > 1000.dp, modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth())
+                        }
+                        Spacer(Modifier.width(24.dp))
+                        AnimatedVisibility(weather != null, enter = fadeIn(motion()), exit = fadeOut(motion())) {
+                            weather?.let { WeatherBlock(it, settings.temperatureUnit, days = if (width > 1100.dp) 5 else 3) }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        HeaderButtons(env.homeEnabled, vm)
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        clock(!narrow)
+                        Spacer(Modifier.weight(1f))
+                        weather?.let { WeatherBlock(it, settings.temperatureUnit, days = if (narrow) 0 else 3) }
+                        Spacer(Modifier.width(8.dp))
+                        HeaderButtons(env.homeEnabled, vm)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    ViewSwitcher(nav.view, vm::selectView, showLabels = !narrow, modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(16.dp))
+
+                // Body
+                val body: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
+                        when {
+                            !calendarPermission -> EmptyState(
+                                stringResource(R.string.welcome_title), stringResource(R.string.welcome_body),
+                                stringResource(R.string.grant_calendar_access), actions::requestCalendarPermission,
+                            )
+                            data.loaded && data.visibleCalendars.isEmpty() -> EmptyState(
+                                stringResource(R.string.choose_calendars_title), stringResource(R.string.choose_calendars_body),
+                                stringResource(R.string.open_settings), { vm.openSettings(true) },
+                            )
+                            else -> MainContent(vm, nav, entries, columns, forecast, settings, today, focusDay, now, narrow, onEntry)
+                        }
+                    }
+                }
+                if (landscape) {
+                    Row(Modifier.fillMaxSize()) {
+                        body(Modifier.weight(1f).fillMaxHeight())
+                        AnimatedVisibility(showTasks, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
+                            Row {
+                                Spacer(Modifier.width(16.dp))
+                                TasksPanel(
+                                    tasks, today, settings.allowTaskCompletion, vm::openTask,
+                                    { vm.setTaskCompleted(it, !it.completed) },
+                                    Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        body(Modifier.weight(1f).fillMaxWidth())
+                        if (showTasks) {
+                            Spacer(Modifier.height(16.dp))
+                            TasksPanel(
+                                tasks, today, settings.allowTaskCompletion, vm::openTask,
+                                { vm.setTaskCompleted(it, !it.completed) },
+                                Modifier.fillMaxWidth().height(260.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Overlays (lowest to highest priority)
+        Overlay(nav.dayDetails != null, { vm.openDay(null) }) {
+            nav.dayDetails?.let { d ->
+                DayDetails(d, today, entries.filter { it.occursOn(d) }, { vm.openDay(null); onEntry(it) }, { vm.openDay(null) })
+            }
+        }
+        Overlay(nav.selectedEvent != null, { vm.openEvent(null) }) {
+            nav.selectedEvent?.let { e -> EventDetails(e, settings.allowEventEditing, { onEditEvent(e) }, { vm.openEvent(null) }) }
+        }
+        Overlay(nav.selectedTask != null, { vm.openTask(null) }) {
+            nav.selectedTask?.let { t ->
+                val live = tasksState.items.firstOrNull { it.key == t.key } ?: t
+                TaskDetails(live, settings.allowTaskCompletion, { vm.setTaskCompleted(live, !live.completed) }, { vm.openTask(null) })
+            }
+        }
+        Overlay(nav.showApps, { vm.openApps(false) }) { AppsDrawer { vm.openApps(false) } }
+
+        AnimatedVisibility(
+            nav.showSettings,
+            enter = slideInHorizontally(motion(380)) { it / 4 } + fadeIn(motion(300)),
+            exit = slideOutHorizontally(motion(300)) { it / 4 } + fadeOut(motion(220)),
+        ) {
+            // Styles apply to the dashboard only; settings always use the native Material look.
+            CaldashTheme(settings.themeMode, ThemeStyle.MATERIAL, settings.animationsEnabled) {
+                CaldashBackground {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        SettingsScreen(
+                            settings, entitlement, data.calendars, tasksState, env.copy(price = price), actions,
+                            vm::updateSettings, { vm.openUpgrade(true) }, { vm.openSettings(false) },
+                        )
+                    }
+                }
+            }
+            androidx.activity.compose.BackHandler { vm.openSettings(false) }
+        }
+        Overlay(nav.showUpgrade, { vm.openUpgrade(false) }) {
+            UpgradeDialog(entitlement, price, price != null, { actions.buyPro() }, { vm.openUpgrade(false) })
+        }
+        val reminder = reminders.firstOrNull()
+        Overlay(reminder != null, { reminder?.let { vm.dismissReminder(it.id) } }, dismissOnScrim = false) {
+            reminder?.let { r -> ReminderPopup(r, now) { vm.dismissReminder(r.id) } }
+        }
+    }
+}
+
+@Composable
+private fun HeaderButtons(home: Boolean, vm: DashboardViewModel) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (home) RoundIconButton(CaldashIcons.Apps, stringResource(R.string.apps), { vm.openApps(true) })
+        SettingsButton { vm.openSettings(true) }
+    }
+}
+
+@Composable
+private fun MainContent(
+    vm: DashboardViewModel,
+    nav: NavState,
+    events: List<CalendarEvent>,
+    calendars: List<net.ramadas.caldash.data.CalendarInfo>,
+    forecast: Map<LocalDate, net.ramadas.caldash.data.DailyForecast>,
+    settings: Settings,
+    today: LocalDate,
+    focusDay: LocalDate,
+    now: java.time.Instant,
+    narrow: Boolean,
+    onEntry: (CalendarEvent) -> Unit,
+) {
+    val f = LocalFormats.current
+    val days = if (narrow) 3 else 5
+    val month = YearMonth.from(today).plusMonths(nav.monthOffset)
+    val fiveStart = focusDay.plusDays(nav.fiveDayOffset)
+    val perDay = focusDay.plusDays(nav.perCalendarOffset)
+    // Period bar (same component for every view, so titles line up exactly)
+    val labels: @Composable () -> Unit = {
+        if (settings.showCalendarLabels) CalendarLabels(calendars, if (narrow) 260.dp else 720.dp)
+    }
+    when (nav.view) {
+        DashboardView.MONTH -> PeriodBar(f.format(f.monthYear, month), { vm.shiftMonth(-1) }, vm::goToday, { vm.shiftMonth(1) }, trailing = labels)
+        DashboardView.FIVE_DAYS -> PeriodBar(
+            "${f.format(f.dayMonth, fiveStart)} – ${f.format(f.dayMonth, fiveStart.plusDays(days - 1L))}",
+            { vm.shiftFiveDays(-1, days) }, vm::goToday, { vm.shiftFiveDays(1, days) }, trailing = labels,
+        )
+        // Schedule and Per calendar already name the calendar on every entry, so no labels there.
+        DashboardView.SCHEDULE -> PeriodBar(stringResource(R.string.upcoming), {}, {}, {}, showNavigation = false)
+        DashboardView.PER_CALENDAR -> PeriodBar(f.relativeDay(perDay, today), { vm.shiftPerCalendarDay(-1) }, vm::goToday, { vm.shiftPerCalendarDay(1) })
+    }
+    Spacer(Modifier.height(12.dp))
+
+    val swipe = remember { mutableFloatStateOf(0f) }
+    val shift: (Long) -> Unit = { d ->
+        when (nav.view) {
+            DashboardView.MONTH -> vm.shiftMonth(d)
+            DashboardView.FIVE_DAYS -> vm.shiftFiveDays(d, days)
+            DashboardView.PER_CALENDAR -> vm.shiftPerCalendarDay(d)
+            DashboardView.SCHEDULE -> Unit
+        }
+    }
+    val pageKey: Comparable<*> = when (nav.view) {
+        DashboardView.MONTH -> month
+        DashboardView.FIVE_DAYS -> fiveStart
+        DashboardView.PER_CALENDAR -> perDay
+        DashboardView.SCHEDULE -> focusDay
+    }
+    val animate = Caldash.animate
+    AnimatedContent(
+        targetState = nav.view to pageKey,
+        transitionSpec = {
+            val (fromView, fromKey) = initialState
+            val (toView, toKey) = targetState
+            if (fromView != toView) {
+                (fadeIn(motionOf(animate, 300)) + androidx.compose.animation.scaleIn(motionOf(animate, 300), initialScale = 0.98f)) togetherWith fadeOut(motionOf(animate, 150))
+            } else {
+                @Suppress("UNCHECKED_CAST")
+                val forward = (toKey as Comparable<Any>) > fromKey
+                val dir = if (forward) 1 else -1
+                ContentTransform(
+                    slideInHorizontally(motionOf(animate, 320)) { it / 6 * dir } + fadeIn(motionOf(animate, 320)),
+                    slideOutHorizontally(motionOf(animate, 260)) { -it / 6 * dir } + fadeOut(motionOf(animate, 180)),
+                )
+            }
+        },
+        label = "view",
+        modifier = Modifier.fillMaxSize().pointerInput(nav.view, days) {
+            detectHorizontalDragGestures(
+                onDragStart = { swipe.floatValue = 0f },
+                onDragEnd = {
+                    val dx = swipe.floatValue
+                    if (dx > 140) shift(-1) else if (dx < -140) shift(1)
+                },
+            ) { _, amount -> swipe.floatValue += amount }
+        },
+    ) { (view, key) ->
+        // Render from the transition's own key so outgoing pages keep their dates while animating.
+        when (view) {
+            DashboardView.MONTH -> MonthView(key as YearMonth, today, events, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
+            DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, events, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
+            DashboardView.SCHEDULE -> ScheduleView(today, key as LocalDate, now, DashboardViewModel.SCHEDULE_DAYS, events, forecast, settings.temperatureUnit, onEntry, Modifier.fillMaxSize())
+            DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, now, calendars, events, onEntry, Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(title: String, body: String, action: String, onAction: () -> Unit) {
+    val c = Caldash.colors
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.widthIn(max = 520.dp).card(radius = 28.dp).padding(36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            androidx.compose.material3.Icon(CaldashIcons.Month, null, tint = c.accent, modifier = Modifier.width(56.dp).height(56.dp))
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = c.textPrimary, textAlign = TextAlign.Center)
+            Text(body, style = MaterialTheme.typography.bodyLarge, color = c.textSecondary, textAlign = TextAlign.Center)
+            Button(onClick = onAction, modifier = Modifier.height(52.dp)) { Text(action) }
+        }
+    }
+}
