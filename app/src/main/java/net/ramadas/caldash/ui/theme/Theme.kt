@@ -244,7 +244,7 @@ fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when 
     else ChipColors(lerp(color, Color.White, 0.6f), Color(0xFF2D2A32), null)
     // Paper: the calendar colour (already near-greyscale via tint()) fills solid chips and washes
     // outlined ones, with an ink border, so calendars stay apart like on a colour e-ink panel.
-    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(color, color.onColor(), textPrimary.copy(alpha = 0.7f))
+    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(color, color.legibleContent(), textPrimary.copy(alpha = 0.7f))
     else ChipColors(color.copy(alpha = if (isDark) 0.35f else 0.3f).compositeOver(card), textPrimary, lerp(color, textPrimary, 0.5f))
     isDark -> ChipColors(color.copy(alpha = 0.28f).compositeOver(Color(0xFF212429)), Color(0xFFF1EEE8), null)
     else -> ChipColors(color.copy(alpha = 0.18f).compositeOver(Color.White), lerp(Color.Black, color, 0.55f), null)
