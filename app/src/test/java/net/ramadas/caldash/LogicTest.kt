@@ -7,6 +7,7 @@ import net.ramadas.caldash.data.calendar.CalendarRepository
 import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.weather.WeatherParser
 import net.ramadas.caldash.data.weather.WeatherSchedule
+import net.ramadas.caldash.data.weather.WeatherSigner
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
@@ -21,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -305,5 +307,34 @@ class LogicTest {
         val result = TaskCleanup.deletable(tasks, cutoff)
         assertEquals(setOf("old", "parentOk", "childOk"), result.toSet())
         assertTrue(result.indexOf("childOk") < result.indexOf("parentOk"))
+    }
+
+    @Test
+    fun weatherSigningMatchesServerVectors() {
+        val token = "test-token-123"
+        val ts = 1796755200L
+        assertEquals(
+            "c04aa27375a7895a24c8f5dc186fba1f802b1359e40a7a60a72c790f78c9cbcb",
+            WeatherSigner.sign(token, ts, "GET", "/now?lat=52.37&lon=4.90"),
+        )
+        assertEquals(
+            "60f9d47f86c631ac61e3a432ec6d2c418fb149602764bc9a07c1480b20ccd2e3",
+            WeatherSigner.sign(token, ts, "GET", "/forecast?lat=52.37&lon=4.90&days=6"),
+        )
+        assertEquals(
+            "7d182233444522bd8b6fd74b9cbf1f014c1f6e58737b38229c574931c55ef194",
+            WeatherSigner.sign(token, ts, "get", "/weather/now?lat=-33.87&lon=151.21"),
+        )
+    }
+
+    @Test
+    fun weatherSigningUsesTheRawPathAndQuery() {
+        val url = "https://example.com/weather".toHttpUrl().newBuilder()
+            .addPathSegment("now")
+            .addQueryParameter("lat", "-33.87")
+            .addQueryParameter("lon", "151.21")
+            .build()
+        assertEquals("/weather/now?lat=-33.87&lon=151.21", WeatherSigner.pathAndQuery(url))
+        assertEquals("/weather/now", WeatherSigner.pathAndQuery("https://example.com/weather/now".toHttpUrl()))
     }
 }

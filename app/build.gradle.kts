@@ -29,6 +29,7 @@ android {
 
         buildConfigField("String", "WEATHER_URL", "\"${secret("caldash.weatherUrl", "https://weather.ramadas.net")}\"")
         buildConfigField("String", "WEATHER_KEY", "\"${secret("caldash.weatherKey")}\"")
+        buildConfigField("String", "WEATHER_CLIENT_ID", "\"${secret("caldash.weatherClientId", "androidCaldash")}\"")
         buildConfigField("String", "PRO_PRODUCT_ID", "\"caldash_pro\"")
     }
 

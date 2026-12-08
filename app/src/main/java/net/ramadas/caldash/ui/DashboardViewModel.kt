@@ -1,6 +1,7 @@
 package net.ramadas.caldash.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -229,7 +230,10 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     } catch (e: Exception) {
                         Result.failure(e)
                     }
-                    result.onFailure { lastFailure = Instant.now() }.onSuccess { lastFailure = null }
+                    result.onFailure {
+                        lastFailure = Instant.now()
+                        Log.w("CaldashWeather", "Weather refresh failed", it)
+                    }.onSuccess { lastFailure = null }
                     _weather.update { w ->
                         result.fold({ WeatherState(it, error = false) }, { WeatherState(w.weather, error = true) })
                     }

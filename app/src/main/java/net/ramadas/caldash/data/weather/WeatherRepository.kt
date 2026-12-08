@@ -55,7 +55,7 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
 
     /**
      * Fetches the current weather and the forecast from the multiweather service, in parallel.
-     * The client token goes in the Authorization header (not the URL, which ends up in logs).
+     * Requests are signed with the client token, which is never sent.
      */
     suspend fun fetch(): Weather {
         if (!isConfigured()) throw IOException("Weather key not configured")
@@ -70,7 +70,7 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
             .build()
         return withContext(Dispatchers.IO) {
             val now = async { get(url("now")) }
-            // Today plus the 5 days shown in the header.
+            // Today plus the next 5 days.
             val forecast = async { get(url("forecast", FORECAST_DAYS)) }
             val nowBody = now.await()
             val forecastBody = forecast.await()
@@ -81,15 +81,33 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
         }
     }
 
+    @Volatile
+    private var clockOffsetSeconds = 0L
+
     private fun get(url: HttpUrl): String {
-        val request = Request.Builder().url(url)
-            .header("Authorization", "Bearer ${BuildConfig.WEATHER_KEY}")
-            .header("User-Agent", userAgent)
-            .build()
-        return http.newCall(request).execute().use { r ->
-            if (!r.isSuccessful) throw IOException("Weather request failed: ${r.code} ${url.encodedPath}")
-            r.body.string()
+        repeat(2) { attempt ->
+            val timestamp = Instant.now().epochSecond + clockOffsetSeconds
+            val target = WeatherSigner.pathAndQuery(url)
+            val request = Request.Builder().url(url)
+                .header("X-Client-Id", BuildConfig.WEATHER_CLIENT_ID)
+                .header("X-Timestamp", timestamp.toString())
+                .header("X-Signature", WeatherSigner.sign(BuildConfig.WEATHER_KEY, timestamp, "GET", target))
+                .header("User-Agent", userAgent)
+                .build()
+            http.newCall(request).execute().use { r ->
+                if (r.isSuccessful) return r.body.string()
+                val serverEpoch = r.headers.getDate("Date")?.time?.div(1000)
+                if (r.code == 401 && attempt == 0 && serverEpoch != null) {
+                    val offset = serverEpoch - Instant.now().epochSecond
+                    if (kotlin.math.abs(offset) > 30) {
+                        clockOffsetSeconds = offset
+                        return@repeat
+                    }
+                }
+                throw IOException("Weather request failed: ${r.code} ${url.encodedPath}")
+            }
         }
+        throw IOException("Weather request failed after clock correction ${url.encodedPath}")
     }
 
     @SuppressLint("MissingPermission")

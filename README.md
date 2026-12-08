@@ -67,18 +67,20 @@ Keep secrets out of source control. Caldash reads its configuration from `local.
 
 ```properties
 caldash.weatherKey=YOUR_SECRET_KEY
+# Optional. The client ID under multiweather.auth on the server. The default is androidCaldash
+caldash.weatherClientId=androidCaldash
 # Optional. The default is https://weather.ramadas.net
 caldash.weatherUrl=https://weather.ramadas.net
 ```
 
 ### Weather service
 
-Weather comes from a [multiweather](https://npmjs.com/package/multiweather) server. `caldash.weatherKey` is the client token defined under `multiweather.auth` on that server, for example `"caldash": "a-long-random-token"`. Caldash sends two requests in parallel:
+Weather comes from a [multiweather](https://npmjs.com/package/multiweather) server. `caldash.weatherKey` is the client token defined under `multiweather.auth` on that server, for example `"androidCaldash": "a-long-random-token"`. It is used as the signing key and pairs with `caldash.weatherClientId`. Caldash sends two requests in parallel:
 
 - `GET {weatherUrl}/now?lat=…&lon=…`
 - `GET {weatherUrl}/forecast?lat=…&lon=…&days=6` (today plus the next 5 days)
 
-Both requests send the token as `Authorization: Bearer …`, never in the URL, and identify the app with `User-Agent: Ramadas.net / Caldash <version>`. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
+Both requests are signed: they send `X-Client-Id`, `X-Timestamp` (Unix seconds) and `X-Signature`, the hex HMAC-SHA256 of `timestamp\nGET\npath?query` with the token as the key, so the token itself never leaves the device. They identify the app with `User-Agent: Ramadas.net / Caldash <version>`. If the device clock is off by more than 30 seconds, Caldash corrects it from the server's `Date` header and retries once. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
 
 Caldash reads the standard multiweather response schema. It maps `condition` onto its icons, and `windy` falls back to the cloud cover.
 
