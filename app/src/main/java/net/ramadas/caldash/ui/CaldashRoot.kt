@@ -153,18 +153,10 @@ fun CaldashRoot(
                 }
                 Column(Modifier.fillMaxSize()) {
                     // Header
-                    if (landscape) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            clock(true)
-                            Spacer(Modifier.weight(1f))
-                            HeaderButtons(env.homeEnabled, vm, nav.view, narrow)
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            clock(!narrow)
-                            Spacer(Modifier.weight(1f))
-                            HeaderButtons(env.homeEnabled, vm, nav.view, narrow)
-                        }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { clock(landscape || !narrow) }
+                        Spacer(Modifier.width(12.dp))
+                        HeaderButtons(env.homeEnabled, vm, nav.view, narrow)
                     }
                     Spacer(Modifier.height(16.dp.spaced()))
 

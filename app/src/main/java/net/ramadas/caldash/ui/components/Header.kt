@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.R
@@ -87,6 +88,9 @@ fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = tru
                 style = MaterialTheme.typography.titleMedium,
                 color = c.textSecondary,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
             if (weather != null) {
                 Spacer(Modifier.width(12.dp))

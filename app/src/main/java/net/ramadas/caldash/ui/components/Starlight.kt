@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.data.Weather
 import net.ramadas.caldash.data.settings.TemperatureUnit
@@ -25,7 +26,15 @@ fun DateFirstClock(now: Instant, modifier: Modifier = Modifier, weather: Weather
     val today = LocalDate.now()
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(f.format(f.dayMonth, today), style = MaterialTheme.typography.displayMedium, color = c.textPrimary, fontWeight = FontWeight.Bold)
+            Text(
+                f.format(f.dayMonth, today),
+                style = MaterialTheme.typography.displayMedium,
+                color = c.textPrimary,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             if (weather != null) {
                 Spacer(Modifier.width(16.dp))
                 CurrentWeather(weather, unit, iconSize = 40.dp, style = MaterialTheme.typography.headlineSmall)
