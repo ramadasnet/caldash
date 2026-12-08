@@ -4,6 +4,7 @@ import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.settings.ScreenMode
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 
 /** Pure rules deciding when the dashboard screen should be awake. */
 object ScreenPolicy {
@@ -31,6 +32,26 @@ object ScreenPolicy {
     fun nextWake(now: Instant, mode: ScreenMode, events: List<CalendarEvent>): Instant? {
         val w = windowsFor(mode) ?: return null
         return relevant(events).map { it.start.minus(w.lead) }.filter { it.isAfter(now) }.minOrNull()
+    }
+
+    /**
+     * Next alarm instant: the earliest wake or reminder, capped at next local midnight so the
+     * coordinator reloads its 3-day event window even while the device sleeps in Doze.
+     */
+    fun nextAlarm(
+        now: Instant,
+        zone: ZoneId,
+        mode: ScreenMode,
+        events: List<CalendarEvent>,
+        remindersEnabled: Boolean,
+        reminderMinutes: List<Int>,
+    ): Instant? {
+        val activeReminders = remindersEnabled && reminderMinutes.isNotEmpty()
+        if (mode == ScreenMode.ALWAYS_ON && !activeReminders) return null
+        val nextWake = nextWake(now, mode, events)
+        val nextReminder = if (activeReminders) ReminderPlanner.next(now, events, reminderMinutes) else null
+        val rollover = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
+        return listOfNotNull(nextWake, nextReminder, rollover).minOrNull()
     }
 }
 

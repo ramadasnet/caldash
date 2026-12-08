@@ -40,6 +40,7 @@ import net.ramadas.caldash.data.settings.Settings
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Process-wide brain that decides screen state, fires event reminders and
@@ -177,9 +178,9 @@ class DashboardCoordinator(
             if (!activityVisible) due.forEach { notify(it) }
         }
 
-        val nextWake = ScreenPolicy.nextWake(now, s.screenMode, events)
-        val nextReminder = if (s.remindersEnabled) ReminderPlanner.next(now, events, s.reminderMinutes) else null
-        alarms.scheduleAt(listOfNotNull(nextWake, nextReminder).minOrNull())
+        alarms.scheduleAt(
+            ScreenPolicy.nextAlarm(now, ZoneId.systemDefault(), s.screenMode, events, s.remindersEnabled, s.reminderMinutes),
+        )
     }
 
     private fun createChannel() {
