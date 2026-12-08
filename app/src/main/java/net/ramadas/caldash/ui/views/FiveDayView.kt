@@ -107,7 +107,7 @@ fun FiveDayView(
                             fontWeight = FontWeight.Bold,
                         )
                         Box(
-                            Modifier.size(32.dp * s).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
+                            Modifier.size(32.dp * LocalDensity.current.fontScale).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, color = if (isToday) c.today.onColor() else c.textPrimary)
