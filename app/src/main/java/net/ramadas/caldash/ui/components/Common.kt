@@ -100,7 +100,8 @@ fun EventChip(
             .background(bg)
             .then(if (chip.border != null) Modifier.border(1.dp, chip.border, RoundedCornerShape(if (compact) 6.dp else 10.dp)) else Modifier)
             .pressable(onClick)
-            .padding(horizontal = (if (compact) 5.dp else 8.dp).spaced(), vertical = (if (compact) 2.dp else 5.dp).spaced()),
+            // Compact chips sit in fixed-height Month rows, so their vertical padding is not scaled by density.
+            .padding(horizontal = (if (compact) 5.dp else 8.dp).spaced(), vertical = if (compact) 2.dp else 5.dp.spaced()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (task != null) {

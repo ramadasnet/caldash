@@ -3,6 +3,7 @@ package net.ramadas.caldash.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -208,18 +209,36 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     return@collectLatest
                 }
                 if (!visible) return@collectLatest // Screen off: keep showing the last weather, no requests.
+                dropExpiredWeather() // Waking up after a long screen-off period: hide weather older than MAX_AGE.
                 while (true) {
                     val next = WeatherSchedule.nextFetch(_weather.value.weather?.fetchedAt, lastFailure)
                     val wait = Duration.between(Instant.now(), next).toMillis()
                     if (wait > 0) delay(wait)
                     _weather.update { it.copy(loading = true) }
-                    val result = runCatching { container.weatherRepository.fetch() }
+                    val result = try {
+                        Result.success(container.weatherRepository.fetch())
+                    } catch (e: CancellationException) {
+                        // Cancelled by collectLatest (screen off, weather disabled): not a fetch failure.
+                        _weather.update { it.copy(loading = false) }
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
                     result.onFailure { lastFailure = Instant.now() }.onSuccess { lastFailure = null }
                     _weather.update { w ->
                         result.fold({ WeatherState(it, error = false) }, { WeatherState(w.weather, error = true) })
                     }
+                    if (result.isFailure) dropExpiredWeather()
                 }
             }
+        }
+    }
+
+    /** Clears in-memory weather older than [WeatherSchedule.MAX_AGE], keeping the error flag. */
+    private fun dropExpiredWeather(now: Instant = Instant.now()) {
+        _weather.update { w ->
+            val fetchedAt = w.weather?.fetchedAt ?: return@update w
+            if (Duration.between(fetchedAt, now) > WeatherSchedule.MAX_AGE) w.copy(weather = null) else w
         }
     }
 
