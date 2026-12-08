@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,17 +44,23 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.BuildConfig
@@ -131,9 +138,10 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val c = Caldash.colors
+    val focusManager = LocalFocusManager.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), { focusManager.clearFocus(); onBack() })
             Spacer(Modifier.width(16.dp))
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium, color = c.textPrimary)
         }
@@ -373,7 +381,26 @@ private fun TasksSection(
 @Composable
 private fun DaysRow(title: String, description: String, days: Int, onChange: (Int) -> Unit) {
     val c = Caldash.colors
-    var input by remember(days) { mutableStateOf(days.toString()) }
+    val focusManager = LocalFocusManager.current
+    var input by remember { mutableStateOf(days.toString()) }
+    var hadFocus by remember { mutableStateOf(false) }
+    val latestDays by rememberUpdatedState(days)
+    val latestOnChange by rememberUpdatedState(onChange)
+    LaunchedEffect(days) { input = days.toString() }
+
+    fun commit(resetInvalid: Boolean) {
+        val parsed = input.toIntOrNull()?.takeIf { it in 1..3650 }
+        if (parsed != null) {
+            if (parsed != latestDays) latestOnChange(parsed)
+        } else if (resetInvalid) {
+            input = latestDays.toString()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { commit(resetInvalid = false) }
+    }
+
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
@@ -382,15 +409,19 @@ private fun DaysRow(title: String, description: String, days: Int, onChange: (In
         Spacer(Modifier.width(12.dp))
         OutlinedTextField(
             value = input,
-            onValueChange = { v ->
-                input = v.filter(Char::isDigit).take(4)
-                input.toIntOrNull()?.takeIf { it in 1..3650 }?.let(onChange)
-            },
+            onValueChange = { v -> input = v.filter(Char::isDigit).take(4) },
             label = { Text(stringResource(R.string.days)) },
             singleLine = true,
             isError = input.toIntOrNull()?.let { it !in 1..3650 } ?: true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.width(120.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = {
+                commit(resetInvalid = true)
+                focusManager.clearFocus()
+            }),
+            modifier = Modifier.width(120.dp).onFocusChanged { state ->
+                if (hadFocus && !state.isFocused) commit(resetInvalid = true)
+                hadFocus = state.isFocused
+            },
         )
     }
 }
