@@ -1,6 +1,8 @@
 package net.ramadas.caldash.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -35,6 +37,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -150,18 +153,31 @@ fun ViewMenuButton(selected: DashboardView, onSelect: (DashboardView) -> Unit, s
             if (showLabel) Text(stringResource(current.label), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = c.textPrimary, maxLines = 1)
             Icon(Icons.Filled.ArrowDropDown, null, tint = c.textSecondary, modifier = Modifier.padding(start = 2.dp).size(20.dp))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(16.dp)) {
-            ViewTabs.forEach { tab ->
-                val active = tab.view == selected
-                DropdownMenuItem(
-                    text = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null) },
-                    leadingIcon = { Icon(tab.icon, null, tint = if (active) c.accent else c.textSecondary, modifier = Modifier.size(20.dp)) },
-                    trailingIcon = if (active) ({ Icon(Icons.Filled.Check, null, tint = c.accent, modifier = Modifier.size(18.dp)) }) else null,
-                    onClick = { open = false; onSelect(tab.view) },
-                )
+        // DropdownMenu animates via MaterialTheme.motionScheme; swap in an instant scheme when effects are off.
+        MaterialTheme(motionScheme = if (Caldash.animate) MaterialTheme.motionScheme else InstantMotionScheme) {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(16.dp)) {
+                ViewTabs.forEach { tab ->
+                    val active = tab.view == selected
+                    DropdownMenuItem(
+                        text = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null) },
+                        leadingIcon = { Icon(tab.icon, null, tint = if (active) c.accent else c.textSecondary, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = if (active) ({ Icon(Icons.Filled.Check, null, tint = c.accent, modifier = Modifier.size(18.dp)) }) else null,
+                        onClick = { open = false; onSelect(tab.view) },
+                    )
+                }
             }
         }
     }
+}
+
+/** Motion scheme whose specs all snap, for Material components when transitions and effects are off. */
+private object InstantMotionScheme : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
 }
 
 @Composable
