@@ -151,14 +151,19 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             val otChanges = _permissionsVersion.flatMapLatest {
                 if (tasksRepo.hasOpenTasksPermission()) tasksRepo.openTasksChanges().onStart { emit(Unit) } else emptyFlow<Unit>().onStart { emit(Unit) }
             }
-            val config = settings.filterNotNull().map {
-                TasksConfig(it.selectedTaskListIds, it.googleTasksAccount, it.autoDeleteCompleted.takeIf { on -> on }?.let { _ -> it.autoDeleteAfterDays })
+            val config = combine(settings.filterNotNull(), _nav.map { it.showSettings }.distinctUntilChanged()) { s, inSettings ->
+                TasksConfig(
+                    s.selectedTaskListIds,
+                    s.googleTasksAccount,
+                    if (s.autoDeleteCompleted && !inSettings) s.autoDeleteAfterDays else null,
+                )
             }.distinctUntilChanged()
             combine(config, otChanges, _tasksRefresh) { c, _, _ -> c }.collectLatest { c ->
                 // Refresh at least every 5 minutes so Google Tasks stays current.
                 while (true) {
                     runCatching { tasksRepo.refresh(c.selected, c.googleAccount) }
                     c.autoDeleteDays?.let { days ->
+                        delay(CLEANUP_DELAY_MS)
                         val lists = allowedLists(tasksRepo.state.value, c.selected, entitlement.value)
                         runCatching { tasksRepo.cleanupCompleted(tasksRepo.state.value.availableLists.filter { it.id in lists }, days) }
                     }
@@ -264,6 +269,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     fun onPermissionsChanged() {
         _calendarPermission.value = calendarRepo.hasPermission()
         _permissionsVersion.update { it + 1 }
+        container.coordinator.onPermissionsChanged()
     }
 
     fun updateSettings(transform: (Settings) -> Settings) {
@@ -272,6 +278,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val SCHEDULE_DAYS = 45
+        private const val CLEANUP_DELAY_MS = 5_000L
 
         fun firstDayOfWeek(): DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 

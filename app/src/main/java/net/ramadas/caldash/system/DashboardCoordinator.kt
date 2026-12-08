@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,10 +21,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import net.ramadas.caldash.BuildConfig
 import net.ramadas.caldash.MainActivity
 import net.ramadas.caldash.R
 import net.ramadas.caldash.billing.Entitlement
@@ -35,11 +40,13 @@ import net.ramadas.caldash.data.settings.Settings
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Process-wide brain that decides screen state, fires event reminders and
  * schedules the next alarm so it all keeps working while the screen is off.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DashboardCoordinator(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -58,12 +65,13 @@ class DashboardCoordinator(
     val reminders: StateFlow<List<ReminderPlanner.Reminder>> = _reminders.asStateFlow()
 
     @Volatile var activityVisible = false
-    private var lastInteraction: Instant = Instant.now()
-    private var upcoming: List<CalendarEvent> = emptyList()
+    private var lastInteraction: Instant? = null
+    private var upcoming: List<CalendarEvent>? = null
     private val shown = mutableSetOf<String>()
     private val lock = Mutex()
     private var started = false
     private var expiryJob: Job? = null
+    private val permissionsVersion = MutableStateFlow(0)
 
     fun start() {
         if (started) return
@@ -71,16 +79,19 @@ class DashboardCoordinator(
         createChannel()
         scope.launch {
             val day = clock.map { LocalDate.now() }.distinctUntilChanged()
-            combine(settingsFlow.filterNotNull(), entitlement.map { it.unlocked }.distinctUntilChanged(), calendars.changes, day) { s, unlocked, _, today ->
+            val changes = permissionsVersion.flatMapLatest { calendars.changes }
+            combine(settingsFlow.filterNotNull(), entitlement.map { it.unlocked }.distinctUntilChanged(), changes, day) { s, unlocked, _, today ->
                 Triple(s, unlocked, today)
             }.collectLatest { (s, _, today) ->
-                val selected = s.selectedCalendarIds.limitedTo(entitlement.value, Entitlement.FREE_CALENDARS)
-                val cals = calendars.loadCalendars(s.calendarColors).filter { it.id in selected }
-                upcoming = calendars.loadEvents(today.minusDays(1), today.plusDays(3), cals)
-                evaluate(fromAlarm = false)
+                val events = loadUpcoming(s, entitlement.value, today)
+                evaluate(fromAlarm = false, refreshedEvents = events)
             }
         }
         scope.launch { clock.collect { evaluate(fromAlarm = false) } }
+    }
+
+    fun onPermissionsChanged() {
+        permissionsVersion.update { it + 1 }
     }
 
     fun onInteraction() {
@@ -88,11 +99,31 @@ class DashboardCoordinator(
         if (!_keepScreenOn.value) scope.launch { evaluate(fromAlarm = false) }
     }
 
-    fun onAlarm(done: () -> Unit) {
+    fun onAlarm(done: () -> Unit) = refreshAndEvaluate(fromAlarm = true, done = done)
+
+    fun onSystemChange(done: () -> Unit) = refreshAndEvaluate(fromAlarm = false, done = done)
+
+    private fun refreshAndEvaluate(fromAlarm: Boolean, done: () -> Unit) {
         start()
         scope.launch {
-            try { evaluate(fromAlarm = true) } finally { done() }
+            try {
+                val (s, ent) = awaitState()
+                val events = loadUpcoming(s, ent, LocalDate.now())
+                evaluate(fromAlarm = fromAlarm, refreshedEvents = events)
+            } finally {
+                done()
+            }
         }
+    }
+
+    private suspend fun awaitState(): Pair<Settings, Entitlement> =
+        combine(settingsFlow.filterNotNull(), entitlement) { s, ent -> s to ent }
+            .first { (s, ent) -> !(s.proPurchased || (BuildConfig.DEBUG && s.debugForcePro)) || ent.purchased }
+
+    private suspend fun loadUpcoming(s: Settings, ent: Entitlement, today: LocalDate): List<CalendarEvent> {
+        val selected = s.selectedCalendarIds.limitedTo(ent, Entitlement.FREE_CALENDARS)
+        val cals = calendars.loadCalendars(s.calendarColors).filter { it.id in selected }
+        return calendars.loadEvents(today.minusDays(1), today.plusDays(3), cals)
     }
 
     fun dismissReminder(id: String) {
@@ -120,18 +151,20 @@ class DashboardCoordinator(
         previous?.cancel()
     }
 
-    private suspend fun evaluate(fromAlarm: Boolean) = lock.withLock {
+    private suspend fun evaluate(fromAlarm: Boolean, refreshedEvents: List<CalendarEvent>? = null) = lock.withLock {
+        if (refreshedEvents != null) upcoming = refreshedEvents
         val s = settingsFlow.value ?: return@withLock
+        val events = upcoming ?: return@withLock
         val now = Instant.now()
 
-        val awake = ScreenPolicy.shouldBeAwake(now, s.screenMode, upcoming, lastInteraction)
+        val awake = ScreenPolicy.shouldBeAwake(now, s.screenMode, events, lastInteraction)
         val wasAwake = _keepScreenOn.value
         _keepScreenOn.value = awake
         if (awake && fromAlarm && s.screenMode != ScreenMode.ALWAYS_ON) waker.wakeScreen()
         if (!awake && wasAwake && activityVisible) waker.turnOff()
 
         // A new reminder replaces the popup on screen; otherwise it closes after ReminderPlanner.POPUP_TIMEOUT.
-        val due = if (s.remindersEnabled) ReminderPlanner.due(now, upcoming, s.reminderMinutes, shown) else emptyList()
+        val due = if (s.remindersEnabled) ReminderPlanner.due(now, events, s.reminderMinutes, shown) else emptyList()
         due.forEach { shown += it.id }
         val hadPopup = _reminders.value.isNotEmpty()
         _reminders.value = ReminderPlanner.queue(now, _reminders.value, due)
@@ -145,9 +178,9 @@ class DashboardCoordinator(
             if (!activityVisible) due.forEach { notify(it) }
         }
 
-        val nextWake = ScreenPolicy.nextWake(now, s.screenMode, upcoming)
-        val nextReminder = if (s.remindersEnabled) ReminderPlanner.next(now, upcoming, s.reminderMinutes) else null
-        alarms.scheduleAt(listOfNotNull(nextWake, nextReminder).minOrNull())
+        alarms.scheduleAt(
+            ScreenPolicy.nextAlarm(now, ZoneId.systemDefault(), s.screenMode, events, s.remindersEnabled, s.reminderMinutes),
+        )
     }
 
     private fun createChannel() {

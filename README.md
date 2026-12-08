@@ -6,7 +6,7 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 
 - **Calendars**: Caldash shows the calendars that are already on the device (CalendarContract). You choose which calendars to show. Each calendar keeps its device colour, and you can set a different colour in the settings. Settings lists every calendar on the device, including calendars that are not synced. If you select a calendar that is not synced, Caldash turns on its sync (this needs `WRITE_CALENDAR`) and asks Android to download its events. The dashboard updates as soon as the events arrive.
 - **Tasks**: Caldash shows Google Tasks (REST API with Google sign-in). It also shows any OpenTasks-compatible provider on the device (OpenTasks, Tasks.org). You choose which task lists to show.
-- **Views**: Month, Next days (a 5-day timeline, or 3 days on narrow screens), Schedule (a list of the next 45 days) and Per calendar (one column per calendar). Swipe or use the arrows to move between periods.
+- **Views**: Month, Next days (a 5-day timeline, or 3 days on narrow screens), Schedule (a list of the next 45 days) and Per calendar (one column per calendar). Tap the view button next to the settings button to choose a view. Swipe or use the arrows to move between periods.
 - **Calendar labels** (optional, off by default): coloured name tags for each calendar shown, including task lists when tasks are on the calendar, appear next to the date navigator in the Month and Next days views. They use the same tint as events, which helps match each colour to a person.
 - **Rolling over to tomorrow**: Next days, Schedule and Per calendar switch to tomorrow when today has no events left.
   - Today ends when its last timed event ends.
@@ -33,10 +33,10 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
   - **Starlight**: inspired by Skylight. It shows the date first, fills events with solid colour, rules the month grid with lines, and uses a lavender background with the Lora serif font (similar to Paper's serif, but softer). Lora is bundled under the SIL Open Font License, which is in `assets/licenses/OFL-Lora.txt`.
   - Themes change only the look. Layout, navigation and behaviour are the same in every theme.
   - **Paper**: imitates e-ink, with a paper-grain background, ink outlines, a serif font, near-greyscale calendar colours with only a faint hint of hue, and instant transitions.
-- **Font size**: Small, Default or Large. It scales the text of the calendar views, tasks panel, clock, date and weather, together with the rows and columns sized to that text. The view switcher, the date navigator and popups keep the standard size.
+- **Font size**: Small, Default or Large. It scales the text of the calendar views, tasks panel, clock, date and weather, together with the rows and columns sized to that text. The view button, the date navigator and popups keep the standard size.
 - **Density**: Default or Compact. Default leaves more space around and between items in the calendar views, tasks panel and page layout. Compact uses tighter spacing, so more fits on the screen.
 - **Transitions and effects**: You can turn them off in the settings. Caldash then uses instant changes and stops all animations, which is better for old, slow devices.
-- **Weather**: The current weather and a 5-day forecast, from your weather service (PRO only).
+- **Weather**: The weather right now (icon and temperature) next to the date at the top left, and the daily forecast (icon and temperatures) on each day of the calendar views, up to 5 days ahead, from your weather service (PRO only). The Per calendar view shows the weather of the selected day next to the date.
 - **Launcher**: You can set Caldash as the home app. It then has a simple app drawer. Full-screen immersive mode is available whether or not Caldash is the home app.
 - **Free and PRO**:
   - The free version shows 1 calendar and 1 task list, and has no weather.
@@ -76,9 +76,9 @@ caldash.weatherUrl=https://weather.ramadas.net
 Weather comes from a [multiweather](https://npmjs.com/package/multiweather) server. `caldash.weatherKey` is the client token defined under `multiweather.auth` on that server, for example `"caldash": "a-long-random-token"`. Caldash sends two requests in parallel:
 
 - `GET {weatherUrl}/now?lat=…&lon=…`
-- `GET {weatherUrl}/forecast?lat=…&lon=…&days=6` (today plus the 5 days shown in the header)
+- `GET {weatherUrl}/forecast?lat=…&lon=…&days=6` (today plus the next 5 days)
 
-Both requests send the token as `Authorization: Bearer …`, never in the URL, and identify the app with `User-Agent: Caldash/<version> (Android <version>)`. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
+Both requests send the token as `Authorization: Bearer …`, never in the URL, and identify the app with `User-Agent: Ramadas.net / Caldash <version>`. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
 
 Caldash reads the standard multiweather response schema. It maps `condition` onto its icons, and `windy` falls back to the cloud cover.
 

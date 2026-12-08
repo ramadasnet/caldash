@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,8 +66,8 @@ import net.ramadas.caldash.ui.components.SettingsButton
 import net.ramadas.caldash.ui.components.TaskDetails
 import net.ramadas.caldash.ui.components.TasksPanel
 import net.ramadas.caldash.ui.components.UpgradeDialog
-import net.ramadas.caldash.ui.components.ViewSwitcher
-import net.ramadas.caldash.ui.components.WeatherBlock
+import net.ramadas.caldash.ui.components.ViewMenuButton
+import net.ramadas.caldash.ui.components.DayWeather
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.settings.SettingsActions
 import net.ramadas.caldash.ui.settings.SettingsEnv
@@ -132,43 +137,26 @@ fun CaldashRoot(
     Box(Modifier.fillMaxSize()) {
         // The "Density" setting widens paddings and gaps of the dashboard surface (Dp.spaced()).
         CompositionLocalProvider(LocalSpacing provides settings.density.spacing) {
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp.spaced())) {
+            // No caption bar: the system window handle floats over the empty middle of the header.
+            val systemInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).union(WindowInsets.ime)
+            val contentInsets = if (settings.fullScreen) systemInsets else systemInsets.union(WindowInsets.statusBars)
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(contentInsets).padding(start = 20.dp.spaced(), end = 20.dp.spaced(), bottom = 20.dp.spaced(), top = 12.dp.spaced())) {
                 val width = maxWidth
                 val landscape = maxWidth > maxHeight
                 val narrow = maxWidth < 720.dp
                 // Themes change the look only; the layout and navigation are identical for all of them.
                 // The "Font size" setting scales the content (clock, weather, calendar, tasks) via ScaledText;
-                // the view switcher, period bar, header buttons and popups keep the standard size.
+                // the view button, period bar, header buttons and popups keep the standard size.
                 val textScale = settings.fontSize.scale
                 val clock: @Composable (Boolean) -> Unit = { large ->
-                    ScaledText(textScale) { if (palette.skylightLayout) DateFirstClock(now) else ClockBlock(now, large = large) }
+                    ScaledText(textScale) { if (palette.skylightLayout) DateFirstClock(now, weather = weather, unit = settings.temperatureUnit) else ClockBlock(now, large = large, weather = weather, unit = settings.temperatureUnit) }
                 }
                 Column(Modifier.fillMaxSize()) {
                     // Header
-                    if (landscape) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            clock(true)
-                            Spacer(Modifier.width(24.dp.spaced()))
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                ViewSwitcher(nav.view, vm::selectView, showLabels = width > 1000.dp, modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth())
-                            }
-                            Spacer(Modifier.width(24.dp.spaced()))
-                            AnimatedVisibility(weather != null, enter = fadeIn(motion()), exit = fadeOut(motion())) {
-                                weather?.let { ScaledText(textScale) { WeatherBlock(it, settings.temperatureUnit, days = if (width > 1100.dp) 5 else 3) } }
-                            }
-                            Spacer(Modifier.width(12.dp.spaced()))
-                            HeaderButtons(env.homeEnabled, vm)
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            clock(!narrow)
-                            Spacer(Modifier.weight(1f))
-                            weather?.let { ScaledText(textScale) { WeatherBlock(it, settings.temperatureUnit, days = if (narrow) 0 else 3) } }
-                            Spacer(Modifier.width(8.dp))
-                            HeaderButtons(env.homeEnabled, vm)
-                        }
-                        Spacer(Modifier.height(16.dp.spaced()))
-                        ViewSwitcher(nav.view, vm::selectView, showLabels = !narrow, modifier = Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { clock(landscape || !narrow) }
+                        Spacer(Modifier.width(12.dp))
+                        HeaderButtons(env.homeEnabled, vm, nav.view, narrow)
                     }
                     Spacer(Modifier.height(16.dp.spaced()))
 
@@ -269,9 +257,10 @@ fun CaldashRoot(
 }
 
 @Composable
-private fun HeaderButtons(home: Boolean, vm: DashboardViewModel) {
+private fun HeaderButtons(home: Boolean, vm: DashboardViewModel, view: DashboardView, narrow: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (home) RoundIconButton(CaldashIcons.Apps, stringResource(R.string.apps), { vm.openApps(true) })
+        ViewMenuButton(view, vm::selectView, showLabel = !narrow)
         SettingsButton { vm.openSettings(true) }
     }
 }
@@ -305,9 +294,12 @@ private fun MainContent(
             "${f.format(f.dayMonth, fiveStart)} – ${f.format(f.dayMonth, fiveStart.plusDays(days - 1L))}",
             { vm.shiftFiveDays(-1, days) }, vm::goToday, { vm.shiftFiveDays(1, days) }, trailing = labels,
         )
-        // Schedule and Per calendar already name the calendar on every entry, so no labels there.
+        // Schedule and Per calendar already name the calendar on every entry, so no labels there; Per calendar shows the day's weather instead.
         DashboardView.SCHEDULE -> PeriodBar(stringResource(R.string.upcoming), {}, {}, {}, showNavigation = false)
-        DashboardView.PER_CALENDAR -> PeriodBar(f.relativeDay(perDay, today), { vm.shiftPerCalendarDay(-1) }, vm::goToday, { vm.shiftPerCalendarDay(1) })
+        DashboardView.PER_CALENDAR -> PeriodBar(
+            f.relativeDay(perDay, today), { vm.shiftPerCalendarDay(-1) }, vm::goToday, { vm.shiftPerCalendarDay(1) },
+            trailing = { forecast[perDay]?.let { DayWeather(it, settings.temperatureUnit) } },
+        )
     }
     Spacer(Modifier.height(12.dp.spaced()))
 

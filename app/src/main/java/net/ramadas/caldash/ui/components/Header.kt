@@ -1,7 +1,8 @@
 package net.ramadas.caldash.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -15,14 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,32 +30,42 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.R
+import net.ramadas.caldash.data.DailyForecast
 import net.ramadas.caldash.data.Weather
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.motionOf
-import net.ramadas.caldash.ui.theme.springy
 import java.time.Instant
 import java.time.LocalDate
 
 @Composable
-fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true) {
+fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true, weather: Weather? = null, unit: TemperatureUnit = TemperatureUnit.CELSIUS) {
     val c = Caldash.colors
     val f = LocalFormats.current
     val animate = Caldash.animate
@@ -77,36 +85,46 @@ fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = tru
                 Text(it, style = MaterialTheme.typography.titleMedium, color = c.textSecondary, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
             }
         }
-        Text(
-            f.format(f.fullDate, LocalDate.now()),
-            style = MaterialTheme.typography.titleMedium,
-            color = c.textSecondary,
-            fontWeight = FontWeight.Medium,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                f.format(f.fullDate, LocalDate.now()),
+                style = MaterialTheme.typography.titleMedium,
+                color = c.textSecondary,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (weather != null) {
+                Spacer(Modifier.width(12.dp))
+                CurrentWeather(weather, unit, iconSize = 24.dp, style = MaterialTheme.typography.titleMedium)
+            }
+        }
     }
 }
 
+/** The weather right now (icon and temperature), shown next to the date in the clock block. */
 @Composable
-fun WeatherBlock(weather: Weather, unit: TemperatureUnit, days: Int, modifier: Modifier = Modifier) {
+fun CurrentWeather(weather: Weather, unit: TemperatureUnit, iconSize: Dp, style: TextStyle, modifier: Modifier = Modifier) {
+    val f = LocalFormats.current
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        WeatherIcon(weather.condition, size = iconSize, isDay = weather.isDay)
+        Text(f.temperature(weather.temperature, unit), style = style, color = Caldash.colors.textPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+    }
+}
+
+/** Weather of a single day (icon with max / min), shown in the period bar of single-day views. */
+@Composable
+fun DayWeather(forecast: DailyForecast, unit: TemperatureUnit, modifier: Modifier = Modifier) {
     val c = Caldash.colors
     val f = LocalFormats.current
-    val today = LocalDate.now()
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        WeatherIcon(weather.condition, size = 52.dp, isDay = weather.isDay)
-        Column(Modifier.padding(start = 8.dp, end = 16.dp)) {
-            Text(f.temperature(weather.temperature, unit), style = MaterialTheme.typography.headlineLarge, color = c.textPrimary)
-            weather.daily.firstOrNull { it.date == today }?.let {
-                Text("${f.temperature(it.max, unit)} / ${f.temperature(it.min, unit)}", style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
-            }
-        }
-        weather.daily.filter { it.date.isAfter(today) }.take(days).forEach { d ->
-            Column(Modifier.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(f.format(f.weekdayShort, d.date).trimEnd('.'), style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
-                WeatherIcon(d.condition, size = 26.dp)
-                Text(f.temperature(d.max, unit), style = MaterialTheme.typography.labelMedium, color = c.textPrimary, fontWeight = FontWeight.SemiBold)
-                Text(f.temperature(d.min, unit), style = MaterialTheme.typography.labelSmall, color = c.textSecondary)
-            }
-        }
+    Row(modifier.padding(start = 12.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        WeatherIcon(forecast.condition, size = 28.dp)
+        Text(
+            "${f.temperature(forecast.max, unit)} / ${f.temperature(forecast.min, unit)}",
+            style = MaterialTheme.typography.labelLarge, color = c.textPrimary,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 
@@ -119,39 +137,47 @@ val ViewTabs = listOf(
     ViewTab(DashboardView.PER_CALENDAR, CaldashIcons.PerCalendar, R.string.view_per_calendar),
 )
 
-/** Segmented pill switcher with a sliding indicator. */
+/** Button with the current view; tapping it opens a menu with all views. */
 @Composable
-fun ViewSwitcher(selected: DashboardView, onSelect: (DashboardView) -> Unit, showLabels: Boolean, modifier: Modifier = Modifier) {
+fun ViewMenuButton(selected: DashboardView, onSelect: (DashboardView) -> Unit, showLabel: Boolean, modifier: Modifier = Modifier) {
     val c = Caldash.colors
-    val index = ViewTabs.indexOfFirst { it.view == selected }.coerceAtLeast(0)
-    BoxWithConstraints(
-        modifier.clip(RoundedCornerShape(50)).background(c.cardMuted).padding(4.dp),
-    ) {
-        val tabWidth = maxWidth / ViewTabs.size
-        val offset by animateDpAsState(tabWidth * index, springy(), label = "tab")
-        Box(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(tabWidth).height(44.dp).card(radius = 22.dp, elevation = 3.dp))
-        Row(Modifier.fillMaxWidth().height(44.dp)) {
-            ViewTabs.forEach { tab ->
-                val active = tab.view == selected
-                Row(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).pressable { onSelect(tab.view) },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(tab.icon, null, tint = if (active) c.accent else c.textSecondary, modifier = Modifier.size(20.dp))
-                    if (showLabels) {
-                        Text(
-                            stringResource(tab.label),
-                            modifier = Modifier.padding(start = 6.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (active) c.textPrimary else c.textSecondary,
-                            maxLines = 1,
-                        )
-                    }
+    var open by remember { mutableStateOf(false) }
+    val current = ViewTabs.firstOrNull { it.view == selected } ?: ViewTabs.first()
+    Box(modifier) {
+        Row(
+            Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(c.cardMuted).pressable { open = true }
+                .padding(horizontal = if (showLabel) 16.dp else 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(current.icon, if (showLabel) null else stringResource(current.label), tint = c.textPrimary, modifier = Modifier.size(22.dp))
+            if (showLabel) Text(stringResource(current.label), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = c.textPrimary, maxLines = 1)
+            Icon(Icons.Filled.ArrowDropDown, null, tint = c.textSecondary, modifier = Modifier.padding(start = 2.dp).size(20.dp))
+        }
+        // DropdownMenu animates via MaterialTheme.motionScheme; swap in an instant scheme when effects are off.
+        MaterialTheme(motionScheme = if (Caldash.animate) MaterialTheme.motionScheme else InstantMotionScheme) {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(16.dp)) {
+                ViewTabs.forEach { tab ->
+                    val active = tab.view == selected
+                    DropdownMenuItem(
+                        text = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null) },
+                        leadingIcon = { Icon(tab.icon, null, tint = if (active) c.accent else c.textSecondary, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = if (active) ({ Icon(Icons.Filled.Check, null, tint = c.accent, modifier = Modifier.size(18.dp)) }) else null,
+                        onClick = { open = false; onSelect(tab.view) },
+                    )
                 }
             }
         }
     }
+}
+
+/** Motion scheme whose specs all snap, for Material components when transitions and effects are off. */
+private object InstantMotionScheme : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
 }
 
 @Composable

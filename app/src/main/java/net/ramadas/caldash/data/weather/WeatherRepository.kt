@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.os.Build
 import kotlinx.coroutines.async
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -41,7 +40,7 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
     fun isConfigured(): Boolean = BuildConfig.WEATHER_KEY.isNotBlank()
 
     private val cacheFile = File(context.cacheDir, "weather.json")
-    private val userAgent = "Caldash/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})"
+    private val userAgent = "Ramadas.net / Caldash ${BuildConfig.VERSION_NAME}"
 
     /** The last weather saved on disk, if it is recent enough to show (see [WeatherSchedule.MAX_AGE]). */
     suspend fun cached(now: Instant = Instant.now()): Weather? = withContext(Dispatchers.IO) {

@@ -67,6 +67,23 @@ class LogicTest {
     }
 
     @Test
+    fun nextAlarmRollsOverAtLocalMidnightWhenNoEarlierEvent() {
+        val now = at(14, 0, dec7)
+        val midnight = at(0, 0, dec7.plusDays(1))
+        // Quiet window with screen control or reminders enabled still schedules a midnight rollover.
+        assertEquals(midnight, ScreenPolicy.nextAlarm(now, zone, ScreenMode.SMART, emptyList(), false, emptyList()))
+        assertEquals(midnight, ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), true, listOf(15)))
+        // Nothing active -> no alarm.
+        assertNull(ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), false, listOf(15)))
+        assertNull(ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), true, emptyList()))
+        // An event earlier today wins over midnight; an event two days out still rolls over at midnight.
+        val todayEvent = listOf(timed(at(16, 0, dec7), at(17, 0, dec7)))
+        assertEquals(at(15, 30, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.SMART, todayEvent, true, listOf(15)))
+        val laterEvent = listOf(timed(at(10, 0, dec7.plusDays(2)), at(11, 0, dec7.plusDays(2))))
+        assertEquals(midnight, ScreenPolicy.nextAlarm(now, zone, ScreenMode.SMART, laterEvent, true, listOf(15)))
+    }
+
+    @Test
     fun remindersFireOnceWithinGrace() {
         val e = listOf(event("a", t0, t0 + min(60)))
         val offsets = listOf(60, 30, 5)
