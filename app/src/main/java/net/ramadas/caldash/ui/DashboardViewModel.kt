@@ -269,6 +269,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     fun onPermissionsChanged() {
         _calendarPermission.value = calendarRepo.hasPermission()
         _permissionsVersion.update { it + 1 }
+        container.coordinator.onPermissionsChanged()
     }
 
     fun updateSettings(transform: (Settings) -> Settings) {

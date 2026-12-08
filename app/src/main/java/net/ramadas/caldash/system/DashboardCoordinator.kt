@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +43,7 @@ import java.time.LocalDate
  * Process-wide brain that decides screen state, fires event reminders and
  * schedules the next alarm so it all keeps working while the screen is off.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class DashboardCoordinator(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -64,6 +68,7 @@ class DashboardCoordinator(
     private val lock = Mutex()
     private var started = false
     private var expiryJob: Job? = null
+    private val permissionsVersion = MutableStateFlow(0)
 
     fun start() {
         if (started) return
@@ -71,7 +76,8 @@ class DashboardCoordinator(
         createChannel()
         scope.launch {
             val day = clock.map { LocalDate.now() }.distinctUntilChanged()
-            combine(settingsFlow.filterNotNull(), entitlement.map { it.unlocked }.distinctUntilChanged(), calendars.changes, day) { s, unlocked, _, today ->
+            val changes = permissionsVersion.flatMapLatest { calendars.changes }
+            combine(settingsFlow.filterNotNull(), entitlement.map { it.unlocked }.distinctUntilChanged(), changes, day) { s, unlocked, _, today ->
                 Triple(s, unlocked, today)
             }.collectLatest { (s, _, today) ->
                 val selected = s.selectedCalendarIds.limitedTo(entitlement.value, Entitlement.FREE_CALENDARS)
@@ -81,6 +87,10 @@ class DashboardCoordinator(
             }
         }
         scope.launch { clock.collect { evaluate(fromAlarm = false) } }
+    }
+
+    fun onPermissionsChanged() {
+        permissionsVersion.update { it + 1 }
     }
 
     fun onInteraction() {
