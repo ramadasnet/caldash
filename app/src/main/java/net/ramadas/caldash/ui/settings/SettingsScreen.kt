@@ -63,6 +63,8 @@ import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.TaskListInfo
 import net.ramadas.caldash.data.TaskSourceType
 import net.ramadas.caldash.data.settings.DashboardView
+import net.ramadas.caldash.data.settings.FontSize
+import net.ramadas.caldash.data.settings.LayoutDensity
 import net.ramadas.caldash.data.settings.ReminderSound
 import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.settings.Settings
@@ -433,6 +435,25 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
             listOf(ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark), ThemeMode.SYSTEM to stringResource(R.string.theme_system)),
             settings.themeMode,
         ) { v -> onUpdate { it.copy(themeMode = v) } }
+        Text(stringResource(R.string.font_size), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        ChoiceRow(
+            listOf(
+                FontSize.SMALL to stringResource(R.string.font_size_small),
+                FontSize.DEFAULT to stringResource(R.string.font_size_default),
+                FontSize.LARGE to stringResource(R.string.font_size_large),
+            ),
+            settings.fontSize,
+        ) { v -> onUpdate { it.copy(fontSize = v) } }
+        Text(stringResource(R.string.font_size_note), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+        Text(stringResource(R.string.density), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        ChoiceRow(
+            listOf(
+                LayoutDensity.DEFAULT to stringResource(R.string.density_default),
+                LayoutDensity.COMPACT to stringResource(R.string.density_compact),
+            ),
+            settings.density,
+        ) { v -> onUpdate { it.copy(density = v) } }
+        Text(stringResource(R.string.density_note), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         ToggleRow(stringResource(R.string.animations), settings.animationsEnabled, stringResource(R.string.animations_subtitle)) { v -> onUpdate { it.copy(animationsEnabled = v) } }
         ToggleRow(stringResource(R.string.full_screen), settings.fullScreen, stringResource(R.string.full_screen_subtitle)) { v -> onUpdate { it.copy(fullScreen = v) } }
         ToggleRow(stringResource(R.string.show_tasks_panel), settings.showTasksPanel) { v -> onUpdate { it.copy(showTasksPanel = v) } }
@@ -605,7 +626,7 @@ private fun AboutSection(settings: Settings, onUpdate: ((Settings) -> Settings) 
             if (BuildConfig.DEBUG) Pill("debug", c.today)
         }
         if (BuildConfig.DEBUG) {
-            ToggleRow("Simulate Pro (debug builds only)", settings.debugForcePro) { v -> onUpdate { it.copy(debugForcePro = v) } }
+            ToggleRow("Simulate PRO (debug builds only)", settings.debugForcePro) { v -> onUpdate { it.copy(debugForcePro = v) } }
         }
     }
 }

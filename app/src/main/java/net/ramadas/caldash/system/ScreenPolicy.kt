@@ -37,9 +37,13 @@ object ScreenPolicy {
 /** Pure rules for "XXX starts in YYY minutes" popups. */
 object ReminderPlanner {
 
-    data class Reminder(val event: CalendarEvent, val minutesBefore: Int, val triggerAt: Instant) {
+    /** [shownAt] is when the popup appeared on screen; it starts its auto-close timer. */
+    data class Reminder(val event: CalendarEvent, val minutesBefore: Int, val triggerAt: Instant, val shownAt: Instant = triggerAt) {
         val id: String get() = "${event.key}@$minutesBefore"
     }
+
+    /** How long a reminder popup stays on screen before it closes by itself. */
+    val POPUP_TIMEOUT: Duration = Duration.ofMinutes(5)
 
     /** How late a reminder may still be shown after its trigger time (e.g. after a doze delay). */
     val GRACE: Duration = Duration.ofMinutes(2)
@@ -58,4 +62,32 @@ object ReminderPlanner {
 
     fun next(now: Instant, events: List<CalendarEvent>, offsets: List<Int>): Instant? =
         all(events, offsets).map { it.triggerAt }.filter { it.isAfter(now) }.minOrNull()
+
+    /**
+     * The popup queue after time passes or new reminders fire. Only the first reminder is on screen.
+     * - Newly [due] reminders replace the whole queue, so a popup closes as soon as the next one fires.
+     *   Each event gets at most one popup.
+     * - The popup on screen closes [POPUP_TIMEOUT] after it appeared (or once its event started that
+     *   long ago); the next one in the queue then gets its own full time on screen.
+     */
+    fun queue(now: Instant, current: List<Reminder>, due: List<Reminder>): List<Reminder> {
+        // One popup per event: if several offsets fired together (e.g. after doze), keep the latest.
+        val fresh = due.groupBy { it.event.key }.values.map { rs -> rs.minBy { it.minutesBefore } }
+        var q = if (fresh.isNotEmpty()) fresh.sortedBy { it.event.start }.showFirst(now) else current
+        while (q.isNotEmpty() && !now.isBefore(expiry(q.first()))) q = q.drop(1).showFirst(now)
+        return q
+    }
+
+    /** Removes the reminder the user dismissed; the next one in the queue starts its own timer. */
+    fun dismiss(now: Instant, current: List<Reminder>, id: String): List<Reminder> {
+        val rest = current.filterNot { it.id == id }
+        return if (current.firstOrNull()?.id == id) rest.showFirst(now) else rest
+    }
+
+    /** When the popup on screen closes by itself, or null when there is none. */
+    fun expiresAt(queue: List<Reminder>): Instant? = queue.firstOrNull()?.let(::expiry)
+
+    private fun expiry(r: Reminder): Instant = minOf(r.shownAt.plus(POPUP_TIMEOUT), r.event.start.plus(POPUP_TIMEOUT))
+
+    private fun List<Reminder>.showFirst(now: Instant) = mapIndexed { i, r -> if (i == 0) r.copy(shownAt = now) else r }
 }

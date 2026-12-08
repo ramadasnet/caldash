@@ -62,19 +62,19 @@
     <string name="reminder_channel">Herinneringen voor afspraken</string>
     <string name="sample_event_title">Voetbaltraining</string>
 
-    <!-- Pro -->
-    <string name="pro_title">Caldash Pro</string>
-    <string name="pro_owned">Bedankt! Pro is ontgrendeld.</string>
+    <!-- PRO -->
+    <string name="pro_title">Caldash PRO</string>
+    <string name="pro_owned">Bedankt! PRO is ontgrendeld.</string>
     <plurals name="trial_days_left">
-        <item quantity="one">Pro-proefperiode: nog %1$d dag</item>
-        <item quantity="other">Pro-proefperiode: nog %1$d dagen</item>
+        <item quantity="one">PRO-proefperiode: nog %1$d dag</item>
+        <item quantity="other">PRO-proefperiode: nog %1$d dagen</item>
     </plurals>
     <string name="trial_ended">Je gratis proefperiode is afgelopen</string>
     <string name="free_version_limits">Gratis versie: 1 agenda, 1 takenlijst, geen weer.</string>
     <string name="pro_feature_calendars">Onbeperkt aantal agenda\'s</string>
     <string name="pro_feature_tasks">Onbeperkt aantal takenlijsten</string>
     <string name="pro_feature_weather">Weer en 5-daagse verwachting</string>
-    <string name="buy_pro_price">Pro ontgrendelen · %1$s</string>
+    <string name="buy_pro_price">PRO ontgrendelen · %1$s</string>
     <string name="buy_pro_unavailable">Aankopen via Google Play zijn nu niet beschikbaar</string>
     <string name="pro_one_time">Eenmalige aankoop. Geen abonnement.</string>
     <string name="upgrade">Upgraden</string>
@@ -116,6 +116,15 @@
     <string name="theme_light">Licht</string>
     <string name="theme_dark">Donker</string>
     <string name="theme_system">Systeem</string>
+    <string name="font_size">Lettergrootte</string>
+    <string name="font_size_small">Klein</string>
+    <string name="font_size_default">Standaard</string>
+    <string name="font_size_large">Groot</string>
+    <string name="font_size_note">Verandert de tekst van de agenda, taken, klok en het weer. De navigatie blijft even groot.</string>
+    <string name="density">Dichtheid</string>
+    <string name="density_default">Standaard</string>
+    <string name="density_compact">Compact</string>
+    <string name="density_note">Compact gebruikt minder ruimte tussen onderdelen, zodat er meer op het scherm past.</string>
     <string name="animations">Overgangen en effecten</string>
     <string name="animations_subtitle">Zet uit op oudere, tragere apparaten.</string>
     <string name="full_screen">Volledig scherm</string>
@@ -155,7 +164,7 @@
     <string name="test_reminder">Testherinnering tonen</string>
 
     <string name="weather">Weer</string>
-    <string name="weather_pro_only">Het weer is onderdeel van Caldash Pro.</string>
+    <string name="weather_pro_only">Het weer is onderdeel van Caldash PRO.</string>
     <string name="show_weather">Weer en verwachting tonen</string>
     <string name="location_permission_needed">Caldash heeft je geschatte locatie nodig voor de weersverwachting.</string>
     <string name="weather_not_configured">De weerdienst is niet geconfigureerd in deze build.</string>

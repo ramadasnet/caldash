@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.DailyForecast
@@ -41,6 +43,8 @@ import net.ramadas.caldash.ui.components.LocalFormats
 import net.ramadas.caldash.ui.components.WeatherIcon
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.extraRoom
+import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import java.time.DayOfWeek
@@ -74,13 +78,13 @@ fun MonthView(
             d to events.filter { it.occursOn(d) }
         }
     }
-    Column(modifier.card().padding(8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    Column(modifier.card().padding(8.dp.spaced())) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp.spaced())) {
             for (i in 0 until 7) {
                 val d = gridStart.plusDays(i.toLong())
                 Text(
                     f.format(f.weekdayShort, d).trimEnd('.').uppercase(f.locale),
-                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp.spaced()),
                     style = MaterialTheme.typography.labelMedium,
                     color = c.textSecondary,
                     fontWeight = FontWeight.Bold,
@@ -139,27 +143,34 @@ private fun DayCell(
             }
             .background(if (isToday) c.accent.copy(alpha = 0.08f) else Color.Transparent)
             .clickable(onClick = onDay)
-            .padding(6.dp)
+            .padding(6.dp.spaced())
     } else {
         modifier
-            .padding(2.dp)
+            .padding(2.dp.spaced())
             .clip(MaterialTheme.shapes.small)
             .background(if (isToday) c.today.copy(alpha = 0.07f) else if (weekend) c.weekend else Color.Transparent)
             .then(if (isToday) Modifier.border(1.5.dp, c.today.copy(alpha = 0.5f), MaterialTheme.shapes.small) else Modifier)
             .clickable(onClick = onDay)
-            .padding(4.dp)
+            .padding(4.dp.spaced())
     }
     Box(cell) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val density = LocalDensity.current
-            val rowHeight = if (compact) 18.dp else 24.dp
-            val headerHeight = 26.dp
-            val capacity = with(density) { ((maxHeight - headerHeight).toPx() / rowHeight.toPx()).toInt() }.coerceAtLeast(0)
-            val shown = if (events.size > capacity) (capacity - 1).coerceAtLeast(0) else events.size
+            // Rows grow with the font size setting, so fewer events fit and "+N more" kicks in sooner.
+            // Default density leaves more room around the cell and between chips; chip height stays
+            // the same so small screens still fit as many events as in Compact.
+            val s = Caldash.textScale
+            val gap = 2.dp.spaced()
+            val rowHeight = (if (compact) 16.dp else 22.dp) * s + gap
+            val headerHeight = 26.dp * s + extraRoom(2.dp)
+            val shown = with(density) {
+                // "+N more" is one labelSmall line (11sp, ~16sp tall), so it scales with the font size too.
+                DashboardRules.chipsShown(events.size, (maxHeight - headerHeight).toPx(), rowHeight.toPx(), gap.toPx(), 16.sp.toPx())
+            }
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.height(headerHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(24.dp).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
+                        Modifier.size(24.dp * s).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -186,14 +197,14 @@ private fun DayCell(
                     }
                 }
                 val alpha = if (inMonth) 1f else 0.5f
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth().alpha(alpha)) {
+                Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth().alpha(alpha)) {
                     events.take(shown).forEach { e ->
                         EventChip(
                             e,
                             compact = true,
                             timeLabel = if (!e.allDay && e.startDate == date && !compact) f.time(e.start) else null,
                             onClick = { onEvent(e) },
-                            modifier = Modifier.height(rowHeight - 2.dp),
+                            modifier = Modifier.height(rowHeight - gap),
                         )
                     }
                     val more = events.size - shown

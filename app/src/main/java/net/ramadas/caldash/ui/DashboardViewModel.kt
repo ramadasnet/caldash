@@ -3,6 +3,7 @@ package net.ramadas.caldash.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,9 @@ import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.Settings
 import net.ramadas.caldash.data.tasks.TasksState
 import java.time.DayOfWeek
+import net.ramadas.caldash.data.weather.WeatherSchedule
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -186,25 +190,55 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Weather ------------------------------------------------------------------------------
 
+    /**
+     * Weather refreshes at most once per hour ([WeatherSchedule]), and only while the screen is on:
+     * when it turns off the loop pauses, and when it comes back on stale data is fetched right away.
+     * The last result is kept on disk, so restarting the app does not cause an extra request.
+     */
     private fun observeWeather() {
         viewModelScope.launch {
+            container.weatherRepository.cached()?.let { cached -> if (_weather.value.weather == null) _weather.value = WeatherState(cached) }
+            var lastFailure: Instant? = null
             val enabled = combine(settings.filterNotNull(), entitlement, _permissionsVersion) { s, e, _ ->
                 s.weatherEnabled && e.unlocked && container.weatherRepository.hasLocationPermission()
             }.distinctUntilChanged()
-            enabled.collectLatest { on ->
+            combine(enabled, container.visible) { on, visible -> on to visible }.distinctUntilChanged().collectLatest { (on, visible) ->
                 if (!on) {
                     _weather.value = WeatherState()
+                    lastFailure = null
                     return@collectLatest
                 }
+                if (!visible) return@collectLatest // Screen off: keep showing the last weather, no requests.
+                dropExpiredWeather() // Waking up after a long screen-off period: hide weather older than MAX_AGE.
                 while (true) {
+                    val next = WeatherSchedule.nextFetch(_weather.value.weather?.fetchedAt, lastFailure)
+                    val wait = Duration.between(Instant.now(), next).toMillis()
+                    if (wait > 0) delay(wait)
                     _weather.update { it.copy(loading = true) }
-                    val result = runCatching { container.weatherRepository.fetch() }
+                    val result = try {
+                        Result.success(container.weatherRepository.fetch())
+                    } catch (e: CancellationException) {
+                        // Cancelled by collectLatest (screen off, weather disabled): not a fetch failure.
+                        _weather.update { it.copy(loading = false) }
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                    result.onFailure { lastFailure = Instant.now() }.onSuccess { lastFailure = null }
                     _weather.update { w ->
                         result.fold({ WeatherState(it, error = false) }, { WeatherState(w.weather, error = true) })
                     }
-                    delay(if (result.isSuccess) 30 * 60_000L else 5 * 60_000L)
+                    if (result.isFailure) dropExpiredWeather()
                 }
             }
+        }
+    }
+
+    /** Clears in-memory weather older than [WeatherSchedule.MAX_AGE], keeping the error flag. */
+    private fun dropExpiredWeather(now: Instant = Instant.now()) {
+        _weather.update { w ->
+            val fetchedAt = w.weather?.fetchedAt ?: return@update w
+            if (Duration.between(fetchedAt, now) > WeatherSchedule.MAX_AGE) w.copy(weather = null) else w
         }
     }
 

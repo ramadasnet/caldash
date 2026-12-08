@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.motion
 import net.ramadas.caldash.ui.theme.springy
@@ -55,8 +56,8 @@ fun TasksPanel(
     val f = LocalFormats.current
     // Already ordered by DashboardRules.visibleTasks (undated first, then by due date).
     val groups = tasks.groupBy { it.listTitle }
-    Column(modifier.card().padding(top = 16.dp)) {
-        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.card().padding(top = 16.dp.spaced())) {
+        Row(Modifier.padding(horizontal = 18.dp.spaced()), verticalAlignment = Alignment.CenterVertically) {
             Icon(CaldashIcons.Tasks, null, tint = c.accent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.tasks), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
@@ -67,12 +68,12 @@ fun TasksPanel(
         if (tasks.isEmpty()) {
             Text(
                 emptyHint ?: stringResource(R.string.no_tasks),
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier.padding(18.dp.spaced()),
                 style = MaterialTheme.typography.bodyLarge,
                 color = c.textSecondary,
             )
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp.spaced()), verticalArrangement = Arrangement.spacedBy(2.dp.spaced())) {
             groups.forEach { (list, items) ->
                 if (groups.size > 1) item(key = "h$list") {
                     Text(
@@ -94,7 +95,7 @@ private fun TaskRow(task: TaskItem, today: LocalDate, canComplete: Boolean, onCl
     val f = LocalFormats.current
     val color = task.color?.let { Color(it) } ?: c.accent
     Row(
-        modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).pressable(onClick).padding(horizontal = 6.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).pressable(onClick).padding(horizontal = 6.dp.spaced(), vertical = 8.dp.spaced()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TaskCheck(task.completed, color, enabled = canComplete, onToggle = onToggle)

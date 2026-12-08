@@ -17,7 +17,7 @@ fun DateFirstClock(now: Instant, modifier: Modifier = Modifier) {
     val f = LocalFormats.current
     val today = LocalDate.now()
     Column(modifier) {
-        Text(f.format(f.dayMonth, today), style = MaterialTheme.typography.displayMedium, color = c.textPrimary, fontWeight = FontWeight.ExtraBold)
+        Text(f.format(f.dayMonth, today), style = MaterialTheme.typography.displayMedium, color = c.textPrimary, fontWeight = FontWeight.Bold)
         Text(
             listOfNotNull(f.format(f.weekdayLong, today), listOfNotNull(f.clock(now), f.amPm(now)).joinToString(" ")).joinToString("  ·  "),
             style = MaterialTheme.typography.titleMedium, color = c.accent, fontWeight = FontWeight.Bold,

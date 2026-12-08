@@ -66,23 +66,23 @@
     <string name="reminder_channel">Rappels d\'événements</string>
     <string name="sample_event_title">Entraînement de foot</string>
 
-    <!-- Pro -->
-    <string name="pro_title">Caldash Pro</string>
-    <string name="pro_owned">Merci ! Pro est débloqué.</string>
+    <!-- PRO -->
+    <string name="pro_title">Caldash PRO</string>
+    <string name="pro_owned">Merci ! PRO est débloqué.</string>
     <plurals name="trial_days_left">
-        <item quantity="one">Essai Pro : %1$d jour restant</item>
-        <item quantity="many">Essai Pro : %1$d jours restants</item>
-        <item quantity="other">Essai Pro : %1$d jours restants</item>
+        <item quantity="one">Essai PRO : %1$d jour restant</item>
+        <item quantity="many">Essai PRO : %1$d jours restants</item>
+        <item quantity="other">Essai PRO : %1$d jours restants</item>
     </plurals>
     <string name="trial_ended">Votre essai gratuit est terminé</string>
     <string name="free_version_limits">Version gratuite : 1 agenda, 1 liste de tâches, pas de météo.</string>
     <string name="pro_feature_calendars">Agendas illimités</string>
     <string name="pro_feature_tasks">Listes de tâches illimitées</string>
     <string name="pro_feature_weather">Météo et prévisions sur 5 jours</string>
-    <string name="buy_pro_price">Débloquer Pro · %1$s</string>
+    <string name="buy_pro_price">Débloquer PRO · %1$s</string>
     <string name="buy_pro_unavailable">Les achats Google Play ne sont pas disponibles pour le moment</string>
     <string name="pro_one_time">Achat unique. Sans abonnement.</string>
-    <string name="upgrade">Passer à Pro</string>
+    <string name="upgrade">Passer à PRO</string>
 
     <!-- Settings -->
     <string name="settings">Paramètres</string>
@@ -101,7 +101,7 @@
     <string name="calendars_subtitle">Choisissez les agendas à afficher. Touchez la couleur pour la modifier.</string>
     <string name="calendar_permission_needed">Caldash a besoin d\'accéder à vos agendas.</string>
     <string name="no_calendars">Aucun agenda trouvé sur cet appareil. Ajoutez un compte dans les paramètres Android.</string>
-    <string name="free_calendar_limit">La version gratuite affiche 1 agenda. Passez à Pro pour tous les afficher.</string>
+    <string name="free_calendar_limit">La version gratuite affiche 1 agenda. Passez à PRO pour tous les afficher.</string>
     <string name="use_device_color">Utiliser la couleur de l\'agenda</string>
 
     <string name="task_lists">Listes de tâches</string>
@@ -113,7 +113,7 @@
     <string name="google_connect_failed">Impossible de se connecter à Google : %1$s</string>
     <string name="opentasks_not_installed">Astuce : installez OpenTasks ou Tasks.org pour afficher d\'autres listes de tâches.</string>
     <string name="opentasks_permission_needed">Autorisez Caldash à lire les tâches de votre appli de tâches.</string>
-    <string name="free_task_limit">La version gratuite affiche 1 liste de tâches. Passez à Pro pour toutes les afficher.</string>
+    <string name="free_task_limit">La version gratuite affiche 1 liste de tâches. Passez à PRO pour toutes les afficher.</string>
 
     <string name="display">Affichage</string>
     <string name="default_view">Vue de départ</string>
@@ -121,6 +121,15 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="theme_system">Système</string>
+    <string name="font_size">Taille du texte</string>
+    <string name="font_size_small">Petite</string>
+    <string name="font_size_default">Par défaut</string>
+    <string name="font_size_large">Grande</string>
+    <string name="font_size_note">Modifie le texte de l\'agenda, des tâches, de l\'horloge et de la météo. La navigation garde sa taille.</string>
+    <string name="density">Densité</string>
+    <string name="density_default">Par défaut</string>
+    <string name="density_compact">Compacte</string>
+    <string name="density_note">Compacte réduit l\'espace entre les éléments pour en afficher davantage à l\'écran.</string>
     <string name="animations">Transitions et effets</string>
     <string name="animations_subtitle">À désactiver sur les appareils plus anciens ou plus lents.</string>
     <string name="full_screen">Plein écran</string>
@@ -161,7 +170,7 @@
     <string name="test_reminder">Afficher un rappel test</string>
 
     <string name="weather">Météo</string>
-    <string name="weather_pro_only">La météo fait partie de Caldash Pro.</string>
+    <string name="weather_pro_only">La météo fait partie de Caldash PRO.</string>
     <string name="show_weather">Afficher la météo et les prévisions</string>
     <string name="location_permission_needed">Caldash a besoin de votre position approximative pour les prévisions.</string>
     <string name="weather_not_configured">Le service météo n\'est pas configuré dans cette version.</string>

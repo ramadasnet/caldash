@@ -11,6 +11,16 @@ import java.time.ZoneOffset
 
 /** Pure rules that decide which day the dashboard treats as "today" and how tasks are shown. */
 object DashboardRules {
+
+    /**
+     * How many event chips fit in a month cell. [row] is one chip plus the gap below it.
+     * All chips are shown if they fit (the last one needs no gap); otherwise as many as fit
+     * above the "+N more" line, which is [moreLine] tall.
+     */
+    fun chipsShown(count: Int, available: Float, row: Float, gap: Float, moreLine: Float): Int {
+        if (count * row - gap <= available) return count
+        return ((available - moreLine) / row).toInt().coerceIn(0, count)
+    }
     /** With all-day events and no timed events left, the day ends at this time. */
     val ALL_DAY_CUTOFF: LocalTime = LocalTime.of(21, 0)
 

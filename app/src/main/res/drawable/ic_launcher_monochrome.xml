@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour version of ic_launcher_foreground for themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M74.81,72.74A28,28 0,0 1,46.4,80.95L49.25,70.84A17.5,17.5 0,0 0,67.01,65.71A5.25,5.25 0,0 1,74.81,72.74Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M43.17,79.82A28,28 0,0 1,26.05,55.71L36.53,55.07A17.5,17.5 0,0 0,47.23,70.14Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M26.05,52.29A28,28 0,0 1,43.17,28.18L47.23,37.86A17.5,17.5 0,0 0,36.53,52.93Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M46.4,27.05A28,28 0,0 1,74.81,35.26A5.25,5.25 0,0 1,67.01,42.29A17.5,17.5 0,0 0,49.25,37.16Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M52,50H79A4,4 0,0 1,79,58H52A4,4 0,0 1,52,50Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M47,54a7,7 0,1 1,14,0a7,7 0,1 1,-14,0Z" />
+</vector>

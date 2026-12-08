@@ -66,20 +66,20 @@
     <string name="reminder_channel">Lembretes de eventos</string>
     <string name="sample_event_title">Treino de futebol</string>
 
-    <!-- Pro -->
-    <string name="pro_title">Caldash Pro</string>
-    <string name="pro_owned">Obrigado! O Pro está desbloqueado.</string>
+    <!-- PRO -->
+    <string name="pro_title">Caldash PRO</string>
+    <string name="pro_owned">Obrigado! O PRO está desbloqueado.</string>
     <plurals name="trial_days_left">
-        <item quantity="one">Avaliação Pro: falta %1$d dia</item>
-        <item quantity="many">Avaliação Pro: faltam %1$d dias</item>
-        <item quantity="other">Avaliação Pro: faltam %1$d dias</item>
+        <item quantity="one">Avaliação PRO: falta %1$d dia</item>
+        <item quantity="many">Avaliação PRO: faltam %1$d dias</item>
+        <item quantity="other">Avaliação PRO: faltam %1$d dias</item>
     </plurals>
     <string name="trial_ended">A sua avaliação gratuita terminou</string>
     <string name="free_version_limits">Versão gratuita: 1 calendário, 1 lista de tarefas, sem meteorologia.</string>
     <string name="pro_feature_calendars">Calendários ilimitados</string>
     <string name="pro_feature_tasks">Listas de tarefas ilimitadas</string>
     <string name="pro_feature_weather">Meteorologia e previsão a 5 dias</string>
-    <string name="buy_pro_price">Desbloquear Pro · %1$s</string>
+    <string name="buy_pro_price">Desbloquear PRO · %1$s</string>
     <string name="buy_pro_unavailable">As compras no Google Play não estão disponíveis de momento</string>
     <string name="pro_one_time">Compra única. Sem subscrição.</string>
     <string name="upgrade">Atualizar</string>
@@ -121,6 +121,15 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
     <string name="theme_system">Sistema</string>
+    <string name="font_size">Tamanho da letra</string>
+    <string name="font_size_small">Pequeno</string>
+    <string name="font_size_default">Predefinido</string>
+    <string name="font_size_large">Grande</string>
+    <string name="font_size_note">Altera o texto do calendário, das tarefas, do relógio e da meteorologia. A navegação mantém o tamanho.</string>
+    <string name="density">Densidade</string>
+    <string name="density_default">Predefinida</string>
+    <string name="density_compact">Compacta</string>
+    <string name="density_note">Compacta deixa menos espaço entre os elementos para caber mais no ecrã.</string>
     <string name="animations">Transições e efeitos</string>
     <string name="animations_subtitle">Desative em dispositivos mais antigos e lentos.</string>
     <string name="full_screen">Ecrã inteiro</string>
@@ -161,7 +170,7 @@
     <string name="test_reminder">Mostrar um lembrete de teste</string>
 
     <string name="weather">Meteorologia</string>
-    <string name="weather_pro_only">A meteorologia faz parte do Caldash Pro.</string>
+    <string name="weather_pro_only">A meteorologia faz parte do Caldash PRO.</string>
     <string name="show_weather">Mostrar meteorologia e previsão</string>
     <string name="location_permission_needed">O Caldash precisa da sua localização aproximada para a previsão.</string>
     <string name="weather_not_configured">O serviço de meteorologia não está configurado nesta versão.</string>

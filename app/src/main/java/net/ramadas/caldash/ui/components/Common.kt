@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.dialog
+import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.motion
 import net.ramadas.caldash.ui.theme.onColor
@@ -58,14 +60,15 @@ fun Modifier.pressable(onClick: () -> Unit): Modifier = composed {
     this.scale(scale).clickable(interactionSource = source, indication = if (animate) androidx.compose.material3.ripple() else null, onClick = onClick)
 }
 
-fun Modifier.card(radius: Dp? = null, elevation: Dp? = null): Modifier = composed {
+/** Themed card. [opaque] uses the solid [dialog] colour, for popups that must not show the dashboard through. */
+fun Modifier.card(radius: Dp? = null, elevation: Dp? = null, opaque: Boolean = false): Modifier = composed {
     val c = Caldash.colors
     val shape = RoundedCornerShape(radius ?: c.radius)
     // Styles without shadows (e.g. Paper) ignore requested elevation.
     val shadow = if (c.cardElevation == 0.dp || (c.isDark && c.cardBorder == null)) 0.dp else elevation ?: c.cardElevation
     this.shadow(shadow, shape, clip = false, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
         .clip(shape)
-        .background(c.card)
+        .background(if (opaque) c.dialog else c.card)
         .then(if (c.cardBorder != null) Modifier.border(1.dp, c.cardBorder, shape) else Modifier)
 }
 
@@ -97,7 +100,8 @@ fun EventChip(
             .background(bg)
             .then(if (chip.border != null) Modifier.border(1.dp, chip.border, RoundedCornerShape(if (compact) 6.dp else 10.dp)) else Modifier)
             .pressable(onClick)
-            .padding(horizontal = if (compact) 5.dp else 8.dp, vertical = if (compact) 2.dp else 5.dp),
+            // Compact chips sit in fixed-height Month rows, so their vertical padding is not scaled by density.
+            .padding(horizontal = (if (compact) 5.dp else 8.dp).spaced(), vertical = if (compact) 2.dp else 5.dp.spaced()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (task != null) {

@@ -50,11 +50,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -62,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import net.ramadas.caldash.R
@@ -70,7 +73,9 @@ import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.ui.theme.Caldash
-import net.ramadas.caldash.ui.theme.onColor
+import net.ramadas.caldash.ui.theme.dialog
+import net.ramadas.caldash.ui.theme.legibleContent
+import net.ramadas.caldash.ui.theme.legibleOn
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -78,13 +83,13 @@ import kotlin.math.ceil
 
 @Composable
 private fun PopupCard(accent: Color, onClose: () -> Unit, maxWidth: Int = 560, header: @Composable () -> Unit, body: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.widthIn(max = maxWidth.dp).fillMaxWidth().card(radius = 28.dp, elevation = 12.dp)) {
+    Column(Modifier.widthIn(max = maxWidth.dp).fillMaxWidth().card(radius = 28.dp, elevation = 12.dp, opaque = true)) {
         Box(Modifier.fillMaxWidth().background(accent).padding(start = 28.dp, end = 12.dp, top = 22.dp, bottom = 22.dp)) {
             Box(Modifier.padding(end = 52.dp)) { header() }
             Box(
-                Modifier.align(Alignment.TopEnd).size(40.dp).clip(CircleShape).background(accent.onColor().copy(alpha = 0.18f)).pressable(onClose),
+                Modifier.align(Alignment.TopEnd).size(40.dp).clip(CircleShape).background(accent.legibleContent().copy(alpha = 0.18f)).pressable(onClose),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = accent.onColor()) }
+            ) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = accent.legibleContent()) }
         }
         Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             body()
@@ -112,9 +117,9 @@ fun EventDetails(event: CalendarEvent, canEdit: Boolean, onEdit: () -> Unit, onC
         accent, onClose,
         header = {
             Column {
-                Text(event.calendarName.uppercase(f.locale), style = MaterialTheme.typography.labelMedium, color = accent.onColor().copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
+                Text(event.calendarName.uppercase(f.locale), style = MaterialTheme.typography.labelMedium, color = accent.legibleContent().copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text(event.title.ifBlank { stringResource(R.string.untitled_event) }, style = MaterialTheme.typography.headlineMedium, color = accent.onColor())
+                Text(event.title.ifBlank { stringResource(R.string.untitled_event) }, style = MaterialTheme.typography.headlineMedium, color = accent.legibleContent())
             }
         },
     ) {
@@ -130,7 +135,7 @@ fun EventDetails(event: CalendarEvent, canEdit: Boolean, onEdit: () -> Unit, onC
         if (canEdit) {
             Button(
                 onClick = onEdit,
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.onColor()),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.legibleContent()),
                 modifier = Modifier.align(Alignment.End).height(48.dp),
             ) {
                 Icon(Icons.Filled.Edit, null)
@@ -150,9 +155,9 @@ fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onCl
         accent, onClose,
         header = {
             Column {
-                Text(task.listTitle.uppercase(f.locale), style = MaterialTheme.typography.labelMedium, color = accent.onColor().copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
+                Text(task.listTitle.uppercase(f.locale), style = MaterialTheme.typography.labelMedium, color = accent.legibleContent().copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text(task.title, style = MaterialTheme.typography.headlineMedium, color = accent.onColor())
+                Text(task.title, style = MaterialTheme.typography.headlineMedium, color = accent.legibleContent())
             }
         },
     ) {
@@ -169,7 +174,7 @@ fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onCl
         if (canComplete) {
             Button(
                 onClick = onToggle,
-                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.onColor()),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.legibleContent()),
                 modifier = Modifier.align(Alignment.End).height(48.dp),
             ) {
                 Icon(Icons.Filled.Check, null)
@@ -188,8 +193,8 @@ fun DayDetails(date: LocalDate, today: LocalDate, events: List<CalendarEvent>, o
         c.accent, onClose,
         header = {
             Column {
-                Text(f.relativeDay(date, today), style = MaterialTheme.typography.headlineMedium, color = c.accent.onColor())
-                Text(pluralStringResource(R.plurals.event_count, events.size, events.size), style = MaterialTheme.typography.titleSmall, color = c.accent.onColor().copy(alpha = 0.8f))
+                Text(f.relativeDay(date, today), style = MaterialTheme.typography.headlineMedium, color = c.accent.legibleContent())
+                Text(pluralStringResource(R.plurals.event_count, events.size, events.size), style = MaterialTheme.typography.titleSmall, color = c.accent.legibleContent().copy(alpha = 0.8f))
             }
         },
     ) {
@@ -210,20 +215,26 @@ fun ReminderPopup(reminder: ReminderPlanner.Reminder, now: Instant, onDismiss: (
     val f = LocalFormats.current
     val e = reminder.event
     val accent = Color(e.color)
+    // The raw calendar colour can be unreadable on the dialog (e.g. yellow on white): adjust it for text and the ring.
+    val accentText = accent.legibleOn(c.dialog)
+    val accentRing = accent.legibleOn(c.dialog, minContrast = 3f)
     val minutes = ceil(Duration.between(now, e.start).seconds / 60.0).toInt().coerceAtLeast(0)
     val pulse = if (Caldash.animate) rememberInfiniteTransition(label = "pulse").animateFloat(
         1f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "p",
     ).value else 1f
     Column(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth().card(radius = 36.dp, elevation = 16.dp).padding(36.dp),
+        Modifier.widthIn(max = 640.dp).fillMaxWidth()
+            // Soft, blurred drop shadow that lifts the popup off the dimmed dashboard (in every style).
+            .dropShadow(RoundedCornerShape(36.dp), Shadow(radius = 48.dp, spread = 2.dp, offset = DpOffset(0.dp, 18.dp), color = Color.Black, alpha = 0.5f))
+            .card(radius = 36.dp, elevation = 0.dp, opaque = true).padding(36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(150.dp).scale(pulse), contentAlignment = Alignment.Center) {
             Box(Modifier.size(150.dp).drawBehind {
                 drawCircle(accent.copy(alpha = 0.15f))
-                drawCircle(accent, style = Stroke(width = 8.dp.toPx()), radius = size.minDimension / 2 - 4.dp.toPx())
+                drawCircle(accentRing, style = Stroke(width = 8.dp.toPx()), radius = size.minDimension / 2 - 4.dp.toPx())
                 val frac = (minutes / reminder.minutesBefore.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
-                drawArc(accent.copy(alpha = 0.35f), -90f, 360f * (1 - frac), true, topLeft = Offset(16.dp.toPx(), 16.dp.toPx()),
+                drawArc(accentRing.copy(alpha = 0.35f), -90f, 360f * (1 - frac), true, topLeft = Offset(16.dp.toPx(), 16.dp.toPx()),
                     size = androidx.compose.ui.geometry.Size(size.width - 32.dp.toPx(), size.height - 32.dp.toPx()))
             })
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -239,7 +250,7 @@ fun ReminderPopup(reminder: ReminderPlanner.Reminder, now: Instant, onDismiss: (
         Spacer(Modifier.height(8.dp))
         Text(
             if (minutes > 0) pluralStringResource(R.plurals.starts_in_minutes_short, minutes, minutes) else stringResource(R.string.starting_now),
-            style = MaterialTheme.typography.headlineSmall, color = accent, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineSmall, color = accentText, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -249,7 +260,7 @@ fun ReminderPopup(reminder: ReminderPlanner.Reminder, now: Instant, onDismiss: (
         Spacer(Modifier.height(28.dp))
         Button(
             onClick = onDismiss,
-            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.onColor()),
+            colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.legibleContent()),
             modifier = Modifier.height(56.dp).widthIn(min = 200.dp),
             shape = RoundedCornerShape(28.dp),
         ) { Text(stringResource(R.string.got_it), style = MaterialTheme.typography.titleMedium) }
@@ -263,14 +274,14 @@ fun UpgradeDialog(entitlement: Entitlement, price: String?, billingAvailable: Bo
         c.accent, onClose,
         header = {
             Column {
-                Text(stringResource(R.string.pro_title), style = MaterialTheme.typography.headlineMedium, color = c.accent.onColor())
+                Text(stringResource(R.string.pro_title), style = MaterialTheme.typography.headlineMedium, color = c.accent.legibleContent())
                 Text(
                     when {
                         entitlement.purchased -> stringResource(R.string.pro_owned)
                         entitlement.trialActive -> pluralStringResource(R.plurals.trial_days_left, entitlement.trialDaysLeft, entitlement.trialDaysLeft)
                         else -> stringResource(R.string.trial_ended)
                     },
-                    style = MaterialTheme.typography.titleSmall, color = c.accent.onColor().copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.titleSmall, color = c.accent.legibleContent().copy(alpha = 0.85f),
                 )
             }
         },
@@ -313,7 +324,7 @@ fun AppsDrawer(onClose: () -> Unit) {
             }.sortedBy { it.label.lowercase() }
     }
     PopupCard(c.accent, onClose, maxWidth = 820, header = {
-        Text(stringResource(R.string.apps), style = MaterialTheme.typography.headlineMedium, color = c.accent.onColor())
+        Text(stringResource(R.string.apps), style = MaterialTheme.typography.headlineMedium, color = c.accent.legibleContent())
     }) {
         LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.heightIn(max = 440.dp)) {
             items(apps, key = { it.intent.component.toString() }) { app ->

@@ -40,6 +40,7 @@ import net.ramadas.caldash.ui.components.TaskMark
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.components.pressable
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.theme.chip
 import androidx.compose.foundation.border
 import net.ramadas.caldash.ui.theme.onColor
@@ -58,10 +59,10 @@ fun PerCalendarView(
 ) {
     val byCalendar = remember(events, day) { events.filter { it.occursOn(day) }.groupBy { it.calendarId } }
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val minColumn = 220.dp
+        val minColumn = 220.dp * Caldash.textScale
         val fits = calendars.isEmpty() || maxWidth / calendars.size >= minColumn
         val rowModifier = if (fits) Modifier.fillMaxSize() else Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())
-        Row(rowModifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(rowModifier, horizontalArrangement = Arrangement.spacedBy(12.dp.spaced())) {
             calendars.forEach { cal ->
                 val colModifier = if (fits) Modifier.weight(1f) else Modifier.width(minColumn)
                 CalendarColumn(cal, byCalendar[cal.id].orEmpty(), now, day, onEvent, colModifier.fillMaxHeight())
@@ -84,13 +85,13 @@ private fun CalendarColumn(
     val color = Color(cal.color)
     Column(modifier.card()) {
         Row(
-            Modifier.fillMaxWidth().background(color).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().background(color).padding(horizontal = 14.dp.spaced(), vertical = 12.dp.spaced()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(color.onColor().copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp * Caldash.textScale).clip(CircleShape).background(color.onColor().copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
                 Text(cal.name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = color.onColor(), fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(10.dp.spaced()))
             Column(Modifier.weight(1f)) {
                 Text(cal.name, style = MaterialTheme.typography.titleMedium, color = color.onColor(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -100,8 +101,8 @@ private fun CalendarColumn(
             }
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp.spaced()),
+            verticalArrangement = Arrangement.spacedBy(8.dp.spaced()),
         ) {
             if (events.isEmpty()) {
                 Text(
@@ -120,10 +121,10 @@ private fun CalendarColumn(
                         .background(chip.background)
                         .then(if (chip.border != null) Modifier.border(1.dp, chip.border, RoundedCornerShape(12.dp)) else Modifier)
                         .pressable { onEvent(e) }
-                        .padding(12.dp),
+                        .padding(12.dp.spaced()),
                 ) {
                     Box(Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color))
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(10.dp.spaced()))
                     Column {
                         if (e.task != null) TaskMark(e)
                         else Text(f.eventTime(e, day), style = MaterialTheme.typography.labelMedium, color = chip.content.copy(alpha = 0.8f))

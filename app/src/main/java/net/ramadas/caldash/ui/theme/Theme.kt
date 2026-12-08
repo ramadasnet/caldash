@@ -22,11 +22,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -139,12 +141,43 @@ fun caldashColors(style: ThemeStyle, dark: Boolean): CaldashColors = when (style
 
 val LocalCaldashColors = staticCompositionLocalOf { MaterialLight }
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
+val LocalTextScale = staticCompositionLocalOf { 1f }
+
+/** Spacing factor from the "Density" setting; 1 = compact. Read it through [spaced]. */
+val LocalSpacing = staticCompositionLocalOf { 1f }
 
 object Caldash {
     val colors: CaldashColors
         @Composable @ReadOnlyComposable get() = LocalCaldashColors.current
     val animate: Boolean
         @Composable @ReadOnlyComposable get() = LocalAnimationsEnabled.current
+    /** Font size factor of the surrounding [ScaledText]; multiply text-sized layout (row heights, gutters) by it. */
+    val textScale: Float
+        @Composable @ReadOnlyComposable get() = LocalTextScale.current
+}
+
+/** This padding or gap, widened by the "Density" setting (unchanged in Compact). */
+@Composable
+@ReadOnlyComposable
+fun Dp.spaced(): Dp = this * LocalSpacing.current
+
+/** Extra room for fixed-size rows: 0 in Compact, [extra] times how much Default widens spacing. */
+@Composable
+@ReadOnlyComposable
+fun extraRoom(extra: Dp): Dp = extra * (LocalSpacing.current - 1f) * 2f
+
+/**
+ * Scales all text in [content] by [scale] (on top of the system font size), for the "Font size" setting.
+ * Layout that is sized to fit text should multiply its dp values by [Caldash.textScale].
+ */
+@Composable
+fun ScaledText(scale: Float, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(d.density, d.fontScale * scale),
+        LocalTextScale provides scale,
+        content = content,
+    )
 }
 
 /** Animation spec that collapses to an instant change when effects are disabled. */
@@ -164,6 +197,38 @@ fun <T> motionOf(animate: Boolean, durationMs: Int = 350): FiniteAnimationSpec<T
 /** Text colour for content on a solid [this] background. */
 fun Color.onColor(): Color = if (luminance() > 0.55f) Color(0xFF1F1F1F) else Color.White
 
+/** WCAG contrast ratio between two opaque colours (1..21). */
+fun contrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+/** Dark or white text, whichever reads better on [this]. Used where legibility beats style (dialogs). */
+fun Color.legibleContent(): Color {
+    val dark = Color(0xFF1F1F1F)
+    return if (contrast(dark, this) >= contrast(Color.White, this)) dark else Color.White
+}
+
+/**
+ * This colour, darkened (on light backgrounds) or lightened (on dark ones) just enough to reach
+ * [minContrast] against [background]. Keeps the hue, so a yellow calendar becomes a readable mustard.
+ * Use 4.5 for text and 3 for graphics such as rings and bars.
+ */
+fun Color.legibleOn(background: Color, minContrast: Float = 4.5f): Color {
+    val target = if (background.luminance() > 0.5f) Color.Black else Color.White
+    var t = 0f
+    var result = this
+    while (contrast(result, background) < minContrast && t < 1f) {
+        t = (t + 0.04f).coerceAtMost(1f)
+        result = lerp(this, target, t)
+    }
+    return result
+}
+
+/** Solid background for dialogs: translucent cards (Glass) are blended onto the surface so nothing shows through. */
+val CaldashColors.dialog: Color get() = card.compositeOver(surface)
+
 @Immutable
 data class ChipColors(val background: Color, val content: Color, val border: Color?)
 
@@ -177,20 +242,24 @@ fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when 
     )
     chipMode == ChipMode.PASTEL -> if (isDark) ChipColors(lerp(color, Color.Black, 0.35f), Color.White, null)
     else ChipColors(lerp(color, Color.White, 0.6f), Color(0xFF2D2A32), null)
-    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(textPrimary, canvas, null) else ChipColors(card, textPrimary, textPrimary.copy(alpha = 0.7f))
+    // Paper: the calendar colour (already near-greyscale via tint()) fills solid chips and washes
+    // outlined ones, with an ink border, so calendars stay apart like on a colour e-ink panel.
+    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(color, color.legibleContent(), textPrimary.copy(alpha = 0.7f))
+    else ChipColors(color.copy(alpha = if (isDark) 0.35f else 0.3f).compositeOver(card), textPrimary, lerp(color, textPrimary, 0.5f))
     isDark -> ChipColors(color.copy(alpha = 0.28f).compositeOver(Color(0xFF212429)), Color(0xFFF1EEE8), null)
     else -> ChipColors(color.copy(alpha = 0.18f).compositeOver(Color.White), lerp(Color.Black, color, 0.55f), null)
 }
 
 /**
- * Calendar colour as drawn in this style. Paper mutes colours like a colour e-ink panel.
+ * Calendar colour as drawn in this style. Paper turns colours almost to greyscale, keeping only
+ * a faint hint of the hue (about 13% of the original saturation) so calendars stay distinguishable.
  */
 fun CaldashColors.tint(argb: Int): Int {
     if (style != ThemeStyle.PAPER) return argb
     val c = Color(argb)
     val gray = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
-    val muted = Color(lerp(c.red, gray, 0.65f), lerp(c.green, gray, 0.65f), lerp(c.blue, gray, 0.65f))
-    return lerp(muted, if (isDark) Color(0xFFBDBAB2) else Color(0xFF3A3A3A), 0.25f).let {
+    val muted = Color(lerp(c.red, gray, 0.84f), lerp(c.green, gray, 0.84f), lerp(c.blue, gray, 0.84f))
+    return lerp(muted, if (isDark) Color(0xFFBDBAB2) else Color(0xFF3A3A3A), 0.2f).let {
         android.graphics.Color.argb(255, (it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt())
     }
 }
@@ -209,16 +278,18 @@ private fun scheme(c: CaldashColors): ColorScheme = if (c.isDark) darkColorSchem
     surfaceContainerHighest = c.surface, surfaceContainerLow = c.surface,
 )
 
-private fun nunito(weight: Int) = Font(R.font.nunito, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+// Starlight uses Lora: a serif in the spirit of Paper's Noto Serif, but softer and more rounded.
+// Variable font, weights 400..700.
+private fun lora(weight: Int) = Font(R.font.lora, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
 
-private val Nunito = FontFamily(nunito(300), nunito(400), nunito(500), nunito(600), nunito(700), nunito(800))
+private val Lora = FontFamily(lora(400), lora(500), lora(600), lora(700))
 
 private data class TypeSpec(val family: FontFamily, val display: FontWeight, val heading: FontWeight, val body: FontWeight, val label: FontWeight)
 
 private fun typeSpec(style: ThemeStyle) = when (style) {
     ThemeStyle.MATERIAL -> TypeSpec(FontFamily.SansSerif, FontWeight.Light, FontWeight.SemiBold, FontWeight.Normal, FontWeight.Medium)
     ThemeStyle.GLASS -> TypeSpec(FontFamily.SansSerif, FontWeight.Thin, FontWeight.SemiBold, FontWeight.Normal, FontWeight.Medium)
-    ThemeStyle.STARLIGHT -> TypeSpec(Nunito, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Medium, FontWeight.Bold)
+    ThemeStyle.STARLIGHT -> TypeSpec(Lora, FontWeight.SemiBold, FontWeight.Bold, FontWeight.Normal, FontWeight.SemiBold)
     ThemeStyle.PAPER -> TypeSpec(FontFamily.Serif, FontWeight.Normal, FontWeight.Bold, FontWeight.Normal, FontWeight.Medium)
 }
 

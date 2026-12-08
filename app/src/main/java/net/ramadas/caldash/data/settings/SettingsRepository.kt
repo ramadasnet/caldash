@@ -54,6 +54,8 @@ class SettingsRepository(context: Context) {
             defaultView = enumOr(this[K.defaultView], d.defaultView),
             themeMode = enumOr(this[K.theme], d.themeMode),
             themeStyle = enumOr(this[K.themeStyle], d.themeStyle),
+            fontSize = enumOr(this[K.fontSize], d.fontSize),
+            density = enumOr(this[K.density], d.density),
             showTasksPanel = this[K.showTasks] ?: d.showTasksPanel,
             showCalendarLabels = this[K.calendarLabels] ?: d.showCalendarLabels,
             tasksOnCalendar = this[K.tasksOnCalendar] ?: d.tasksOnCalendar,
@@ -90,6 +92,8 @@ class SettingsRepository(context: Context) {
         put(K.defaultView, Settings::defaultView) { it.name }
         put(K.theme, Settings::themeMode) { it.name }
         put(K.themeStyle, Settings::themeStyle) { it.name }
+        put(K.fontSize, Settings::fontSize) { it.name }
+        put(K.density, Settings::density) { it.name }
         put(K.showTasks, Settings::showTasksPanel) { it }
         put(K.calendarLabels, Settings::showCalendarLabels) { it }
         put(K.tasksOnCalendar, Settings::tasksOnCalendar) { it }
@@ -122,6 +126,8 @@ class SettingsRepository(context: Context) {
         val defaultView = stringPreferencesKey("default_view")
         val theme = stringPreferencesKey("theme")
         val themeStyle = stringPreferencesKey("theme_style")
+        val fontSize = stringPreferencesKey("font_size")
+        val density = stringPreferencesKey("ui_density")
         val showTasks = booleanPreferencesKey("show_tasks")
         val calendarLabels = booleanPreferencesKey("show_calendar_labels")
         val tasksOnCalendar = booleanPreferencesKey("tasks_on_calendar")
