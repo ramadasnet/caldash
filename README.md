@@ -57,6 +57,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ./gradlew :app:installDebug           # build and install on a connected device
 ./gradlew :app:testDebugUnitTest      # unit tests (screen policy, reminders, layout, weather parsing, trial)
 ./gradlew :app:assembleRelease        # release build with R8 minification and resource shrinking
+./gradlew :app:bundleRelease          # signed app bundle for Google Play (app/build/outputs/bundle/release)
 ```
 
 Debug builds have a **Simulate PRO** switch at the bottom of the settings screen.
@@ -87,6 +88,17 @@ Refreshing:
 - At most once per hour. After a failure, Caldash tries again after 15 minutes.
 - Only while the screen is on. When the screen turns off the refresh pauses, and when it comes back on Caldash fetches straight away if the weather is older than an hour.
 - The last response is cached on the device, so restarting the app doesn't cause an extra request. Cached weather older than 6 hours isn't shown.
+
+### Release signing
+
+Google Play uses Play App Signing: Caldash is signed with an upload key, and Google re-signs it with the app signing key. Set the upload key in `local.properties` (or as Gradle properties or environment variables). Without it, release builds are unsigned:
+
+```properties
+caldash.signing.storeFile=/path/to/upload-key.jks
+caldash.signing.storePassword=YOUR_STORE_PASSWORD
+caldash.signing.keyAlias=upload
+caldash.signing.keyPassword=YOUR_KEY_PASSWORD
+```
 
 ### Google Tasks (OAuth)
 
@@ -136,4 +148,3 @@ app/src/main/java/net/ramadas/caldash/
 ## Known limitations
 
 - Google Tasks supports one connected Google account.
-- The release build needs a signing config.

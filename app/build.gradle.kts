@@ -33,8 +33,19 @@ android {
         buildConfigField("String", "PRO_PRODUCT_ID", "\"caldash_pro\"")
     }
 
+    // Release signing (the upload key for Play App Signing), only when configured.
+    val releaseSigning = secret("caldash.signing.storeFile").takeIf { it.isNotBlank() }?.let { store ->
+        signingConfigs.create("release") {
+            storeFile = file(store)
+            storePassword = secret("caldash.signing.storePassword")
+            keyAlias = secret("caldash.signing.keyAlias")
+            keyPassword = secret("caldash.signing.keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
