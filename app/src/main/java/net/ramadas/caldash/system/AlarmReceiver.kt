@@ -20,8 +20,8 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED) return
-        // Touching the container starts the coordinator, which reschedules alarms.
-        (context.applicationContext as CaldashApp).container.coordinator.start()
+        val pending = goAsync()
+        (context.applicationContext as CaldashApp).container.coordinator.onSystemChange { pending.finish() }
     }
 
     private companion object {
