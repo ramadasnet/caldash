@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Views -->
+    <string name="view_month">Mois</string>
+    <string name="view_five_days">Jours à venir</string>
+    <string name="view_schedule">Planning</string>
+    <string name="view_per_calendar">Par agenda</string>
+    <string name="upcoming">À venir</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="tomorrow">Demain</string>
+    <string name="yesterday">Hier</string>
+    <string name="previous">Précédent</string>
+    <string name="next">Suivant</string>
+    <string name="all_day">Toute la journée</string>
+    <string name="from_time">À partir de %1$s</string>
+    <string name="until_time">Jusqu\'à %1$s</string>
+    <string name="nothing_planned">Rien de prévu</string>
+    <string name="untitled_event">(Sans titre)</string>
+    <plurals name="more_events">
+        <item quantity="one">+%1$d autre</item>
+        <item quantity="many">+%1$d autres</item>
+        <item quantity="other">+%1$d autres</item>
+    </plurals>
+    <plurals name="event_count">
+        <item quantity="one">%1$d événement</item>
+        <item quantity="many">%1$d événements</item>
+        <item quantity="other">%1$d événements</item>
+    </plurals>
+
+    <!-- Empty states -->
+    <string name="welcome_title">Bienvenue dans Caldash</string>
+    <string name="welcome_body">Caldash affiche les agendas déjà présents sur cet appareil. Autorisez l\'accès à l\'agenda pour commencer.</string>
+    <string name="grant_calendar_access">Autoriser l\'accès à l\'agenda</string>
+    <string name="choose_calendars_title">Choisissez vos agendas</string>
+    <string name="choose_calendars_body">Choisissez les agendas à afficher sur le tableau de bord.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+
+    <!-- Tasks -->
+    <string name="tasks">Tâches</string>
+    <string name="no_tasks">Tout est fait ! 🎉</string>
+    <string name="due_date">Échéance : %1$s</string>
+    <string name="task_completed">Terminée</string>
+    <string name="task_open">Non terminée</string>
+    <string name="mark_done">Marquer comme terminée</string>
+    <string name="mark_not_done">Marquer comme non terminée</string>
+
+    <!-- Popups -->
+    <string name="close">Fermer</string>
+    <string name="edit_event">Modifier l\'événement</string>
+    <string name="no_calendar_app">Aucune application d\'agenda trouvée pour modifier cet événement.</string>
+    <string name="apps">Applis</string>
+    <string name="now">Maintenant</string>
+    <string name="min_short">min</string>
+    <string name="got_it">Compris</string>
+    <string name="starting_now">Commence maintenant</string>
+    <plurals name="starts_in_minutes_short">
+        <item quantity="one">commence dans %1$d minute</item>
+        <item quantity="many">commence dans %1$d minutes</item>
+        <item quantity="other">commence dans %1$d minutes</item>
+    </plurals>
+    <plurals name="starts_in_minutes">
+        <item quantity="one">%1$s commence dans %2$d minute</item>
+        <item quantity="many">%1$s commence dans %2$d minutes</item>
+        <item quantity="other">%1$s commence dans %2$d minutes</item>
+    </plurals>
+    <string name="reminder_channel">Rappels d\'événements</string>
+    <string name="sample_event_title">Entraînement de foot</string>
+
+    <!-- Pro -->
+    <string name="pro_title">Caldash Pro</string>
+    <string name="pro_owned">Merci ! Pro est débloqué.</string>
+    <plurals name="trial_days_left">
+        <item quantity="one">Essai Pro : %1$d jour restant</item>
+        <item quantity="many">Essai Pro : %1$d jours restants</item>
+        <item quantity="other">Essai Pro : %1$d jours restants</item>
+    </plurals>
+    <string name="trial_ended">Votre essai gratuit est terminé</string>
+    <string name="free_version_limits">Version gratuite : 1 agenda, 1 liste de tâches, pas de météo.</string>
+    <string name="pro_feature_calendars">Agendas illimités</string>
+    <string name="pro_feature_tasks">Listes de tâches illimitées</string>
+    <string name="pro_feature_weather">Météo et prévisions sur 5 jours</string>
+    <string name="buy_pro_price">Débloquer Pro · %1$s</string>
+    <string name="buy_pro_unavailable">Les achats Google Play ne sont pas disponibles pour le moment</string>
+    <string name="pro_one_time">Achat unique. Sans abonnement.</string>
+    <string name="upgrade">Passer à Pro</string>
+
+    <!-- Settings -->
+    <string name="settings">Paramètres</string>
+    <string name="back">Retour</string>
+    <string name="grant">Autoriser</string>
+    <string name="choose">Choisir</string>
+    <string name="add">Ajouter</string>
+    <string name="remove">Supprimer</string>
+    <string name="preview">Aperçu</string>
+    <string name="connect">Connecter</string>
+    <string name="disconnect">Déconnecter</string>
+    <string name="connected">Connecté</string>
+    <string name="not_connected">Non connecté</string>
+
+    <string name="calendars">Agendas</string>
+    <string name="calendars_subtitle">Choisissez les agendas à afficher. Touchez la couleur pour la modifier.</string>
+    <string name="calendar_permission_needed">Caldash a besoin d\'accéder à vos agendas.</string>
+    <string name="no_calendars">Aucun agenda trouvé sur cet appareil. Ajoutez un compte dans les paramètres Android.</string>
+    <string name="free_calendar_limit">La version gratuite affiche 1 agenda. Passez à Pro pour tous les afficher.</string>
+    <string name="use_device_color">Utiliser la couleur de l\'agenda</string>
+
+    <string name="task_lists">Listes de tâches</string>
+    <string name="task_lists_subtitle">Affichez les tâches de Google Tasks ou d\'une appli de tâches sur cet appareil (OpenTasks, Tasks.org).</string>
+    <string name="google_tasks">Google Tasks</string>
+    <string name="device_tasks">Sur cet appareil</string>
+    <string name="google_reconnect_needed">Veuillez reconnecter votre compte Google</string>
+    <string name="google_error">Impossible de joindre Google Tasks. Nouvelle tentative sous peu.</string>
+    <string name="google_connect_failed">Impossible de se connecter à Google : %1$s</string>
+    <string name="opentasks_not_installed">Astuce : installez OpenTasks ou Tasks.org pour afficher d\'autres listes de tâches.</string>
+    <string name="opentasks_permission_needed">Autorisez Caldash à lire les tâches de votre appli de tâches.</string>
+    <string name="free_task_limit">La version gratuite affiche 1 liste de tâches. Passez à Pro pour toutes les afficher.</string>
+
+    <string name="display">Affichage</string>
+    <string name="default_view">Vue de départ</string>
+    <string name="theme">Thème</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_system">Système</string>
+    <string name="animations">Transitions et effets</string>
+    <string name="animations_subtitle">À désactiver sur les appareils plus anciens ou plus lents.</string>
+    <string name="full_screen">Plein écran</string>
+    <string name="full_screen_subtitle">Masquer les barres d\'état et de navigation.</string>
+    <string name="show_tasks_panel">Afficher les tâches à côté de l\'agenda</string>
+
+    <string name="screen_control">Écran</string>
+    <string name="screen_always_on">Toujours allumé</string>
+    <string name="screen_always_on_desc">L\'écran ne s\'éteint jamais tant que Caldash est ouvert.</string>
+    <string name="screen_smart">Intelligent</string>
+    <string name="screen_smart_desc">Allumé de 30 minutes avant un événement jusqu\'à 30 minutes après, ou pendant 30 minutes après votre dernier contact avec l\'écran.</string>
+    <string name="screen_battery">Économie de batterie</string>
+    <string name="screen_battery_desc">Allumé de 1 minute avant un événement jusqu\'à 1 minute après.</string>
+    <string name="allow_screen_off">Laisser Caldash éteindre l\'écran</string>
+    <string name="allow_screen_off_desc">Nécessite l\'autorisation d\'administrateur de l\'appareil. Sans elle, l\'écran s\'éteint après le délai du système.</string>
+    <string name="exact_alarm_needed">Autorisez les alarmes pour que Caldash puisse allumer l\'écran à l\'heure.</string>
+    <string name="use_as_home">Utiliser comme écran d\'accueil</string>
+    <string name="use_as_home_desc">Faire de Caldash le lanceur de cet appareil.</string>
+    <string name="choose_home_hint">Choisissez Caldash comme appli d\'accueil par défaut.</string>
+    <string name="device_admin_description">Permet à Caldash d\'éteindre l\'écran quand aucun événement n\'est prévu.</string>
+
+    <string name="reminders">Rappels d\'événements</string>
+    <string name="reminders_subtitle">Affiche une grande fenêtre avant chaque événement. Touchez une durée pour la supprimer.</string>
+    <string name="reminder_popup">Fenêtre de rappel</string>
+    <plurals name="minutes_before">
+        <item quantity="one">%1$d minute avant</item>
+        <item quantity="many">%1$d minutes avant</item>
+        <item quantity="other">%1$d minutes avant</item>
+    </plurals>
+    <string name="minutes">Minutes</string>
+    <string name="reminder_sound">Jouer un son</string>
+    <string name="sound_chime">Carillon</string>
+    <string name="sound_marimba">Marimba</string>
+    <string name="sound_bell">Cloche</string>
+    <string name="sound_bubble">Bulles</string>
+    <string name="sound_harp">Harpe</string>
+    <string name="notification_permission_hint">Autorisez les notifications pour recevoir les rappels quand une autre appli est ouverte.</string>
+    <string name="test_reminder">Afficher un rappel test</string>
+
+    <string name="weather">Météo</string>
+    <string name="weather_pro_only">La météo fait partie de Caldash Pro.</string>
+    <string name="show_weather">Afficher la météo et les prévisions</string>
+    <string name="location_permission_needed">Caldash a besoin de votre position approximative pour les prévisions.</string>
+    <string name="weather_not_configured">Le service météo n\'est pas configuré dans cette version.</string>
+    <string name="temperature_unit">Unité de température</string>
+
+    <string name="editing">Modification</string>
+    <string name="editing_subtitle">Par défaut, Caldash est en lecture seule.</string>
+    <string name="allow_event_editing">Autoriser la modification des événements</string>
+    <string name="allow_event_editing_desc">Affiche un bouton Modifier qui ouvre votre appli d\'agenda.</string>
+    <string name="allow_task_completion">Autoriser à cocher les tâches</string>
+    <string name="allow_task_completion_desc">Touchez une tâche pour la marquer comme terminée ou non terminée.</string>
+
+    <string name="about">À propos</string>
+    <string name="calendar_not_synced">Pas encore synchronisé sur cet appareil. Sélectionnez-le pour lancer la synchronisation.</string>
+    <string name="calendar_sync_started">Synchronisation de %1$s… Les événements apparaîtront dès leur arrivée.</string>
+    <string name="calendar_sync_failed">Impossible d\'activer la synchronisation pour %1$s.</string>
+    <string name="change_account">Changer de compte</string>
+    <string name="task">Tâche</string>
+    <string name="tasks_on_calendar">Afficher les tâches dans l\'agenda</string>
+    <string name="tasks_on_calendar_desc">Les tâches apparaissent dans les vues de l\'agenda au lieu d\'un panneau séparé. Les tâches sans échéance apparaissent aujourd\'hui.</string>
+    <string name="task_horizon">Afficher les tâches dues dans les</string>
+    <string name="task_horizon_desc">Les tâches dues plus tard sont masquées. Les tâches sans échéance sont toujours affichées.</string>
+    <string name="days">Jours</string>
+    <string name="auto_delete_completed">Supprimer automatiquement les tâches terminées</string>
+    <string name="auto_delete_completed_desc">Supprime définitivement les tâches terminées sans échéance des listes sélectionnées, y compris dans Google Tasks ou votre application de tâches.</string>
+    <string name="auto_delete_after">Supprimer après</string>
+    <string name="auto_delete_after_desc">Jours écoulés depuis la fin de la tâche.</string>
+    <string name="theme_style">Style</string>
+    <string name="style_material">Material</string>
+    <string name="style_glass">Verre</string>
+    <string name="style_starlight">Starlight</string>
+    <string name="style_paper">Papier</string>
+    <string name="style_paper_note">Papier imite un écran à encre électronique : les vues changent instantanément, sans transitions.</string>
+    <string name="show_calendar_labels">Afficher les étiquettes des agendas</string>
+    <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur.</string>
+</resources>

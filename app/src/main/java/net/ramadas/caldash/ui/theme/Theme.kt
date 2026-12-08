@@ -1,0 +1,277 @@
+package net.ramadas.caldash.ui.theme
+
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import net.ramadas.caldash.R
+import net.ramadas.caldash.data.settings.ThemeMode
+import net.ramadas.caldash.data.settings.ThemeStyle
+
+/** How event chips are painted. */
+enum class ChipMode { TINTED, TRANSLUCENT, PASTEL, SOLID, OUTLINED }
+
+@Immutable
+data class CaldashColors(
+    val style: ThemeStyle,
+    val canvas: Color,
+    val card: Color,
+    val cardMuted: Color,
+    val outline: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val accent: Color,
+    val today: Color,
+    val nowLine: Color,
+    val weekend: Color,
+    val isDark: Boolean,
+    /** Opaque surface for Material components and sticky headers. */
+    val surface: Color = card,
+    val cardBorder: Color? = null,
+    val cardElevation: Dp = 2.dp,
+    val radius: Dp = 20.dp,
+    val chipMode: ChipMode = ChipMode.TINTED,
+    /** Background blobs for the Glass style. */
+    val glow: List<Color> = emptyList(),
+    val paperGrain: Boolean = false,
+    /** Skylight-inspired visuals: date-first clock and a ruled month grid (layout and navigation stay the same). */
+    val skylightLayout: Boolean = false,
+)
+
+private val MaterialLight = CaldashColors(
+    style = ThemeStyle.MATERIAL,
+    canvas = Color(0xFFF8F5F0), card = Color(0xFFFFFFFF), cardMuted = Color(0xFFF1ECE4), outline = Color(0xFFE6E0D6),
+    textPrimary = Color(0xFF2B2A28), textSecondary = Color(0xFF7A756C), accent = Color(0xFF2F6F73),
+    today = Color(0xFFE76F51), nowLine = Color(0xFFE76F51), weekend = Color(0xFFFBF8F3), isDark = false,
+)
+
+private val MaterialDark = CaldashColors(
+    style = ThemeStyle.MATERIAL,
+    canvas = Color(0xFF16181C), card = Color(0xFF212429), cardMuted = Color(0xFF1B1E22), outline = Color(0xFF30343A),
+    textPrimary = Color(0xFFF1EEE8), textSecondary = Color(0xFFA39F97), accent = Color(0xFF7CC4C4),
+    today = Color(0xFFF08A6C), nowLine = Color(0xFFF08A6C), weekend = Color(0xFF1C1F23), isDark = true,
+)
+
+private val GlassLight = CaldashColors(
+    style = ThemeStyle.GLASS,
+    canvas = Color(0xFFE8EDF8), card = Color(0x99FFFFFF), cardMuted = Color(0x59FFFFFF), outline = Color(0x1F3C3C43),
+    textPrimary = Color(0xFF1C1C1E), textSecondary = Color(0xFF636369), accent = Color(0xFF007AFF),
+    today = Color(0xFFFF3B30), nowLine = Color(0xFFFF3B30), weekend = Color(0x1FFFFFFF), isDark = false,
+    surface = Color(0xFFF7F8FC), cardBorder = Color(0xB3FFFFFF), cardElevation = 10.dp, radius = 24.dp,
+    chipMode = ChipMode.TRANSLUCENT,
+    glow = listOf(Color(0xFF8EC5FC), Color(0xFFE0C3FC), Color(0xFFFBC2EB), Color(0xFFA6E3E9)),
+)
+
+private val GlassDark = CaldashColors(
+    style = ThemeStyle.GLASS,
+    canvas = Color(0xFF0B1020), card = Color(0x26FFFFFF), cardMuted = Color(0x14FFFFFF), outline = Color(0x26FFFFFF),
+    textPrimary = Color(0xFFF2F2F7), textSecondary = Color(0xFFA1A1AA), accent = Color(0xFF0A84FF),
+    today = Color(0xFFFF453A), nowLine = Color(0xFFFF453A), weekend = Color(0x0DFFFFFF), isDark = true,
+    surface = Color(0xFF1A1F2E), cardBorder = Color(0x33FFFFFF), cardElevation = 10.dp, radius = 24.dp,
+    chipMode = ChipMode.TRANSLUCENT,
+    glow = listOf(Color(0xFF3A1C71), Color(0xFF2B5876), Color(0xFF6A3093), Color(0xFF1F4068)),
+)
+
+private val StarlightLight = CaldashColors(
+    style = ThemeStyle.STARLIGHT,
+    canvas = Color(0xFFF4F1FE), card = Color(0xFFFFFFFF), cardMuted = Color(0xFFECE8FB), outline = Color(0xFFE6E1F5),
+    textPrimary = Color(0xFF231F35), textSecondary = Color(0xFF7D7894), accent = Color(0xFF7C5CFC),
+    today = Color(0xFFFF7A59), nowLine = Color(0xFFFF7A59), weekend = Color(0xFFFAF8FF), isDark = false,
+    cardElevation = 8.dp, radius = 32.dp, chipMode = ChipMode.SOLID, skylightLayout = true,
+)
+
+private val StarlightDark = CaldashColors(
+    style = ThemeStyle.STARLIGHT,
+    canvas = Color(0xFF14121E), card = Color(0xFF1F1C2D), cardMuted = Color(0xFF2A2640), outline = Color(0xFF2E2A42),
+    textPrimary = Color(0xFFF4F1FA), textSecondary = Color(0xFFA8A2BE), accent = Color(0xFFA28BFF),
+    today = Color(0xFFFF8F73), nowLine = Color(0xFFFF8F73), weekend = Color(0xFF1A1826), isDark = true,
+    cardElevation = 0.dp, radius = 32.dp, chipMode = ChipMode.SOLID, skylightLayout = true,
+)
+
+private val PaperLight = CaldashColors(
+    style = ThemeStyle.PAPER,
+    canvas = Color(0xFFEFEDE6), card = Color(0xFFF4F2EC), cardMuted = Color(0xFFE6E3DA), outline = Color(0xFFCBC7BC),
+    textPrimary = Color(0xFF1E1E1E), textSecondary = Color(0xFF5E5C57), accent = Color(0xFF1E1E1E),
+    today = Color(0xFF1E1E1E), nowLine = Color(0xFF1E1E1E), weekend = Color(0xFFE9E6DE), isDark = false,
+    cardBorder = Color(0xFF3A3A3A), cardElevation = 0.dp, radius = 6.dp, chipMode = ChipMode.OUTLINED, paperGrain = true,
+)
+
+private val PaperDark = CaldashColors(
+    style = ThemeStyle.PAPER,
+    canvas = Color(0xFF1E1E1C), card = Color(0xFF232321), cardMuted = Color(0xFF2A2A27), outline = Color(0xFF3D3C38),
+    textPrimary = Color(0xFFE8E6E0), textSecondary = Color(0xFFA09D96), accent = Color(0xFFE8E6E0),
+    today = Color(0xFFE8E6E0), nowLine = Color(0xFFE8E6E0), weekend = Color(0xFF21211F), isDark = true,
+    cardBorder = Color(0xFF8A8780), cardElevation = 0.dp, radius = 6.dp, chipMode = ChipMode.OUTLINED, paperGrain = true,
+)
+
+fun caldashColors(style: ThemeStyle, dark: Boolean): CaldashColors = when (style) {
+    ThemeStyle.MATERIAL -> if (dark) MaterialDark else MaterialLight
+    ThemeStyle.GLASS -> if (dark) GlassDark else GlassLight
+    ThemeStyle.STARLIGHT -> if (dark) StarlightDark else StarlightLight
+    ThemeStyle.PAPER -> if (dark) PaperDark else PaperLight
+}
+
+val LocalCaldashColors = staticCompositionLocalOf { MaterialLight }
+val LocalAnimationsEnabled = staticCompositionLocalOf { true }
+
+object Caldash {
+    val colors: CaldashColors
+        @Composable @ReadOnlyComposable get() = LocalCaldashColors.current
+    val animate: Boolean
+        @Composable @ReadOnlyComposable get() = LocalAnimationsEnabled.current
+}
+
+/** Animation spec that collapses to an instant change when effects are disabled. */
+@Composable
+@ReadOnlyComposable
+fun <T> motion(durationMs: Int = 350): FiniteAnimationSpec<T> =
+    if (LocalAnimationsEnabled.current) tween(durationMs) else snap()
+
+@Composable
+@ReadOnlyComposable
+fun <T> springy(): FiniteAnimationSpec<T> =
+    if (LocalAnimationsEnabled.current) spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow) else snap()
+
+/** Non-composable variant for lambdas such as AnimatedContent.transitionSpec. */
+fun <T> motionOf(animate: Boolean, durationMs: Int = 350): FiniteAnimationSpec<T> = if (animate) tween(durationMs) else snap()
+
+/** Text colour for content on a solid [this] background. */
+fun Color.onColor(): Color = if (luminance() > 0.55f) Color(0xFF1F1F1F) else Color.White
+
+@Immutable
+data class ChipColors(val background: Color, val content: Color, val border: Color?)
+
+/** Event chip colours for the current style. [solid] is used for all-day and multi-day events. */
+fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when {
+    solid && chipMode != ChipMode.OUTLINED -> ChipColors(color, color.onColor(), null)
+    chipMode == ChipMode.SOLID -> ChipColors(color, color.onColor(), null)
+    chipMode == ChipMode.TRANSLUCENT -> ChipColors(
+        color.copy(alpha = if (isDark) 0.32f else 0.22f),
+        if (isDark) textPrimary else lerp(color, Color.Black, 0.5f), null,
+    )
+    chipMode == ChipMode.PASTEL -> if (isDark) ChipColors(lerp(color, Color.Black, 0.35f), Color.White, null)
+    else ChipColors(lerp(color, Color.White, 0.6f), Color(0xFF2D2A32), null)
+    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(textPrimary, canvas, null) else ChipColors(card, textPrimary, textPrimary.copy(alpha = 0.7f))
+    isDark -> ChipColors(color.copy(alpha = 0.28f).compositeOver(Color(0xFF212429)), Color(0xFFF1EEE8), null)
+    else -> ChipColors(color.copy(alpha = 0.18f).compositeOver(Color.White), lerp(Color.Black, color, 0.55f), null)
+}
+
+/**
+ * Calendar colour as drawn in this style. Paper mutes colours like a colour e-ink panel.
+ */
+fun CaldashColors.tint(argb: Int): Int {
+    if (style != ThemeStyle.PAPER) return argb
+    val c = Color(argb)
+    val gray = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
+    val muted = Color(lerp(c.red, gray, 0.65f), lerp(c.green, gray, 0.65f), lerp(c.blue, gray, 0.65f))
+    return lerp(muted, if (isDark) Color(0xFFBDBAB2) else Color(0xFF3A3A3A), 0.25f).let {
+        android.graphics.Color.argb(255, (it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt())
+    }
+}
+
+private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+private fun scheme(c: CaldashColors): ColorScheme = if (c.isDark) darkColorScheme(
+    primary = c.accent, onPrimary = c.accent.onColor(), background = c.canvas, surface = c.surface,
+    surfaceVariant = c.surface, onSurface = c.textPrimary, onSurfaceVariant = c.textSecondary,
+    outline = c.outline, secondary = c.today, surfaceContainerHigh = c.surface, surfaceContainer = c.surface,
+    surfaceContainerHighest = c.surface, surfaceContainerLow = c.surface,
+) else lightColorScheme(
+    primary = c.accent, onPrimary = c.accent.onColor(), background = c.canvas, surface = c.surface,
+    surfaceVariant = c.surface, onSurface = c.textPrimary, onSurfaceVariant = c.textSecondary,
+    outline = c.outline, secondary = c.today, surfaceContainerHigh = c.surface, surfaceContainer = c.surface,
+    surfaceContainerHighest = c.surface, surfaceContainerLow = c.surface,
+)
+
+private fun nunito(weight: Int) = Font(R.font.nunito, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+
+private val Nunito = FontFamily(nunito(300), nunito(400), nunito(500), nunito(600), nunito(700), nunito(800))
+
+private data class TypeSpec(val family: FontFamily, val display: FontWeight, val heading: FontWeight, val body: FontWeight, val label: FontWeight)
+
+private fun typeSpec(style: ThemeStyle) = when (style) {
+    ThemeStyle.MATERIAL -> TypeSpec(FontFamily.SansSerif, FontWeight.Light, FontWeight.SemiBold, FontWeight.Normal, FontWeight.Medium)
+    ThemeStyle.GLASS -> TypeSpec(FontFamily.SansSerif, FontWeight.Thin, FontWeight.SemiBold, FontWeight.Normal, FontWeight.Medium)
+    ThemeStyle.STARLIGHT -> TypeSpec(Nunito, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Medium, FontWeight.Bold)
+    ThemeStyle.PAPER -> TypeSpec(FontFamily.Serif, FontWeight.Normal, FontWeight.Bold, FontWeight.Normal, FontWeight.Medium)
+}
+
+private fun typography(style: ThemeStyle): Typography {
+    val t = typeSpec(style)
+    fun s(size: Int, w: FontWeight, line: Int? = null, track: Double = 0.0) = TextStyle(
+        fontFamily = t.family, fontWeight = w, fontSize = size.sp,
+        lineHeight = line?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified, letterSpacing = track.sp,
+    )
+    return Typography(
+        displayLarge = s(64, t.display, track = -1.5),
+        displayMedium = s(48, t.display, track = -1.0),
+        headlineLarge = s(30, t.heading),
+        headlineMedium = s(24, t.heading),
+        headlineSmall = s(20, t.heading),
+        titleLarge = s(20, t.heading),
+        titleMedium = s(16, t.heading),
+        titleSmall = s(14, t.label),
+        bodyLarge = s(16, t.body, 22),
+        bodyMedium = s(14, t.body, 19),
+        bodySmall = s(12, t.body, 16),
+        labelLarge = s(14, t.heading),
+        labelMedium = s(12, t.label),
+        labelSmall = s(11, t.label),
+    )
+}
+
+private fun shapes(radius: Dp) = Shapes(
+    extraSmall = RoundedCornerShape(radius * 0.3f),
+    small = RoundedCornerShape(radius * 0.5f),
+    medium = RoundedCornerShape(radius * 0.8f),
+    large = RoundedCornerShape(radius * 1.2f),
+    extraLarge = RoundedCornerShape(radius * 1.6f),
+)
+
+@Composable
+fun CaldashTheme(themeMode: ThemeMode, style: ThemeStyle, animations: Boolean, content: @Composable () -> Unit) {
+    val dark = when (themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val colors = caldashColors(style, dark)
+    // Paper imitates e-ink, which redraws instantly instead of animating.
+    val animate = animations && style != ThemeStyle.PAPER
+    CompositionLocalProvider(LocalCaldashColors provides colors, LocalAnimationsEnabled provides animate) {
+        MaterialTheme(colorScheme = scheme(colors), typography = typography(style), shapes = shapes(colors.radius), content = content)
+    }
+}
+
+/** Palette offered when customising a calendar colour (Skylight-like friendly hues). */
+val CalendarPalette = listOf(
+    0xFFE76F51, 0xFFF4A261, 0xFFE9C46A, 0xFF8AB17D, 0xFF2A9D8F, 0xFF2F6F73,
+    0xFF4D96FF, 0xFF7B8CDE, 0xFF9B5DE5, 0xFFF15BB5, 0xFFD62828, 0xFF6D6875,
+    0xFF00A6A6, 0xFF8D6E63, 0xFF43AA8B, 0xFFFF8FAB,
+).map { it.toInt() }

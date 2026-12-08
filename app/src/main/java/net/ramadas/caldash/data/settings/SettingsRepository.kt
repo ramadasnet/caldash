@@ -1,0 +1,134 @@
+package net.ramadas.caldash.data.settings
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+class SettingsRepository(context: Context) {
+    private val store = context.applicationContext.dataStore
+
+    val settings: Flow<Settings> = store.data.map { it.toSettings() }
+
+    suspend fun update(transform: (Settings) -> Settings) {
+        store.edit { prefs ->
+            val old = prefs.toSettings()
+            prefs.write(old, transform(old))
+        }
+    }
+
+    private fun Preferences.toSettings(): Settings {
+        val d = Settings()
+        return Settings(
+            selectedCalendarIds = this[K.calendars]?.mapNotNull { it.toLongOrNull() }?.toSet() ?: d.selectedCalendarIds,
+            calendarColors = this[K.calendarColors]?.mapNotNull { entry ->
+                val (id, color) = entry.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+                val l = id.toLongOrNull() ?: return@mapNotNull null
+                val c = color.toLongOrNull()?.toInt() ?: return@mapNotNull null
+                l to c
+            }?.toMap() ?: d.calendarColors,
+            selectedTaskListIds = this[K.taskLists] ?: d.selectedTaskListIds,
+            googleTasksAccount = this[K.googleAccount],
+            allowEventEditing = this[K.allowEventEditing] ?: d.allowEventEditing,
+            allowTaskCompletion = this[K.allowTaskCompletion] ?: d.allowTaskCompletion,
+            screenMode = enumOr(this[K.screenMode], d.screenMode),
+            remindersEnabled = this[K.remindersEnabled] ?: d.remindersEnabled,
+            reminderMinutes = this[K.reminderMinutes]?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
+                ?.filter { it > 0 }?.distinct()?.sortedDescending() ?: d.reminderMinutes,
+            reminderSoundEnabled = this[K.reminderSoundEnabled] ?: d.reminderSoundEnabled,
+            reminderSound = enumOr(this[K.reminderSound], d.reminderSound),
+            animationsEnabled = this[K.animations] ?: d.animationsEnabled,
+            fullScreen = this[K.fullScreen] ?: d.fullScreen,
+            weatherEnabled = this[K.weather] ?: d.weatherEnabled,
+            temperatureUnit = enumOr(this[K.tempUnit], d.temperatureUnit),
+            defaultView = enumOr(this[K.defaultView], d.defaultView),
+            themeMode = enumOr(this[K.theme], d.themeMode),
+            themeStyle = enumOr(this[K.themeStyle], d.themeStyle),
+            showTasksPanel = this[K.showTasks] ?: d.showTasksPanel,
+            showCalendarLabels = this[K.calendarLabels] ?: d.showCalendarLabels,
+            tasksOnCalendar = this[K.tasksOnCalendar] ?: d.tasksOnCalendar,
+            taskHorizonDays = this[K.taskHorizon]?.coerceIn(1, 3650) ?: d.taskHorizonDays,
+            autoDeleteCompleted = this[K.autoDelete] ?: d.autoDeleteCompleted,
+            autoDeleteAfterDays = this[K.autoDeleteDays]?.coerceIn(1, 3650) ?: d.autoDeleteAfterDays,
+            proPurchased = this[K.pro] ?: d.proPurchased,
+            debugForcePro = this[K.debugPro] ?: d.debugForcePro,
+        )
+    }
+
+    /** Persists only changed fields, so untouched settings keep following the app defaults. */
+    private fun MutablePreferences.write(old: Settings, new: Settings) {
+        fun <T, P : Any> put(key: Preferences.Key<P>, get: (Settings) -> T, encode: (T) -> P) {
+            if (get(old) != get(new)) this[key] = encode(get(new))
+        }
+        put(K.calendars, Settings::selectedCalendarIds) { ids -> ids.map { it.toString() }.toSet() }
+        put(K.calendarColors, Settings::calendarColors) { m -> m.map { (id, c) -> "$id=${c.toLong() and 0xFFFFFFFFL}" }.toSet() }
+        put(K.taskLists, Settings::selectedTaskListIds) { it }
+        if (old.googleTasksAccount != new.googleTasksAccount) {
+            if (new.googleTasksAccount != null) this[K.googleAccount] = new.googleTasksAccount else remove(K.googleAccount)
+        }
+        put(K.allowEventEditing, Settings::allowEventEditing) { it }
+        put(K.allowTaskCompletion, Settings::allowTaskCompletion) { it }
+        put(K.screenMode, Settings::screenMode) { it.name }
+        put(K.remindersEnabled, Settings::remindersEnabled) { it }
+        put(K.reminderMinutes, Settings::reminderMinutes) { it.joinToString(",") }
+        put(K.reminderSoundEnabled, Settings::reminderSoundEnabled) { it }
+        put(K.reminderSound, Settings::reminderSound) { it.name }
+        put(K.animations, Settings::animationsEnabled) { it }
+        put(K.fullScreen, Settings::fullScreen) { it }
+        put(K.weather, Settings::weatherEnabled) { it }
+        put(K.tempUnit, Settings::temperatureUnit) { it.name }
+        put(K.defaultView, Settings::defaultView) { it.name }
+        put(K.theme, Settings::themeMode) { it.name }
+        put(K.themeStyle, Settings::themeStyle) { it.name }
+        put(K.showTasks, Settings::showTasksPanel) { it }
+        put(K.calendarLabels, Settings::showCalendarLabels) { it }
+        put(K.tasksOnCalendar, Settings::tasksOnCalendar) { it }
+        put(K.taskHorizon, Settings::taskHorizonDays) { it }
+        put(K.autoDelete, Settings::autoDeleteCompleted) { it }
+        put(K.autoDeleteDays, Settings::autoDeleteAfterDays) { it }
+        put(K.pro, Settings::proPurchased) { it }
+        put(K.debugPro, Settings::debugForcePro) { it }
+    }
+
+    private inline fun <reified E : Enum<E>> enumOr(value: String?, default: E): E =
+        value?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
+
+    private object K {
+        val calendars = stringSetPreferencesKey("calendars")
+        val calendarColors = stringSetPreferencesKey("calendar_colors")
+        val taskLists = stringSetPreferencesKey("task_lists")
+        val googleAccount = stringPreferencesKey("google_account")
+        val allowEventEditing = booleanPreferencesKey("allow_event_editing")
+        val allowTaskCompletion = booleanPreferencesKey("allow_task_completion")
+        val screenMode = stringPreferencesKey("screen_mode")
+        val remindersEnabled = booleanPreferencesKey("reminders_enabled")
+        val reminderMinutes = stringPreferencesKey("reminder_minutes")
+        val reminderSoundEnabled = booleanPreferencesKey("reminder_sound_enabled")
+        val reminderSound = stringPreferencesKey("reminder_sound")
+        val animations = booleanPreferencesKey("animations")
+        val fullScreen = booleanPreferencesKey("full_screen")
+        val weather = booleanPreferencesKey("weather")
+        val tempUnit = stringPreferencesKey("temp_unit")
+        val defaultView = stringPreferencesKey("default_view")
+        val theme = stringPreferencesKey("theme")
+        val themeStyle = stringPreferencesKey("theme_style")
+        val showTasks = booleanPreferencesKey("show_tasks")
+        val calendarLabels = booleanPreferencesKey("show_calendar_labels")
+        val tasksOnCalendar = booleanPreferencesKey("tasks_on_calendar")
+        val taskHorizon = intPreferencesKey("task_horizon_days")
+        val autoDelete = booleanPreferencesKey("auto_delete_completed")
+        val autoDeleteDays = intPreferencesKey("auto_delete_after_days")
+        val pro = booleanPreferencesKey("pro")
+        val debugPro = booleanPreferencesKey("debug_pro")
+    }
+}

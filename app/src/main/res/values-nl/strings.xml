@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Views -->
+    <string name="view_month">Maand</string>
+    <string name="view_five_days">Komende dagen</string>
+    <string name="view_schedule">Planning</string>
+    <string name="view_per_calendar">Per agenda</string>
+    <string name="upcoming">Binnenkort</string>
+    <string name="today">Vandaag</string>
+    <string name="tomorrow">Morgen</string>
+    <string name="yesterday">Gisteren</string>
+    <string name="previous">Vorige</string>
+    <string name="next">Volgende</string>
+    <string name="all_day">Hele dag</string>
+    <string name="from_time">Vanaf %1$s</string>
+    <string name="until_time">Tot %1$s</string>
+    <string name="nothing_planned">Niets gepland</string>
+    <string name="untitled_event">(Geen titel)</string>
+    <plurals name="more_events">
+        <item quantity="one">+%1$d meer</item>
+        <item quantity="other">+%1$d meer</item>
+    </plurals>
+    <plurals name="event_count">
+        <item quantity="one">%1$d afspraak</item>
+        <item quantity="other">%1$d afspraken</item>
+    </plurals>
+
+    <!-- Empty states -->
+    <string name="welcome_title">Welkom bij Caldash</string>
+    <string name="welcome_body">Caldash toont de agenda\'s die al op dit apparaat staan. Geef toegang tot je agenda om te beginnen.</string>
+    <string name="grant_calendar_access">Toegang tot agenda geven</string>
+    <string name="choose_calendars_title">Kies je agenda\'s</string>
+    <string name="choose_calendars_body">Kies welke agenda\'s op het dashboard verschijnen.</string>
+    <string name="open_settings">Instellingen openen</string>
+
+    <!-- Tasks -->
+    <string name="tasks">Taken</string>
+    <string name="no_tasks">Alles klaar! 🎉</string>
+    <string name="due_date">Deadline %1$s</string>
+    <string name="task_completed">Voltooid</string>
+    <string name="task_open">Niet voltooid</string>
+    <string name="mark_done">Markeren als voltooid</string>
+    <string name="mark_not_done">Markeren als niet voltooid</string>
+
+    <!-- Popups -->
+    <string name="close">Sluiten</string>
+    <string name="edit_event">Afspraak bewerken</string>
+    <string name="no_calendar_app">Geen agenda-app gevonden om deze afspraak te bewerken.</string>
+    <string name="apps">Apps</string>
+    <string name="now">Nu</string>
+    <string name="min_short">min</string>
+    <string name="got_it">Begrepen</string>
+    <string name="starting_now">Begint nu</string>
+    <plurals name="starts_in_minutes_short">
+        <item quantity="one">begint over %1$d minuut</item>
+        <item quantity="other">begint over %1$d minuten</item>
+    </plurals>
+    <plurals name="starts_in_minutes">
+        <item quantity="one">%1$s begint over %2$d minuut</item>
+        <item quantity="other">%1$s begint over %2$d minuten</item>
+    </plurals>
+    <string name="reminder_channel">Herinneringen voor afspraken</string>
+    <string name="sample_event_title">Voetbaltraining</string>
+
+    <!-- Pro -->
+    <string name="pro_title">Caldash Pro</string>
+    <string name="pro_owned">Bedankt! Pro is ontgrendeld.</string>
+    <plurals name="trial_days_left">
+        <item quantity="one">Pro-proefperiode: nog %1$d dag</item>
+        <item quantity="other">Pro-proefperiode: nog %1$d dagen</item>
+    </plurals>
+    <string name="trial_ended">Je gratis proefperiode is afgelopen</string>
+    <string name="free_version_limits">Gratis versie: 1 agenda, 1 takenlijst, geen weer.</string>
+    <string name="pro_feature_calendars">Onbeperkt aantal agenda\'s</string>
+    <string name="pro_feature_tasks">Onbeperkt aantal takenlijsten</string>
+    <string name="pro_feature_weather">Weer en 5-daagse verwachting</string>
+    <string name="buy_pro_price">Pro ontgrendelen · %1$s</string>
+    <string name="buy_pro_unavailable">Aankopen via Google Play zijn nu niet beschikbaar</string>
+    <string name="pro_one_time">Eenmalige aankoop. Geen abonnement.</string>
+    <string name="upgrade">Upgraden</string>
+
+    <!-- Settings -->
+    <string name="settings">Instellingen</string>
+    <string name="back">Terug</string>
+    <string name="grant">Toestaan</string>
+    <string name="choose">Kiezen</string>
+    <string name="add">Toevoegen</string>
+    <string name="remove">Verwijderen</string>
+    <string name="preview">Voorbeeld</string>
+    <string name="connect">Verbinden</string>
+    <string name="disconnect">Ontkoppelen</string>
+    <string name="connected">Verbonden</string>
+    <string name="not_connected">Niet verbonden</string>
+
+    <string name="calendars">Agenda\'s</string>
+    <string name="calendars_subtitle">Kies welke agenda\'s je wilt tonen. Tik op de kleur om die te wijzigen.</string>
+    <string name="calendar_permission_needed">Caldash heeft toegang tot je agenda\'s nodig.</string>
+    <string name="no_calendars">Geen agenda\'s gevonden op dit apparaat. Voeg een account toe in de Android-instellingen.</string>
+    <string name="free_calendar_limit">De gratis versie toont 1 agenda. Upgrade om ze allemaal te tonen.</string>
+    <string name="use_device_color">Eigen kleur van de agenda gebruiken</string>
+
+    <string name="task_lists">Takenlijsten</string>
+    <string name="task_lists_subtitle">Toon taken uit Google Tasks of uit een taken-app op dit apparaat (OpenTasks, Tasks.org).</string>
+    <string name="google_tasks">Google Tasks</string>
+    <string name="device_tasks">Op dit apparaat</string>
+    <string name="google_reconnect_needed">Koppel je Google-account opnieuw</string>
+    <string name="google_error">Google Tasks is niet bereikbaar. We proberen het zo opnieuw.</string>
+    <string name="google_connect_failed">Kan geen verbinding maken met Google: %1$s</string>
+    <string name="opentasks_not_installed">Tip: installeer OpenTasks of Tasks.org om andere takenlijsten te tonen.</string>
+    <string name="opentasks_permission_needed">Sta Caldash toe taken uit je taken-app te lezen.</string>
+    <string name="free_task_limit">De gratis versie toont 1 takenlijst. Upgrade om ze allemaal te tonen.</string>
+
+    <string name="display">Weergave</string>
+    <string name="default_view">Starten met</string>
+    <string name="theme">Thema</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="theme_system">Systeem</string>
+    <string name="animations">Overgangen en effecten</string>
+    <string name="animations_subtitle">Zet uit op oudere, tragere apparaten.</string>
+    <string name="full_screen">Volledig scherm</string>
+    <string name="full_screen_subtitle">Verberg de status- en navigatiebalk.</string>
+    <string name="show_tasks_panel">Taken naast de agenda tonen</string>
+
+    <string name="screen_control">Scherm</string>
+    <string name="screen_always_on">Altijd aan</string>
+    <string name="screen_always_on_desc">Het scherm gaat nooit uit zolang Caldash open is.</string>
+    <string name="screen_smart">Slim</string>
+    <string name="screen_smart_desc">Aan vanaf 30 minuten voor een afspraak tot 30 minuten erna, of tot 30 minuten nadat je het scherm voor het laatst hebt aangeraakt.</string>
+    <string name="screen_battery">Batterijbesparing</string>
+    <string name="screen_battery_desc">Aan vanaf 1 minuut voor een afspraak tot 1 minuut erna.</string>
+    <string name="allow_screen_off">Caldash het scherm laten uitzetten</string>
+    <string name="allow_screen_off_desc">Vereist apparaatbeheerdersrechten. Zonder deze rechten gaat het scherm uit na de time-out van het systeem.</string>
+    <string name="exact_alarm_needed">Sta wekkers toe zodat Caldash het scherm op tijd kan aanzetten.</string>
+    <string name="use_as_home">Gebruiken als startscherm</string>
+    <string name="use_as_home_desc">Maak Caldash de launcher van dit apparaat.</string>
+    <string name="choose_home_hint">Kies Caldash als standaard startscherm-app.</string>
+    <string name="device_admin_description">Hiermee kan Caldash het scherm uitzetten als er geen afspraken aankomen.</string>
+
+    <string name="reminders">Herinneringen voor afspraken</string>
+    <string name="reminders_subtitle">Toon een grote pop-up voor elke afspraak. Tik op een tijd om die te verwijderen.</string>
+    <string name="reminder_popup">Herinneringspop-up</string>
+    <plurals name="minutes_before">
+        <item quantity="one">%1$d minuut van tevoren</item>
+        <item quantity="other">%1$d minuten van tevoren</item>
+    </plurals>
+    <string name="minutes">Minuten</string>
+    <string name="reminder_sound">Geluid afspelen</string>
+    <string name="sound_chime">Klokkenspel</string>
+    <string name="sound_marimba">Marimba</string>
+    <string name="sound_bell">Bel</string>
+    <string name="sound_bubble">Bubbels</string>
+    <string name="sound_harp">Harp</string>
+    <string name="notification_permission_hint">Sta meldingen toe om herinneringen te krijgen terwijl een andere app open is.</string>
+    <string name="test_reminder">Testherinnering tonen</string>
+
+    <string name="weather">Weer</string>
+    <string name="weather_pro_only">Het weer is onderdeel van Caldash Pro.</string>
+    <string name="show_weather">Weer en verwachting tonen</string>
+    <string name="location_permission_needed">Caldash heeft je geschatte locatie nodig voor de weersverwachting.</string>
+    <string name="weather_not_configured">De weerdienst is niet geconfigureerd in deze build.</string>
+    <string name="temperature_unit">Temperatuureenheid</string>
+
+    <string name="editing">Bewerken</string>
+    <string name="editing_subtitle">Caldash is standaard alleen-lezen.</string>
+    <string name="allow_event_editing">Afspraken bewerken toestaan</string>
+    <string name="allow_event_editing_desc">Toont een knop Bewerken die je agenda-app opent.</string>
+    <string name="allow_task_completion">Taken afvinken toestaan</string>
+    <string name="allow_task_completion_desc">Tik op een taak om die als voltooid of niet voltooid te markeren.</string>
+
+    <string name="about">Over</string>
+    <string name="calendar_not_synced">Nog niet gesynchroniseerd met dit apparaat. Selecteer om te synchroniseren.</string>
+    <string name="calendar_sync_started">%1$s wordt gesynchroniseerd… Afspraken verschijnen zodra ze binnen zijn.</string>
+    <string name="calendar_sync_failed">Synchronisatie voor %1$s kon niet worden ingeschakeld.</string>
+    <string name="change_account">Ander account</string>
+    <string name="task">Taak</string>
+    <string name="tasks_on_calendar">Taken in de agenda tonen</string>
+    <string name="tasks_on_calendar_desc">Taken verschijnen in de agendaweergaven in plaats van in een apart paneel. Taken zonder vervaldatum staan op vandaag.</string>
+    <string name="task_horizon">Taken tonen die vervallen binnen</string>
+    <string name="task_horizon_desc">Taken die later vervallen worden verborgen. Taken zonder vervaldatum worden altijd getoond.</string>
+    <string name="days">Dagen</string>
+    <string name="auto_delete_completed">Voltooide taken automatisch verwijderen</string>
+    <string name="auto_delete_completed_desc">Verwijdert voltooide taken zonder vervaldatum definitief uit de geselecteerde lijsten, ook in Google Tasks of je takenapp.</string>
+    <string name="auto_delete_after">Verwijderen na</string>
+    <string name="auto_delete_after_desc">Dagen sinds de taak is voltooid.</string>
+    <string name="theme_style">Stijl</string>
+    <string name="style_material">Material</string>
+    <string name="style_glass">Glas</string>
+    <string name="style_starlight">Starlight</string>
+    <string name="style_paper">Papier</string>
+    <string name="style_paper_note">Papier bootst een e-ink-scherm na, dus schermen wisselen direct zonder overgangen.</string>
+    <string name="show_calendar_labels">Agendalabels tonen</string>
+    <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort.</string>
+</resources>
