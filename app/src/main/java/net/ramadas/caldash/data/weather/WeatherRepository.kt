@@ -37,7 +37,7 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
     fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    fun isConfigured(): Boolean = BuildConfig.WEATHER_KEY.isNotBlank()
+    fun isConfigured(): Boolean = listOf(BuildConfig.WEATHER_URL, BuildConfig.WEATHER_CLIENT_ID, BuildConfig.WEATHER_KEY).none { it.isBlank() }
 
     private val cacheFile = File(context.cacheDir, "weather.json")
     private val userAgent = "Ramadas.net / Caldash ${BuildConfig.VERSION_NAME}"
@@ -58,7 +58,7 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
      * Requests are signed with the client token, which is never sent.
      */
     suspend fun fetch(): Weather {
-        if (!isConfigured()) throw IOException("Weather key not configured")
+        if (!isConfigured()) throw IOException("Weather service not configured")
         val location = location() ?: throw IOException("Location unavailable")
         // Two decimals (~1 km) is plenty for a forecast, limits shared precision and improves server cache hits.
         val lat = String.format(Locale.US, "%.2f", location.latitude)

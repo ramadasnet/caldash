@@ -66,16 +66,14 @@ Debug builds have a **Simulate PRO** switch at the bottom of the settings screen
 Keep secrets out of source control. Caldash reads its configuration from `local.properties` (git-ignored), from Gradle properties, or from environment variables:
 
 ```properties
+caldash.weatherUrl=https://your-weather-service.example
+caldash.weatherClientId=YOUR_CLIENT_ID
 caldash.weatherKey=YOUR_SECRET_KEY
-# Optional. The client ID under multiweather.auth on the server. The default is androidCaldash
-caldash.weatherClientId=androidCaldash
-# Optional. The default is https://weather.ramadas.net
-caldash.weatherUrl=https://weather.ramadas.net
 ```
 
 ### Weather service
 
-Weather comes from a [multiweather](https://npmjs.com/package/multiweather) server. `caldash.weatherKey` is the client token defined under `multiweather.auth` on that server, for example `"androidCaldash": "a-long-random-token"`. It is used as the signing key and pairs with `caldash.weatherClientId`. Caldash sends two requests in parallel:
+For weather, Caldash needs to connect to a service that runs the [multiweather](https://npmjs.com/package/multiweather) library. `caldash.weatherUrl` is the address of that service. `caldash.weatherClientId` and `caldash.weatherKey` are a client ID and its token, as defined under `multiweather.auth` on the service; the token is the signing key. If any of these three values is missing, the weather settings say that weather is not configured. Caldash sends two requests in parallel:
 
 - `GET {weatherUrl}/now?lat=…&lon=…`
 - `GET {weatherUrl}/forecast?lat=…&lon=…&days=6` (today plus the next 5 days)
@@ -89,8 +87,6 @@ Refreshing:
 - At most once per hour. After a failure, Caldash tries again after 15 minutes.
 - Only while the screen is on. When the screen turns off the refresh pauses, and when it comes back on Caldash fetches straight away if the weather is older than an hour.
 - The last response is cached on the device, so restarting the app doesn't cause an extra request. Cached weather older than 6 hours isn't shown.
-
-If no weather key is set, the weather settings say that weather is not configured.
 
 ### Google Tasks (OAuth)
 
