@@ -29,7 +29,7 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 - **Event reminder popup**: A large popup that says "XXX starts in N minutes". The defaults are 60, 30 and 5 minutes before an event. You can turn on a sound and choose one of 5 sounds: Chime, Marimba, Bell, Bubbles or Harp. The sounds are synthesized and stored in `res/raw`.
 - **Themes** (dashboard only; Settings always uses Material). Each theme has a light and a dark version that follow the Light / Dark / System setting:
   - **Material** (default): the native Android look.
-  - **Glass**: frosted, see-through cards over a soft, blurred colour gradient, in an iOS style.
+  - **Glass**: follows Apple's Liquid Glass. Buttons, menus and popups float as Liquid Glass (blur, refraction and light edges) above the calendar, which sits on lighter frosted cards over a soft colour gradient. Uses [Haze](https://github.com/chrisbanes/haze) (Apache License 2.0).
   - **Starlight**: inspired by Skylight. It shows the date first, fills events with solid colour, rules the month grid with lines, and uses a lavender background with the Lora serif font (similar to Paper's serif, but softer). Lora is bundled under the SIL Open Font License, which is in `assets/licenses/OFL-Lora.txt`.
   - Themes change only the look. Layout, navigation and behaviour are the same in every theme.
   - **Paper**: imitates e-ink, with a paper-grain background, ink outlines, a serif font, near-greyscale calendar colours with only a faint hint of hue, and instant transitions.
@@ -66,19 +66,19 @@ Debug builds have a **Simulate PRO** switch at the bottom of the settings screen
 Keep secrets out of source control. Caldash reads its configuration from `local.properties` (git-ignored), from Gradle properties, or from environment variables:
 
 ```properties
+caldash.weatherUrl=https://your-weather-service.example
+caldash.weatherClientId=YOUR_CLIENT_ID
 caldash.weatherKey=YOUR_SECRET_KEY
-# Optional. The default is https://weather.ramadas.net
-caldash.weatherUrl=https://weather.ramadas.net
 ```
 
 ### Weather service
 
-Weather comes from a [multiweather](https://npmjs.com/package/multiweather) server. `caldash.weatherKey` is the client token defined under `multiweather.auth` on that server, for example `"caldash": "a-long-random-token"`. Caldash sends two requests in parallel:
+For weather, Caldash needs to connect to a service that runs the [multiweather](https://npmjs.com/package/multiweather) library. `caldash.weatherUrl` is the address of that service. `caldash.weatherClientId` and `caldash.weatherKey` are a client ID and its token, as defined under `multiweather.auth` on the service; the token is the signing key. If any of these three values is missing, the weather settings say that weather is not configured. Caldash sends two requests in parallel:
 
 - `GET {weatherUrl}/now?lat=…&lon=…`
 - `GET {weatherUrl}/forecast?lat=…&lon=…&days=6` (today plus the next 5 days)
 
-Both requests send the token as `Authorization: Bearer …`, never in the URL, and identify the app with `User-Agent: Ramadas.net / Caldash <version>`. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
+Both requests are signed: they send `X-Client-Id`, `X-Timestamp` (Unix seconds) and `X-Signature`, the hex HMAC-SHA256 of `timestamp\nGET\npath?query` with the token as the key, so the token itself never leaves the device. They identify the app with `User-Agent: Ramadas.net / Caldash <version>`. If the device clock is off by more than 30 seconds, Caldash corrects it from the server's `Date` header and retries once. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
 
 Caldash reads the standard multiweather response schema. It maps `condition` onto its icons, and `windy` falls back to the cloud cover.
 
@@ -87,8 +87,6 @@ Refreshing:
 - At most once per hour. After a failure, Caldash tries again after 15 minutes.
 - Only while the screen is on. When the screen turns off the refresh pauses, and when it comes back on Caldash fetches straight away if the weather is older than an hour.
 - The last response is cached on the device, so restarting the app doesn't cause an extra request. Cached weather older than 6 hours isn't shown.
-
-If no weather key is set, the weather settings say that weather is not configured.
 
 ### Google Tasks (OAuth)
 

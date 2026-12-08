@@ -27,8 +27,9 @@ android {
         versionCode = 1
         versionName = "0.8.0"
 
-        buildConfigField("String", "WEATHER_URL", "\"${secret("caldash.weatherUrl", "https://weather.ramadas.net")}\"")
+        buildConfigField("String", "WEATHER_URL", "\"${secret("caldash.weatherUrl")}\"")
         buildConfigField("String", "WEATHER_KEY", "\"${secret("caldash.weatherKey")}\"")
+        buildConfigField("String", "WEATHER_CLIENT_ID", "\"${secret("caldash.weatherClientId")}\"")
         buildConfigField("String", "PRO_PRODUCT_ID", "\"caldash_pro\"")
     }
 
@@ -78,6 +79,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.okhttp)
+    implementation(libs.haze)
+    implementation(libs.haze.glass)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)

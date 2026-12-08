@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.onColor
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -61,6 +64,7 @@ import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.motionOf
+import dev.chrisbanes.haze.HazeInput
 import java.time.Instant
 import java.time.LocalDate
 
@@ -139,13 +143,22 @@ val ViewTabs = listOf(
 
 /** Button with the current view; tapping it opens a menu with all views. */
 @Composable
-fun ViewMenuButton(selected: DashboardView, onSelect: (DashboardView) -> Unit, showLabel: Boolean, modifier: Modifier = Modifier) {
+fun ViewMenuButton(
+    selected: DashboardView,
+    onSelect: (DashboardView) -> Unit,
+    showLabel: Boolean,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = Caldash.colors
-    var open by remember { mutableStateOf(false) }
     val current = ViewTabs.firstOrNull { it.view == selected } ?: ViewTabs.first()
+    val glassState = LocalGlassBackdrop.current
+    val source = remember { MutableInteractionSource() }
     Box(modifier) {
         Row(
-            Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(c.cardMuted).pressable { open = true }
+            Modifier.height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted, source)
+                .pressableWithSource(source, scaleOnPress = glassState == null) { onOpenChange(true) }
                 .padding(horizontal = if (showLabel) 16.dp else 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -153,17 +166,38 @@ fun ViewMenuButton(selected: DashboardView, onSelect: (DashboardView) -> Unit, s
             if (showLabel) Text(stringResource(current.label), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = c.textPrimary, maxLines = 1)
             Icon(Icons.Filled.ArrowDropDown, null, tint = c.textSecondary, modifier = Modifier.padding(start = 2.dp).size(20.dp))
         }
+        val glass = glassState != null
+        val menuShape = RoundedCornerShape(if (glass) 24.dp else 16.dp)
         // DropdownMenu animates via MaterialTheme.motionScheme; swap in an instant scheme when effects are off.
         MaterialTheme(motionScheme = if (Caldash.animate) MaterialTheme.motionScheme else InstantMotionScheme) {
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }, shape = RoundedCornerShape(16.dp)) {
-                ViewTabs.forEach { tab ->
-                    val active = tab.view == selected
-                    DropdownMenuItem(
-                        text = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null) },
-                        leadingIcon = { Icon(tab.icon, null, tint = if (active) c.accent else c.textSecondary, modifier = Modifier.size(20.dp)) },
-                        trailingIcon = if (active) ({ Icon(Icons.Filled.Check, null, tint = c.accent, modifier = Modifier.size(18.dp)) }) else null,
-                        onClick = { open = false; onSelect(tab.view) },
-                    )
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { onOpenChange(false) },
+                shape = menuShape,
+                containerColor = if (glass) Color.Transparent else MenuDefaults.containerColor,
+                shadowElevation = if (glass) 0.dp else MenuDefaults.ShadowElevation,
+                tonalElevation = if (glass) 0.dp else MenuDefaults.TonalElevation,
+            ) {
+                val items: @Composable () -> Unit = {
+                    ViewTabs.forEach { tab ->
+                        val active = tab.view == selected
+                        DropdownMenuItem(
+                            text = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null) },
+                            leadingIcon = { Icon(tab.icon, null, tint = if (active) c.accent else c.textSecondary, modifier = Modifier.size(20.dp)) },
+                            trailingIcon = if (active) ({ Icon(Icons.Filled.Check, null, tint = c.accent, modifier = Modifier.size(18.dp)) }) else null,
+                            onClick = { onOpenChange(false); onSelect(tab.view) },
+                        )
+                    }
+                }
+                if (glass) {
+                    Column(
+                        Modifier.glassSurface(
+                            menuShape, Color.Transparent, panel = true,
+                            input = HazeInput.Sources(glassState),
+                        ),
+                    ) { items() }
+                } else {
+                    items()
                 }
             }
         }
@@ -183,8 +217,10 @@ private object InstantMotionScheme : MotionScheme {
 @Composable
 fun RoundIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Caldash.colors
+    val source = remember { MutableInteractionSource() }
+    val glass = LocalGlassBackdrop.current != null
     Box(
-        modifier.size(44.dp).clip(CircleShape).background(c.cardMuted).pressable(onClick),
+        modifier.size(44.dp).glassSurface(CircleShape, c.cardMuted, source).pressableWithSource(source, scaleOnPress = !glass, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription, tint = c.textPrimary, modifier = Modifier.size(22.dp))
@@ -204,6 +240,8 @@ fun PeriodBar(
 ) {
     val c = Caldash.colors
     val animate = Caldash.animate
+    val todaySource = remember { MutableInteractionSource() }
+    val glass = LocalGlassBackdrop.current != null
     // Fixed height so every view's title sits at exactly the same position.
     Row(modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(
@@ -219,7 +257,9 @@ fun PeriodBar(
         Spacer(Modifier.width(8.dp))
         Text(
             stringResource(R.string.today),
-            modifier = Modifier.height(44.dp).clip(RoundedCornerShape(50)).background(c.cardMuted).pressable(onToday).padding(horizontal = 18.dp, vertical = 12.dp),
+            modifier = Modifier.height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted, todaySource)
+                .pressableWithSource(todaySource, scaleOnPress = !glass, onClick = onToday)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             style = MaterialTheme.typography.labelLarge,
             color = c.textPrimary,
         )

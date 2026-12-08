@@ -1,11 +1,13 @@
 package net.ramadas.caldash.ui.theme
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -14,17 +16,39 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import net.ramadas.caldash.ui.components.LocalGlassBackdrop
 import kotlin.random.Random
 
 /** Full-screen backdrop for the active style: solid, glass glow, or paper grain. */
 @Composable
 fun CaldashBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = Caldash.colors
-    Box(modifier.fillMaxSize().background(c.canvas)) {
-        if (c.glow.isNotEmpty()) GlassGlow(c)
+    val glass = c.glow.isNotEmpty()
+    val haze = if (glass) rememberHazeState() else null
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(c.canvas)
+                .then(if (haze != null) Modifier.hazeSource(haze, zIndex = 0f) else Modifier),
+        ) {
+            if (glass) GlassGlow(c)
+        }
         if (c.paperGrain) PaperGrain(c.isDark)
-        content()
+        if (haze != null) {
+            val config = LocalConfiguration.current
+            val glassConfig = remember(config, c.isDark) {
+                Configuration(config).apply {
+                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or if (c.isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+                }
+            }
+            // Haze picks light or dark glass from the configuration's night mode; follow the app theme instead of the system.
+            CompositionLocalProvider(LocalGlassBackdrop provides haze, LocalConfiguration provides glassConfig) { content() }
+        } else {
+            CompositionLocalProvider(LocalGlassBackdrop provides null) { content() }
+        }
     }
 }
 

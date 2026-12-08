@@ -82,20 +82,20 @@ private val MaterialDark = CaldashColors(
 
 private val GlassLight = CaldashColors(
     style = ThemeStyle.GLASS,
-    canvas = Color(0xFFE8EDF8), card = Color(0x99FFFFFF), cardMuted = Color(0x59FFFFFF), outline = Color(0x1F3C3C43),
+    canvas = Color(0xFFE8EDF8), card = Color(0xB8FFFFFF), cardMuted = Color(0x66FFFFFF), outline = Color(0x1F3C3C43),
     textPrimary = Color(0xFF1C1C1E), textSecondary = Color(0xFF636369), accent = Color(0xFF007AFF),
     today = Color(0xFFFF3B30), nowLine = Color(0xFFFF3B30), weekend = Color(0x1FFFFFFF), isDark = false,
-    surface = Color(0xFFF7F8FC), cardBorder = Color(0xB3FFFFFF), cardElevation = 10.dp, radius = 24.dp,
+    surface = Color(0xFFF7F8FC), cardBorder = Color(0x80FFFFFF), cardElevation = 2.dp, radius = 26.dp,
     chipMode = ChipMode.TRANSLUCENT,
     glow = listOf(Color(0xFF8EC5FC), Color(0xFFE0C3FC), Color(0xFFFBC2EB), Color(0xFFA6E3E9)),
 )
 
 private val GlassDark = CaldashColors(
     style = ThemeStyle.GLASS,
-    canvas = Color(0xFF0B1020), card = Color(0x26FFFFFF), cardMuted = Color(0x14FFFFFF), outline = Color(0x26FFFFFF),
+    canvas = Color(0xFF0B1020), card = Color(0x8C1C1C1E), cardMuted = Color(0x40FFFFFF), outline = Color(0x26FFFFFF),
     textPrimary = Color(0xFFF2F2F7), textSecondary = Color(0xFFA1A1AA), accent = Color(0xFF0A84FF),
     today = Color(0xFFFF453A), nowLine = Color(0xFFFF453A), weekend = Color(0x0DFFFFFF), isDark = true,
-    surface = Color(0xFF1A1F2E), cardBorder = Color(0x33FFFFFF), cardElevation = 10.dp, radius = 24.dp,
+    surface = Color(0xFF1A1F2E), cardBorder = Color(0x1FFFFFFF), cardElevation = 2.dp, radius = 26.dp,
     chipMode = ChipMode.TRANSLUCENT,
     glow = listOf(Color(0xFF3A1C71), Color(0xFF2B5876), Color(0xFF6A3093), Color(0xFF1F4068)),
 )
@@ -288,7 +288,7 @@ private data class TypeSpec(val family: FontFamily, val display: FontWeight, val
 
 private fun typeSpec(style: ThemeStyle) = when (style) {
     ThemeStyle.MATERIAL -> TypeSpec(FontFamily.SansSerif, FontWeight.Light, FontWeight.SemiBold, FontWeight.Normal, FontWeight.Medium)
-    ThemeStyle.GLASS -> TypeSpec(FontFamily.SansSerif, FontWeight.Thin, FontWeight.SemiBold, FontWeight.Normal, FontWeight.Medium)
+    ThemeStyle.GLASS -> TypeSpec(FontFamily.SansSerif, FontWeight.SemiBold, FontWeight.Bold, FontWeight.Normal, FontWeight.Medium)
     ThemeStyle.STARLIGHT -> TypeSpec(Lora, FontWeight.SemiBold, FontWeight.Bold, FontWeight.Normal, FontWeight.SemiBold)
     ThemeStyle.PAPER -> TypeSpec(FontFamily.Serif, FontWeight.Normal, FontWeight.Bold, FontWeight.Normal, FontWeight.Medium)
 }
