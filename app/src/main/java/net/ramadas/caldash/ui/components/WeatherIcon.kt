@@ -24,17 +24,20 @@ import net.ramadas.caldash.ui.theme.Caldash
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Sun = Color(0xFFF6B93B)
-private val Moon = Color(0xFFC9D1E3)
-private val CloudLight = Color(0xFFCBD5E1)
-private val CloudDark = Color(0xFF94A3B8)
-private val Rain = Color(0xFF4D96FF)
-private val Snow = Color(0xFF9EC9F5)
-private val Bolt = Color(0xFFF4A261)
+private data class WeatherPalette(val sun: Color, val moon: Color, val cloudLight: Color, val cloudDark: Color, val rain: Color, val snow: Color, val bolt: Color)
+
+private val DarkPalette = WeatherPalette(
+    Color(0xFFF6B93B), Color(0xFFC9D1E3), Color(0xFFCBD5E1), Color(0xFF94A3B8), Color(0xFF4D96FF), Color(0xFF9EC9F5), Color(0xFFF4A261),
+)
+/** Light themes use darker shades so the icons stay legible on white cards and the light Glass gradient. */
+private val LightPalette = WeatherPalette(
+    Color(0xFFE08A00), Color(0xFF6F7FA3), Color(0xFF7F8EA6), Color(0xFF5B6880), Color(0xFF2A72DB), Color(0xFF3D86D6), Color(0xFFE07A1F),
+)
 
 /** Vector-drawn weather glyph; sun rays rotate gently when effects are enabled. */
 @Composable
 fun WeatherIcon(condition: WeatherCondition, modifier: Modifier = Modifier, size: Dp = 32.dp, isDay: Boolean = true) {
+    val p = if (Caldash.colors.isDark) DarkPalette else LightPalette
     val animate = Caldash.animate && size >= 40.dp
     val spin = if (animate) {
         rememberInfiniteTransition(label = "weather").animateFloat(
@@ -44,64 +47,64 @@ fun WeatherIcon(condition: WeatherCondition, modifier: Modifier = Modifier, size
     Canvas(modifier.size(size)) {
         val w = this.size.width
         when (condition) {
-            WeatherCondition.CLEAR -> if (isDay) sun(Offset(w / 2, w / 2), w * 0.2f, spin) else moon(Offset(w / 2, w / 2), w * 0.28f)
+            WeatherCondition.CLEAR -> if (isDay) sun(Offset(w / 2, w / 2), w * 0.2f, spin, p.sun) else moon(Offset(w / 2, w / 2), w * 0.28f, p.moon)
             WeatherCondition.PARTLY_CLOUDY -> {
-                if (isDay) sun(Offset(w * 0.36f, w * 0.36f), w * 0.15f, spin) else moon(Offset(w * 0.38f, w * 0.36f), w * 0.2f)
-                cloud(Offset(w * 0.58f, w * 0.64f), w * 0.36f, CloudLight)
+                if (isDay) sun(Offset(w * 0.36f, w * 0.36f), w * 0.15f, spin, p.sun) else moon(Offset(w * 0.38f, w * 0.36f), w * 0.2f, p.moon)
+                cloud(Offset(w * 0.58f, w * 0.64f), w * 0.36f, p.cloudLight)
             }
             WeatherCondition.CLOUDY -> {
-                cloud(Offset(w * 0.4f, w * 0.48f), w * 0.3f, CloudDark)
-                cloud(Offset(w * 0.56f, w * 0.62f), w * 0.4f, CloudLight)
+                cloud(Offset(w * 0.4f, w * 0.48f), w * 0.3f, p.cloudDark)
+                cloud(Offset(w * 0.56f, w * 0.62f), w * 0.4f, p.cloudLight)
             }
             WeatherCondition.FOG -> {
-                cloud(Offset(w * 0.5f, w * 0.45f), w * 0.4f, CloudLight)
+                cloud(Offset(w * 0.5f, w * 0.45f), w * 0.4f, p.cloudLight)
                 for (i in 0..2) {
                     val y = w * (0.68f + i * 0.1f)
-                    drawLine(CloudDark, Offset(w * (0.18f + i * 0.05f), y), Offset(w * (0.82f - i * 0.05f), y), w * 0.05f, StrokeCap.Round)
+                    drawLine(p.cloudDark, Offset(w * (0.18f + i * 0.05f), y), Offset(w * (0.82f - i * 0.05f), y), w * 0.05f, StrokeCap.Round)
                 }
             }
             WeatherCondition.DRIZZLE, WeatherCondition.RAIN -> {
-                cloud(Offset(w * 0.5f, w * 0.42f), w * 0.42f, CloudDark)
+                cloud(Offset(w * 0.5f, w * 0.42f), w * 0.42f, p.cloudDark)
                 val drops = if (condition == WeatherCondition.RAIN) 3 else 2
                 for (i in 0 until drops) {
                     val x = w * (0.32f + i * 0.36f / (drops - 1).coerceAtLeast(1))
-                    drawLine(Rain, Offset(x, w * 0.68f), Offset(x - w * 0.06f, w * 0.86f), w * 0.06f, StrokeCap.Round)
+                    drawLine(p.rain, Offset(x, w * 0.68f), Offset(x - w * 0.06f, w * 0.86f), w * 0.06f, StrokeCap.Round)
                 }
             }
             WeatherCondition.SNOW -> {
-                cloud(Offset(w * 0.5f, w * 0.42f), w * 0.42f, CloudLight)
-                for (i in 0..2) drawCircle(Snow, w * 0.05f, Offset(w * (0.3f + i * 0.2f), w * (0.75f + (i % 2) * 0.1f)))
+                cloud(Offset(w * 0.5f, w * 0.42f), w * 0.42f, p.cloudLight)
+                for (i in 0..2) drawCircle(p.snow, w * 0.05f, Offset(w * (0.3f + i * 0.2f), w * (0.75f + (i % 2) * 0.1f)))
             }
             WeatherCondition.THUNDER -> {
-                cloud(Offset(w * 0.5f, w * 0.4f), w * 0.42f, CloudDark)
+                cloud(Offset(w * 0.5f, w * 0.4f), w * 0.42f, p.cloudDark)
                 val bolt = Path().apply {
                     moveTo(w * 0.52f, w * 0.56f); lineTo(w * 0.38f, w * 0.76f); lineTo(w * 0.5f, w * 0.76f)
                     lineTo(w * 0.44f, w * 0.94f); lineTo(w * 0.64f, w * 0.7f); lineTo(w * 0.52f, w * 0.7f); close()
                 }
-                drawPath(bolt, Bolt)
+                drawPath(bolt, p.bolt)
             }
         }
     }
 }
 
-private fun DrawScope.sun(c: Offset, r: Float, rotation: Float) {
+private fun DrawScope.sun(c: Offset, r: Float, rotation: Float, color: Color) {
     rotate(rotation, c) {
         for (i in 0 until 8) {
             val a = Math.toRadians(i * 45.0)
             val s = Offset(c.x + cos(a).toFloat() * r * 1.45f, c.y + sin(a).toFloat() * r * 1.45f)
             val e = Offset(c.x + cos(a).toFloat() * r * 1.95f, c.y + sin(a).toFloat() * r * 1.95f)
-            drawLine(Sun, s, e, r * 0.32f, StrokeCap.Round)
+            drawLine(color, s, e, r * 0.32f, StrokeCap.Round)
         }
     }
-    drawCircle(Sun, r, c)
+    drawCircle(color, r, c)
 }
 
-private fun DrawScope.moon(c: Offset, r: Float) {
+private fun DrawScope.moon(c: Offset, r: Float, color: Color) {
     val p = Path().apply {
         addOval(androidx.compose.ui.geometry.Rect(c, r))
     }
     val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(c.x + r * 0.45f, c.y - r * 0.35f), r * 0.85f)) }
-    drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, p, cut), Moon)
+    drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, p, cut), color)
 }
 
 private fun DrawScope.cloud(c: Offset, width: Float, color: Color) {
