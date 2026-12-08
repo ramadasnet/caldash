@@ -11,6 +11,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,6 +63,7 @@ class DashboardCoordinator(
     private val shown = mutableSetOf<String>()
     private val lock = Mutex()
     private var started = false
+    private var expiryJob: Job? = null
 
     fun start() {
         if (started) return
@@ -93,13 +96,28 @@ class DashboardCoordinator(
     }
 
     fun dismissReminder(id: String) {
-        _reminders.value = _reminders.value.filterNot { it.id == id }
+        _reminders.value = ReminderPlanner.dismiss(Instant.now(), _reminders.value, id)
         if (_reminders.value.isEmpty()) sounds.stop()
+        scheduleExpiry()
     }
 
     fun previewReminder(event: CalendarEvent) {
         _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now()))
         settingsFlow.value?.let { if (it.reminderSoundEnabled) sounds.play(it.reminderSound) }
+        scheduleExpiry()
+    }
+
+    /** Re-evaluates exactly when the popup on screen should close by itself (the clock only ticks per minute). */
+    private fun scheduleExpiry() {
+        val at = ReminderPlanner.expiresAt(_reminders.value)
+        val previous = expiryJob
+        expiryJob = at?.let {
+            scope.launch {
+                delay(Duration.between(Instant.now(), it).toMillis().coerceAtLeast(0) + 50)
+                evaluate(fromAlarm = false)
+            }
+        }
+        previous?.cancel()
     }
 
     private suspend fun evaluate(fromAlarm: Boolean) = lock.withLock {
@@ -112,21 +130,19 @@ class DashboardCoordinator(
         if (awake && fromAlarm && s.screenMode != ScreenMode.ALWAYS_ON) waker.wakeScreen()
         if (!awake && wasAwake && activityVisible) waker.turnOff()
 
-        // Drop reminder popups once their event has started a few minutes ago.
-        _reminders.value = _reminders.value.filter { now.isBefore(it.event.start.plus(Duration.ofMinutes(5))) }
-
-        if (s.remindersEnabled) {
-            val due = ReminderPlanner.due(now, upcoming, s.reminderMinutes, shown)
-            if (due.isNotEmpty()) {
-                due.forEach { shown += it.id }
-                _reminders.value = (_reminders.value.filterNot { r -> due.any { it.event.key == r.event.key } } + due)
-                    .sortedBy { it.event.start }
-                waker.wakeScreen()
-                lastInteraction = now
-                _keepScreenOn.value = true
-                if (s.reminderSoundEnabled) sounds.play(s.reminderSound)
-                if (!activityVisible) due.forEach { notify(it) }
-            }
+        // A new reminder replaces the popup on screen; otherwise it closes after ReminderPlanner.POPUP_TIMEOUT.
+        val due = if (s.remindersEnabled) ReminderPlanner.due(now, upcoming, s.reminderMinutes, shown) else emptyList()
+        due.forEach { shown += it.id }
+        val hadPopup = _reminders.value.isNotEmpty()
+        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due)
+        if (hadPopup && _reminders.value.isEmpty()) sounds.stop()
+        scheduleExpiry()
+        if (due.isNotEmpty()) {
+            waker.wakeScreen()
+            lastInteraction = now
+            _keepScreenOn.value = true
+            if (s.reminderSoundEnabled) sounds.play(s.reminderSound)
+            if (!activityVisible) due.forEach { notify(it) }
         }
 
         val nextWake = ScreenPolicy.nextWake(now, s.screenMode, upcoming)

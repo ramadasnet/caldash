@@ -62,19 +62,19 @@
     <string name="reminder_channel">Terminerinnerungen</string>
     <string name="sample_event_title">Fußballtraining</string>
 
-    <!-- Pro -->
-    <string name="pro_title">Caldash Pro</string>
-    <string name="pro_owned">Danke! Pro ist freigeschaltet.</string>
+    <!-- PRO -->
+    <string name="pro_title">Caldash PRO</string>
+    <string name="pro_owned">Danke! PRO ist freigeschaltet.</string>
     <plurals name="trial_days_left">
-        <item quantity="one">Pro-Testversion: noch %1$d Tag</item>
-        <item quantity="other">Pro-Testversion: noch %1$d Tage</item>
+        <item quantity="one">PRO-Testversion: noch %1$d Tag</item>
+        <item quantity="other">PRO-Testversion: noch %1$d Tage</item>
     </plurals>
     <string name="trial_ended">Deine kostenlose Testphase ist abgelaufen</string>
     <string name="free_version_limits">Kostenlose Version: 1 Kalender, 1 Aufgabenliste, kein Wetter.</string>
     <string name="pro_feature_calendars">Unbegrenzt viele Kalender</string>
     <string name="pro_feature_tasks">Unbegrenzt viele Aufgabenlisten</string>
     <string name="pro_feature_weather">Wetter und 5-Tage-Vorhersage</string>
-    <string name="buy_pro_price">Pro freischalten · %1$s</string>
+    <string name="buy_pro_price">PRO freischalten · %1$s</string>
     <string name="buy_pro_unavailable">Käufe über Google Play sind gerade nicht verfügbar</string>
     <string name="pro_one_time">Einmalkauf. Kein Abo.</string>
     <string name="upgrade">Upgrade</string>
@@ -116,6 +116,15 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="theme_system">System</string>
+    <string name="font_size">Schriftgröße</string>
+    <string name="font_size_small">Klein</string>
+    <string name="font_size_default">Standard</string>
+    <string name="font_size_large">Groß</string>
+    <string name="font_size_note">Ändert die Schrift von Kalender, Aufgaben, Uhr und Wetter. Die Navigation behält ihre Größe.</string>
+    <string name="density">Dichte</string>
+    <string name="density_default">Standard</string>
+    <string name="density_compact">Kompakt</string>
+    <string name="density_note">Kompakt verwendet weniger Abstand zwischen den Elementen, damit mehr auf den Bildschirm passt.</string>
     <string name="animations">Übergänge und Effekte</string>
     <string name="animations_subtitle">Für ältere, langsamere Geräte deaktivieren.</string>
     <string name="full_screen">Vollbild</string>
@@ -155,7 +164,7 @@
     <string name="test_reminder">Testerinnerung anzeigen</string>
 
     <string name="weather">Wetter</string>
-    <string name="weather_pro_only">Das Wetter ist Teil von Caldash Pro.</string>
+    <string name="weather_pro_only">Das Wetter ist Teil von Caldash PRO.</string>
     <string name="show_weather">Wetter und Vorhersage anzeigen</string>
     <string name="location_permission_needed">Caldash benötigt deinen ungefähren Standort für die Vorhersage.</string>
     <string name="weather_not_configured">Der Wetterdienst ist in diesem Build nicht konfiguriert.</string>

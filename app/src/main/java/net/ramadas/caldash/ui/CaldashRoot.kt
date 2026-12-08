@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,9 @@ import net.ramadas.caldash.ui.theme.motionOf
 import net.ramadas.caldash.ui.theme.tint
 import net.ramadas.caldash.ui.theme.CaldashBackground
 import net.ramadas.caldash.ui.theme.CaldashTheme
+import net.ramadas.caldash.ui.theme.LocalSpacing
+import net.ramadas.caldash.ui.theme.ScaledText
+import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.data.settings.ThemeStyle
 import net.ramadas.caldash.ui.views.FiveDayView
 import net.ramadas.caldash.ui.views.MonthView
@@ -126,83 +130,93 @@ fun CaldashRoot(
     val onEntry: (CalendarEvent) -> Unit = { e -> e.task?.let { vm.openTask(it) } ?: vm.openEvent(e) }
 
     Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
-            val width = maxWidth
-            val landscape = maxWidth > maxHeight
-            val narrow = maxWidth < 720.dp
-            // Themes change the look only; the layout and navigation are identical for all of them.
-            val clock: @Composable (Boolean) -> Unit = { large ->
-                if (palette.skylightLayout) DateFirstClock(now) else ClockBlock(now, large = large)
-            }
-            Column(Modifier.fillMaxSize()) {
-                // Header
-                if (landscape) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        clock(true)
-                        Spacer(Modifier.width(24.dp))
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            ViewSwitcher(nav.view, vm::selectView, showLabels = width > 1000.dp, modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth())
-                        }
-                        Spacer(Modifier.width(24.dp))
-                        AnimatedVisibility(weather != null, enter = fadeIn(motion()), exit = fadeOut(motion())) {
-                            weather?.let { WeatherBlock(it, settings.temperatureUnit, days = if (width > 1100.dp) 5 else 3) }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        HeaderButtons(env.homeEnabled, vm)
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        clock(!narrow)
-                        Spacer(Modifier.weight(1f))
-                        weather?.let { WeatherBlock(it, settings.temperatureUnit, days = if (narrow) 0 else 3) }
-                        Spacer(Modifier.width(8.dp))
-                        HeaderButtons(env.homeEnabled, vm)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    ViewSwitcher(nav.view, vm::selectView, showLabels = !narrow, modifier = Modifier.fillMaxWidth())
+        // The "Density" setting widens paddings and gaps of the dashboard surface (Dp.spaced()).
+        CompositionLocalProvider(LocalSpacing provides settings.density.spacing) {
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp.spaced())) {
+                val width = maxWidth
+                val landscape = maxWidth > maxHeight
+                val narrow = maxWidth < 720.dp
+                // Themes change the look only; the layout and navigation are identical for all of them.
+                // The "Font size" setting scales the content (clock, weather, calendar, tasks) via ScaledText;
+                // the view switcher, period bar, header buttons and popups keep the standard size.
+                val textScale = settings.fontSize.scale
+                val clock: @Composable (Boolean) -> Unit = { large ->
+                    ScaledText(textScale) { if (palette.skylightLayout) DateFirstClock(now) else ClockBlock(now, large = large) }
                 }
-                Spacer(Modifier.height(16.dp))
+                Column(Modifier.fillMaxSize()) {
+                    // Header
+                    if (landscape) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            clock(true)
+                            Spacer(Modifier.width(24.dp.spaced()))
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                ViewSwitcher(nav.view, vm::selectView, showLabels = width > 1000.dp, modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth())
+                            }
+                            Spacer(Modifier.width(24.dp.spaced()))
+                            AnimatedVisibility(weather != null, enter = fadeIn(motion()), exit = fadeOut(motion())) {
+                                weather?.let { ScaledText(textScale) { WeatherBlock(it, settings.temperatureUnit, days = if (width > 1100.dp) 5 else 3) } }
+                            }
+                            Spacer(Modifier.width(12.dp.spaced()))
+                            HeaderButtons(env.homeEnabled, vm)
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            clock(!narrow)
+                            Spacer(Modifier.weight(1f))
+                            weather?.let { ScaledText(textScale) { WeatherBlock(it, settings.temperatureUnit, days = if (narrow) 0 else 3) } }
+                            Spacer(Modifier.width(8.dp))
+                            HeaderButtons(env.homeEnabled, vm)
+                        }
+                        Spacer(Modifier.height(16.dp.spaced()))
+                        ViewSwitcher(nav.view, vm::selectView, showLabels = !narrow, modifier = Modifier.fillMaxWidth())
+                    }
+                    Spacer(Modifier.height(16.dp.spaced()))
 
-                // Body
-                val body: @Composable (Modifier) -> Unit = { m ->
-                    Column(m) {
-                        when {
-                            !calendarPermission -> EmptyState(
-                                stringResource(R.string.welcome_title), stringResource(R.string.welcome_body),
-                                stringResource(R.string.grant_calendar_access), actions::requestCalendarPermission,
-                            )
-                            data.loaded && data.visibleCalendars.isEmpty() -> EmptyState(
-                                stringResource(R.string.choose_calendars_title), stringResource(R.string.choose_calendars_body),
-                                stringResource(R.string.open_settings), { vm.openSettings(true) },
-                            )
-                            else -> MainContent(vm, nav, entries, columns, forecast, settings, today, focusDay, now, narrow, onEntry)
-                        }
-                    }
-                }
-                if (landscape) {
-                    Row(Modifier.fillMaxSize()) {
-                        body(Modifier.weight(1f).fillMaxHeight())
-                        AnimatedVisibility(showTasks, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
-                            Row {
-                                Spacer(Modifier.width(16.dp))
-                                TasksPanel(
-                                    tasks, today, settings.allowTaskCompletion, vm::openTask,
-                                    { vm.setTaskCompleted(it, !it.completed) },
-                                    Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
+                    // Body
+                    val body: @Composable (Modifier) -> Unit = { m ->
+                        Column(m) {
+                            when {
+                                !calendarPermission -> EmptyState(
+                                    stringResource(R.string.welcome_title), stringResource(R.string.welcome_body),
+                                    stringResource(R.string.grant_calendar_access), actions::requestCalendarPermission,
                                 )
+                                data.loaded && data.visibleCalendars.isEmpty() -> EmptyState(
+                                    stringResource(R.string.choose_calendars_title), stringResource(R.string.choose_calendars_body),
+                                    stringResource(R.string.open_settings), { vm.openSettings(true) },
+                                )
+                                else -> MainContent(vm, nav, entries, columns, forecast, settings, today, focusDay, now, narrow, onEntry)
                             }
                         }
                     }
-                } else {
-                    Column(Modifier.fillMaxSize()) {
-                        body(Modifier.weight(1f).fillMaxWidth())
-                        if (showTasks) {
-                            Spacer(Modifier.height(16.dp))
-                            TasksPanel(
-                                tasks, today, settings.allowTaskCompletion, vm::openTask,
-                                { vm.setTaskCompleted(it, !it.completed) },
-                                Modifier.fillMaxWidth().height(260.dp),
-                            )
+                    if (landscape) {
+                        Row(Modifier.fillMaxSize()) {
+                            body(Modifier.weight(1f).fillMaxHeight())
+                            AnimatedVisibility(showTasks, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
+                                Row {
+                                    Spacer(Modifier.width(16.dp.spaced()))
+                                    ScaledText(textScale) {
+                                        TasksPanel(
+                                            tasks, today, settings.allowTaskCompletion, vm::openTask,
+                                            { vm.setTaskCompleted(it, !it.completed) },
+                                            Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            body(Modifier.weight(1f).fillMaxWidth())
+                            if (showTasks) {
+                                Spacer(Modifier.height(16.dp.spaced()))
+                                ScaledText(textScale) {
+                                    TasksPanel(
+                                        tasks, today, settings.allowTaskCompletion, vm::openTask,
+                                        { vm.setTaskCompleted(it, !it.completed) },
+                                        Modifier.fillMaxWidth().height(260.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -295,7 +309,7 @@ private fun MainContent(
         DashboardView.SCHEDULE -> PeriodBar(stringResource(R.string.upcoming), {}, {}, {}, showNavigation = false)
         DashboardView.PER_CALENDAR -> PeriodBar(f.relativeDay(perDay, today), { vm.shiftPerCalendarDay(-1) }, vm::goToday, { vm.shiftPerCalendarDay(1) })
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(12.dp.spaced()))
 
     val swipe = remember { mutableFloatStateOf(0f) }
     val shift: (Long) -> Unit = { d ->
@@ -342,11 +356,13 @@ private fun MainContent(
         },
     ) { (view, key) ->
         // Render from the transition's own key so outgoing pages keep their dates while animating.
-        when (view) {
-            DashboardView.MONTH -> MonthView(key as YearMonth, today, events, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
-            DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, events, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
-            DashboardView.SCHEDULE -> ScheduleView(today, key as LocalDate, now, DashboardViewModel.SCHEDULE_DAYS, events, forecast, settings.temperatureUnit, onEntry, Modifier.fillMaxSize())
-            DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, now, calendars, events, onEntry, Modifier.fillMaxSize())
+        ScaledText(settings.fontSize.scale) {
+            when (view) {
+                DashboardView.MONTH -> MonthView(key as YearMonth, today, events, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
+                DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, events, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
+                DashboardView.SCHEDULE -> ScheduleView(today, key as LocalDate, now, DashboardViewModel.SCHEDULE_DAYS, events, forecast, settings.temperatureUnit, onEntry, Modifier.fillMaxSize())
+                DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, now, calendars, events, onEntry, Modifier.fillMaxSize())
+            }
         }
     }
 }

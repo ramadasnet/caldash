@@ -24,8 +24,8 @@ import kotlinx.coroutines.launch
 import net.ramadas.caldash.BuildConfig
 
 /**
- * Play Billing for the one-time "Caldash Pro" unlock.
- * [onOwnershipChanged] persists the result so Pro keeps working offline.
+ * Play Billing for the one-time "Caldash PRO" unlock.
+ * [onOwnershipChanged] persists the result so PRO keeps working offline.
  */
 class BillingManager(
     context: Context,

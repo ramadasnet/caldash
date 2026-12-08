@@ -39,8 +39,12 @@ import net.ramadas.caldash.ui.components.WeatherIcon
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.components.pressable
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.spaced
 import java.time.Instant
 import java.time.LocalDate
+
+/** Width of the time column; scaled with the font size setting. */
+private val TimeColumn = 96.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -64,8 +68,8 @@ fun ScheduleView(
     }
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp.spaced()),
+        verticalArrangement = Arrangement.spacedBy(12.dp.spaced()),
     ) {
         grouped.forEach { (date, list) ->
             stickyHeader(key = "h$date") {
@@ -73,7 +77,7 @@ fun ScheduleView(
                 Row(
                     Modifier.fillMaxWidth()
                         .background(if (solidCanvas) c.canvas else c.surface.copy(alpha = 0.92f), MaterialTheme.shapes.medium)
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+                        .padding(start = 16.dp.spaced(), end = 16.dp.spaced(), top = 14.dp.spaced(), bottom = 10.dp.spaced()),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val label = when (date) {
@@ -91,7 +95,7 @@ fun ScheduleView(
                             else -> c.textPrimary
                         },
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(10.dp.spaced()))
                     Text(f.format(f.dayMonthFull, date), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
                     Spacer(Modifier.weight(1f))
                     forecast[date]?.let { fc ->
@@ -108,17 +112,17 @@ fun ScheduleView(
                 item(key = "e$date") {
                     Text(
                         stringResource(R.string.nothing_planned),
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp.spaced()),
                         style = MaterialTheme.typography.bodyLarge,
                         color = c.textSecondary,
                     )
                 }
             } else {
                 item(key = "c$date") {
-                    Column(Modifier.fillMaxWidth().card().padding(vertical = 4.dp)) {
+                    Column(Modifier.fillMaxWidth().card().padding(vertical = 4.dp.spaced())) {
                         list.forEachIndexed { i, e ->
                             ScheduleRow(e, date, onEvent)
-                            if (i < list.lastIndex) Box(Modifier.padding(start = 128.dp).fillMaxWidth().height(1.dp).background(c.outline))
+                            if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + TimeColumn * Caldash.textScale).fillMaxWidth().height(1.dp).background(c.outline))
                         }
                     }
                 }
@@ -132,10 +136,10 @@ private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEve
     val c = Caldash.colors
     val f = LocalFormats.current
     Row(
-        Modifier.fillMaxWidth().pressable { onEvent(e) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().pressable { onEvent(e) }.padding(horizontal = 16.dp.spaced(), vertical = 12.dp.spaced()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.width(96.dp)) {
+        Column(Modifier.width(TimeColumn * Caldash.textScale)) {
             when {
                 e.task != null -> TaskMark(e)
                 e.allDay || (e.startDate != date && e.endDate != date) ->
@@ -151,7 +155,7 @@ private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEve
             }
         }
         Box(Modifier.width(5.dp).height(40.dp).clip(RoundedCornerShape(3.dp)).background(Color(e.color)))
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(14.dp.spaced()))
         Column(Modifier.weight(1f)) {
             Text(
                 e.title.ifBlank { stringResource(R.string.untitled_event) }, style = MaterialTheme.typography.titleMedium,

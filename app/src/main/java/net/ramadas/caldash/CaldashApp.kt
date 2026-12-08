@@ -26,6 +26,10 @@ import net.ramadas.caldash.system.DashboardCoordinator
 import net.ramadas.caldash.system.LauncherManager
 import net.ramadas.caldash.system.ScreenWaker
 import net.ramadas.caldash.system.SoundPlayer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import okhttp3.OkHttpClient
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -55,6 +59,15 @@ class AppContainer(app: Application) {
     val googleAuth = GoogleTasksAuth(app)
     val tasksRepository = TasksRepository(app, googleAuth, GoogleTasksSource(http, json), OpenTasksSource(app))
     val weatherRepository = WeatherRepository(app, http)
+
+    /**
+     * True while Caldash is on screen. The activity stops when the screen turns off, so for this
+     * always-in-front dashboard it doubles as "the screen is on". Used to pause network refreshes.
+     */
+    val visible: StateFlow<Boolean> = ProcessLifecycleOwner.get().lifecycle.currentStateFlow
+        .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        .distinctUntilChanged()
+        .stateIn(scope, SharingStarted.Eagerly, false)
     val launcher = LauncherManager(app)
     val screenWaker = ScreenWaker(app)
     val sounds = SoundPlayer(app)

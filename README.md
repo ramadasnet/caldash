@@ -15,9 +15,9 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
   - The month grid still marks the real date.
 - **Task display**:
   - Tasks with no due date come first, then tasks ordered by due date. Completed tasks come last.
-  - Tasks due more than *N* days ahead are hidden. The default is 30 days, and you can change it in the settings.
+  - Tasks due more than _N_ days ahead are hidden. The default is 30 days, and you can change it in the settings.
   - Optionally, tasks can appear in the calendar views as all-day entries instead of in the separate panel. Tasks with no due date, and overdue tasks, then appear on the current dashboard day.
-  - **Auto-delete** is optional and off by default. When it is on, Caldash permanently deletes completed tasks that have no due date once they were completed more than *N* days ago (the default is 30).
+  - **Auto-delete** is optional and off by default. When it is on, Caldash permanently deletes completed tasks that have no due date once they were completed more than _N_ days ago (the default is 30).
     - The tasks are deleted in Google Tasks or in the task app on the device, not only in Caldash.
     - It applies only to the task lists selected in Caldash, and runs at most once an hour.
     - A task is not deleted while it has subtasks that would be kept.
@@ -30,16 +30,18 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 - **Themes** (dashboard only; Settings always uses Material). Each theme has a light and a dark version that follow the Light / Dark / System setting:
   - **Material** (default): the native Android look.
   - **Glass**: frosted, see-through cards over a soft, blurred colour gradient, in an iOS style.
-  - **Starlight**: inspired by Skylight. It shows the date first, fills events with solid colour, rules the month grid with lines, and uses a lavender background with the rounded Nunito font. Nunito is bundled under the SIL Open Font License, which is in `assets/licenses/OFL-Nunito.txt`.
+  - **Starlight**: inspired by Skylight. It shows the date first, fills events with solid colour, rules the month grid with lines, and uses a lavender background with the Lora serif font (similar to Paper's serif, but softer). Lora is bundled under the SIL Open Font License, which is in `assets/licenses/OFL-Lora.txt`.
   - Themes change only the look. Layout, navigation and behaviour are the same in every theme.
-  - **Paper**: imitates e-ink, with a paper-grain background, ink outlines, a serif font, muted colours and instant transitions.
+  - **Paper**: imitates e-ink, with a paper-grain background, ink outlines, a serif font, near-greyscale calendar colours with only a faint hint of hue, and instant transitions.
+- **Font size**: Small, Default or Large. It scales the text of the calendar views, tasks panel, clock, date and weather, together with the rows and columns sized to that text. The view switcher, the date navigator and popups keep the standard size.
+- **Density**: Default or Compact. Default leaves more space around and between items in the calendar views, tasks panel and page layout. Compact uses tighter spacing, so more fits on the screen.
 - **Transitions and effects**: You can turn them off in the settings. Caldash then uses instant changes and stops all animations, which is better for old, slow devices.
-- **Weather**: The current weather and a 5-day forecast, from your weather service (Pro only).
+- **Weather**: The current weather and a 5-day forecast, from your weather service (PRO only).
 - **Launcher**: You can set Caldash as the home app. It then has a simple app drawer. Full-screen immersive mode is available whether or not Caldash is the home app.
-- **Free and Pro**:
+- **Free and PRO**:
   - The free version shows 1 calendar and 1 task list, and has no weather.
-  - Pro is a one-time Google Play purchase of 4.99 EUR. Pro has no calendar or task list limits and adds weather.
-  - Every install gets a 7-day Pro trial. The trial starts at the `firstInstallTime` of the package, so clearing the app data does not restart it.
+  - PRO is a one-time Google Play purchase of 2.99 EUR. PRO has no calendar or task list limits and adds weather.
+  - Every install gets a 7-day PRO trial. The trial starts at the `firstInstallTime` of the package, so clearing the app data does not restart it.
 - **Languages**: English, German, Dutch, French, Spanish and Portuguese (pt-PT). Dates and times use the device locale and its 12-hour or 24-hour setting.
 
 ## Requirements
@@ -57,7 +59,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ./gradlew :app:assembleRelease        # release build with R8 minification and resource shrinking
 ```
 
-Debug builds have a **Simulate Pro** switch at the bottom of the settings screen.
+Debug builds have a **Simulate PRO** switch at the bottom of the settings screen.
 
 ## Configuration
 
@@ -69,23 +71,22 @@ caldash.weatherKey=YOUR_SECRET_KEY
 caldash.weatherUrl=https://weather.ramadas.net
 ```
 
-Caldash sends `GET {weatherUrl}?key=…&lat=…&lon=…`. It takes the location from the device's coarse location and rounds it to 2 decimals (about 1 km).
+### Weather service
 
-### Weather response format
+Weather comes from a [multiweather](https://npmjs.com/package/multiweather) server. `caldash.weatherKey` is the client token defined under `multiweather.auth` on that server, for example `"caldash": "a-long-random-token"`. Caldash sends two requests in parallel:
 
-The parser accepts this Caldash schema. Temperatures are in °C, and `code` is a [WMO weather code](https://open-meteo.com/en/docs#weathervariables):
+- `GET {weatherUrl}/now?lat=…&lon=…`
+- `GET {weatherUrl}/forecast?lat=…&lon=…&days=6` (today plus the 5 days shown in the header)
 
-```json
-{
-  "current": { "temperature": 12.4, "code": 3, "isDay": true },
-  "daily": [
-    { "date": "2026-12-08", "min": 3.0, "max": 9.5, "code": 61, "precipitationChance": 80 }
-  ]
-}
-```
+Both requests send the token as `Authorization: Bearer …`, never in the URL, and identify the app with `User-Agent: Caldash/<version> (Android <version>)`. The location comes from the device's coarse location, rounded to 2 decimals (about 1 km).
 
-- Instead of `code`, you can send `condition` as a string: `clear`, `partly-cloudy`, `cloudy`, `fog`, `drizzle`, `rain`, `snow` or `thunder`.
-- The parser also accepts an unchanged **Open-Meteo** forecast response. That response must use `current=temperature_2m,weather_code,is_day` and `daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max`.
+Caldash reads the standard multiweather response schema. It maps `condition` onto its icons, and `windy` falls back to the cloud cover.
+
+Refreshing:
+
+- At most once per hour. After a failure, Caldash tries again after 15 minutes.
+- Only while the screen is on. When the screen turns off the refresh pauses, and when it comes back on Caldash fetches straight away if the weather is older than an hour.
+- The last response is cached on the device, so restarting the app doesn't cause an extra request. Cached weather older than 6 hours isn't shown.
 
 If no weather key is set, the weather settings say that weather is not configured.
 
@@ -101,21 +102,21 @@ The app needs no client ID or secret in its code.
 
 ### Google Play Billing
 
-Create a one-time in-app product with the ID **`caldash_pro`** and the price 4.99 EUR. The app acknowledges purchases and saves the ownership state, so Pro keeps working offline. A refund appears on the next purchase query.
+Create a one-time in-app product with the ID **`caldash_pro`** and the price 2.99 EUR. The app acknowledges purchases and saves the ownership state, so PRO keeps working offline. A refund appears on the next purchase query.
 
-> Note: Caldash checks purchases on the device. To check them on a server, send the purchase token to a backend. That backend calls the Google Play Developer API and confirms the purchase before Pro is granted.
+> Note: Caldash checks purchases on the device. To check them on a server, send the purchase token to a backend. That backend calls the Google Play Developer API and confirms the purchase before PRO is granted.
 
 ## Screen control
 
-| Mode | Screen on |
-| --- | --- |
-| Always on | The whole time Caldash is in the foreground (`FLAG_KEEP_SCREEN_ON`). |
+| Mode            | Screen on                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| Always on       | The whole time Caldash is in the foreground (`FLAG_KEEP_SCREEN_ON`).                                     |
 | Smart (default) | From 30 minutes before an event until 30 minutes after it ends, and for 30 minutes after the last touch. |
-| Battery saver | From 1 minute before an event until 1 minute after it ends, and for 2 minutes after the last touch. |
+| Battery saver   | From 1 minute before an event until 1 minute after it ends, and for 2 minutes after the last touch.      |
 
 All-day events are ignored. Otherwise the screen would stay on all day.
 
-To turn the screen on, Caldash sets an exact alarm (`USE_EXACT_ALARM`) for the next wake-up time. The alarm uses a wake lock with `ACQUIRE_CAUSES_WAKEUP`, and the activity is set to `turnScreenOn` and `showWhenLocked`. On Android 14 and later, the user may need to allow **Turn screen on** under *Settings → Apps → Special app access*.
+To turn the screen on, Caldash sets an exact alarm (`USE_EXACT_ALARM`) for the next wake-up time. The alarm uses a wake lock with `ACQUIRE_CAUSES_WAKEUP`, and the activity is set to `turnScreenOn` and `showWhenLocked`. On Android 14 and later, the user may need to allow **Turn screen on** under _Settings → Apps → Special app access_.
 
 To turn the screen off, Android needs device admin permission. Turn on **Let Caldash turn the screen off** in the settings to call `DevicePolicyManager.lockNow()`. Without device admin permission, Caldash only releases keep-screen-on, and the system screen timeout turns the screen off.
 
@@ -138,4 +139,3 @@ app/src/main/java/net/ramadas/caldash/
 
 - Google Tasks supports one connected Google account.
 - The release build needs a signing config.
-- The weather service is not online yet. The parser follows the schema described above.

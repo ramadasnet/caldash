@@ -45,6 +45,8 @@ import net.ramadas.caldash.ui.components.WeatherIcon
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.components.pressable
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.extraRoom
+import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.onColor
 import androidx.compose.foundation.border
@@ -71,6 +73,8 @@ fun FiveDayView(
 ) {
     val c = Caldash.colors
     val f = LocalFormats.current
+    val s = Caldash.textScale
+    val gutter = TimeGutter * s
     val zone = ZoneId.systemDefault()
     val dates = (0 until days).map { start.plusDays(it.toLong()) }
     val perDay = remember(events, start, days) { dates.associateWith { d -> events.filter { it.occursOn(d) } } }
@@ -88,10 +92,10 @@ fun FiveDayView(
         }
     }?.coerceIn(21, 24) ?: 21
 
-    Column(modifier.card().padding(top = 12.dp, bottom = 4.dp)) {
+    Column(modifier.card().padding(top = 12.dp.spaced(), bottom = 4.dp.spaced())) {
         // Day headers
         Row(Modifier.fillMaxWidth().padding(end = 8.dp)) {
-            Spacer(Modifier.width(TimeGutter))
+            Spacer(Modifier.width(gutter))
             dates.forEach { d ->
                 val isToday = d == today
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -102,7 +106,7 @@ fun FiveDayView(
                         fontWeight = FontWeight.Bold,
                     )
                     Box(
-                        Modifier.padding(top = 2.dp).size(40.dp).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
+                        Modifier.padding(top = 2.dp).size(40.dp * s).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.headlineSmall, color = if (isToday) c.today.onColor() else c.textPrimary)
@@ -122,22 +126,22 @@ fun FiveDayView(
         }
         // All-day strip
         if (allDay.values.any { it.isNotEmpty() }) {
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp).heightIn(max = 96.dp)) {
-                Spacer(Modifier.width(TimeGutter))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp.spaced(), end = 8.dp).heightIn(max = 96.dp * s + extraRoom(24.dp))) {
+                Spacer(Modifier.width(gutter))
                 dates.forEach { d ->
                     Column(
-                        Modifier.weight(1f).padding(horizontal = 3.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        Modifier.weight(1f).padding(horizontal = 3.dp.spaced()).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(3.dp.spaced()),
                     ) {
                         allDay[d].orEmpty().forEach { e -> EventChip(e, compact = true, onClick = { onEvent(e) }) }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp.spaced()))
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val hours = lastHour - firstHour
-            val hourHeight = max(56f, maxHeight.value / hours.coerceAtLeast(1)).dp
+            val hourHeight = max(56f * s, maxHeight.value / hours.coerceAtLeast(1)).dp
             val scroll = rememberScrollState()
             val density = LocalDensity.current
             LaunchedEffect(start, firstHour) {
@@ -148,14 +152,14 @@ fun FiveDayView(
             }
             Row(Modifier.fillMaxWidth().verticalScroll(scroll).height(hourHeight * hours).padding(end = 8.dp)) {
                 // Hour labels
-                Box(Modifier.width(TimeGutter).fillMaxHeight()) {
+                Box(Modifier.width(gutter).fillMaxHeight()) {
                     for (h in firstHour until lastHour) {
                         val label = f.clock(LocalDate.now().atTime(h, 0).atZone(zone).toInstant())
                         Text(
                             label,
                             style = MaterialTheme.typography.labelSmall,
                             color = c.textSecondary,
-                            modifier = Modifier.offset(y = (hourHeight * (h - firstHour) - 7.dp).coerceAtLeast(0.dp)).padding(start = 10.dp),
+                            modifier = Modifier.offset(y = (hourHeight * (h - firstHour) - 7.dp * s).coerceAtLeast(0.dp)).padding(start = 10.dp),
                         )
                     }
                 }
@@ -189,6 +193,7 @@ private fun DayTimeline(
 ) {
     val c = Caldash.colors
     val f = LocalFormats.current
+    val s = Caldash.textScale
     val dayStart = date.atTime(firstHour, 0).atZone(zone).toInstant()
     val placements = remember(events) { TimelineLayout.place(events, { it.start }, { it.end }) }
     fun offsetOf(i: Instant): Dp = hourHeight * (Duration.between(dayStart, i).toMinutes().toFloat() / 60f)
@@ -208,7 +213,7 @@ private fun DayTimeline(
         placements.forEach { p ->
             val e = p.item
             val top = offsetOf(maxOf(e.start, dayStart)).coerceAtLeast(0.dp)
-            val height = (offsetOf(e.end) - top).coerceAtLeast(24.dp)
+            val height = (offsetOf(e.end) - top).coerceAtLeast(24.dp * s)
             val colWidth = width / p.columns
             val color = Color(e.color)
             val chip = c.chip(color)
@@ -217,19 +222,19 @@ private fun DayTimeline(
                     .offset(x = colWidth * p.column, y = top)
                     .width(colWidth)
                     .height(height)
-                    .padding(horizontal = 2.dp, vertical = 1.dp)
+                    .padding(horizontal = 2.dp.spaced(), vertical = 1.dp.spaced())
                     .clip(RoundedCornerShape(8.dp))
                     .background(chip.background)
                     .then(if (chip.border != null) Modifier.border(1.dp, chip.border, RoundedCornerShape(8.dp)) else Modifier)
                     .drawBehind { drawRect(color, size = size.copy(width = 4.dp.toPx())) }
                     .pressable { onEvent(e) }
-                    .padding(start = 8.dp, end = 4.dp, top = 3.dp),
+                    .padding(start = 8.dp.spaced(), end = 4.dp.spaced(), top = 3.dp.spaced()),
             ) {
                 Text(
                     e.title.ifBlank { "—" }, style = MaterialTheme.typography.labelLarge, color = chip.content,
-                    maxLines = if (height > 48.dp) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = if (height > 48.dp * s) 2 else 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (height > 40.dp) {
+                if (height > 40.dp * s) {
                     Text(f.time(e.start), style = MaterialTheme.typography.labelSmall, color = chip.content.copy(alpha = 0.75f), maxLines = 1)
                 }
             }

@@ -6,6 +6,15 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.os.Build
+import kotlinx.coroutines.async
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl
+import java.io.File
+import java.time.Duration
+import java.time.Instant
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -21,26 +30,66 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 class WeatherRepository(private val context: Context, private val http: OkHttpClient) {
+    companion object {
+        const val FORECAST_DAYS = 6
+    }
+
 
     fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     fun isConfigured(): Boolean = BuildConfig.WEATHER_KEY.isNotBlank()
 
+    private val cacheFile = File(context.cacheDir, "weather.json")
+    private val userAgent = "Caldash/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})"
+
+    /** The last weather saved on disk, if it is recent enough to show (see [WeatherSchedule.MAX_AGE]). */
+    suspend fun cached(now: Instant = Instant.now()): Weather? = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!cacheFile.exists()) return@runCatching null
+            val o = Json.parseToJsonElement(cacheFile.readText()).jsonObject
+            val fetchedAt = Instant.parse(o["fetchedAt"]!!.jsonPrimitive.content)
+            if (Duration.between(fetchedAt, now) > WeatherSchedule.MAX_AGE) return@runCatching null
+            WeatherParser.parse(o["now"].toString(), o["forecast"].toString(), fetchedAt)
+        }.getOrNull()
+    }
+
+    /**
+     * Fetches the current weather and the forecast from the multiweather service, in parallel.
+     * The client token goes in the Authorization header (not the URL, which ends up in logs).
+     */
     suspend fun fetch(): Weather {
         if (!isConfigured()) throw IOException("Weather key not configured")
         val location = location() ?: throw IOException("Location unavailable")
-        val url = BuildConfig.WEATHER_URL.toHttpUrl().newBuilder()
-            .addQueryParameter("key", BuildConfig.WEATHER_KEY)
-            // Two decimals (~1 km) is plenty for a forecast and limits shared precision.
-            .addQueryParameter("lat", String.format(Locale.US, "%.2f", location.latitude))
-            .addQueryParameter("lon", String.format(Locale.US, "%.2f", location.longitude))
+        // Two decimals (~1 km) is plenty for a forecast, limits shared precision and improves server cache hits.
+        val lat = String.format(Locale.US, "%.2f", location.latitude)
+        val lon = String.format(Locale.US, "%.2f", location.longitude)
+        val base = BuildConfig.WEATHER_URL.toHttpUrl()
+        fun url(endpoint: String, days: Int? = null) = base.newBuilder().addPathSegment(endpoint)
+            .addQueryParameter("lat", lat).addQueryParameter("lon", lon)
+            .apply { if (days != null) addQueryParameter("days", days.toString()) }
             .build()
         return withContext(Dispatchers.IO) {
-            http.newCall(Request.Builder().url(url).build()).execute().use { r ->
-                if (!r.isSuccessful) throw IOException("Weather request failed: ${r.code}")
-                WeatherParser.parse(r.body.string())
-            }
+            val now = async { get(url("now")) }
+            // Today plus the 5 days shown in the header.
+            val forecast = async { get(url("forecast", FORECAST_DAYS)) }
+            val nowBody = now.await()
+            val forecastBody = forecast.await()
+            val fetchedAt = Instant.now()
+            val weather = WeatherParser.parse(nowBody, forecastBody, fetchedAt)
+            runCatching { cacheFile.writeText("""{"fetchedAt":"$fetchedAt","now":$nowBody,"forecast":$forecastBody}""") }
+            weather
+        }
+    }
+
+    private fun get(url: HttpUrl): String {
+        val request = Request.Builder().url(url)
+            .header("Authorization", "Bearer ${BuildConfig.WEATHER_KEY}")
+            .header("User-Agent", userAgent)
+            .build()
+        return http.newCall(request).execute().use { r ->
+            if (!r.isSuccessful) throw IOException("Weather request failed: ${r.code} ${url.encodedPath}")
+            r.body.string()
         }
     }
 

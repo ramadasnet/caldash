@@ -6,12 +6,17 @@ import net.ramadas.caldash.data.WeatherCondition
 import net.ramadas.caldash.data.calendar.CalendarRepository
 import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.weather.WeatherParser
+import net.ramadas.caldash.data.weather.WeatherSchedule
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.tasks.TaskCleanup
 import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.views.TimelineLayout
+import androidx.compose.ui.graphics.Color
+import net.ramadas.caldash.ui.theme.contrast
+import net.ramadas.caldash.ui.theme.legibleContent
+import net.ramadas.caldash.ui.theme.legibleOn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -74,6 +79,77 @@ class LogicTest {
     }
 
     @Test
+    fun reminderPopupClosesAfterFiveMinutes() {
+        val a = event("a", t0, t0 + min(60))
+        val shown = ReminderPlanner.queue(t0 - min(30), emptyList(), ReminderPlanner.due(t0 - min(30), listOf(a), listOf(30), emptySet()))
+        assertEquals(listOf("a@30"), shown.map { it.id })
+        assertEquals(t0 - min(25), ReminderPlanner.expiresAt(shown))
+        assertEquals(shown, ReminderPlanner.queue(t0 - min(26), shown, emptyList()))
+        assertTrue(ReminderPlanner.queue(t0 - min(25), shown, emptyList()).isEmpty())
+    }
+
+    @Test
+    fun nextReminderReplacesPopupOnScreen() {
+        val a = event("a", t0, t0 + min(60))
+        val b = event("b", t0 + min(2), t0 + min(60))
+        val first = ReminderPlanner.queue(t0 - min(5), emptyList(), ReminderPlanner.due(t0 - min(5), listOf(a, b), listOf(5), emptySet()))
+        assertEquals(listOf("a@5"), first.map { it.id })
+        // Two minutes later b's reminder fires and takes over at once, before a's five minutes are up.
+        val second = ReminderPlanner.queue(t0 - min(3), first, ReminderPlanner.due(t0 - min(3), listOf(a, b), listOf(5), setOf("a@5")))
+        assertEquals(listOf("b@5"), second.map { it.id })
+        assertEquals(t0 + min(2), ReminderPlanner.expiresAt(second))
+    }
+
+    @Test
+    fun queuedReminderGetsItsOwnTimeOnScreen() {
+        val a = event("a", t0, t0 + min(60))
+        val b = event("b", t0 + min(1), t0 + min(60))
+        // At t0-9 a's 10- and 11-minute reminders are both still within grace; only the latest is kept.
+        val q = ReminderPlanner.queue(t0 - min(9), emptyList(), ReminderPlanner.due(t0 - min(9), listOf(a, b), listOf(11, 10), emptySet()))
+        assertEquals(listOf("a@10", "b@10"), q.map { it.id })
+        // Dismissing a shows b, whose five minutes start now.
+        val afterDismiss = ReminderPlanner.dismiss(t0 - min(8), q, "a@10")
+        assertEquals(listOf("b@10"), afterDismiss.map { it.id })
+        assertEquals(t0 - min(3), ReminderPlanner.expiresAt(afterDismiss))
+        // Without dismissing, b takes over when a times out.
+        val afterTimeout = ReminderPlanner.queue(t0 - min(4), q, emptyList())
+        assertEquals(listOf("b@10"), afterTimeout.map { it.id })
+        assertEquals(t0 + min(1), ReminderPlanner.expiresAt(afterTimeout))
+    }
+
+    @Test
+    fun monthCellShowsAllChipsThatFitOrLeavesRoomForMore() {
+        // 2 chips of 25 + 2 gap: 52 tall (no gap under the last one).
+        assertEquals(2, DashboardRules.chipsShown(2, available = 52f, row = 27f, gap = 2f, moreLine = 16f))
+        // A third chip does not fit: show what fits above the "+N more" line, never zero if one fits.
+        assertEquals(1, DashboardRules.chipsShown(3, available = 52f, row = 27f, gap = 2f, moreLine = 16f))
+        assertEquals(0, DashboardRules.chipsShown(3, available = 30f, row = 27f, gap = 2f, moreLine = 16f))
+        assertEquals(0, DashboardRules.chipsShown(0, available = 10f, row = 27f, gap = 2f, moreLine = 16f))
+        // Compact layout as before: 60dp, rows of 24 -> two chips, or one plus "+N more".
+        assertEquals(2, DashboardRules.chipsShown(2, available = 60f, row = 24f, gap = 2f, moreLine = 16f))
+        assertEquals(1, DashboardRules.chipsShown(4, available = 60f, row = 24f, gap = 2f, moreLine = 16f))
+    }
+
+    @Test
+    fun calendarColoursBecomeLegibleOnDialogs() {
+        val white = Color(0xFFFCFCFE)
+        val night = Color(0xFF363A47)
+        val yellow = Color(0xFFF9D45C)
+        // Yellow text on a light dialog is unreadable as is, and gets darkened until it is.
+        assertTrue(contrast(yellow, white) < 2f)
+        assertTrue(contrast(yellow.legibleOn(white), white) >= 4.5f)
+        assertTrue(contrast(yellow.legibleOn(white, 3f), white) >= 3f)
+        // On a dark dialog yellow already reads well and stays untouched.
+        assertEquals(yellow, yellow.legibleOn(night))
+        // Dark navy on a dark dialog gets lightened.
+        val navy = Color(0xFF1F2A60)
+        assertTrue(contrast(navy.legibleOn(night), night) >= 4.5f)
+        // Header text picks whichever of dark/white reads better.
+        assertTrue(contrast(yellow.legibleContent(), yellow) >= 4.5f)
+        assertTrue(contrast(navy.legibleContent(), navy) >= 4.5f)
+    }
+
+    @Test
     fun overlappingEventsShareColumnsPerCluster() {
         val a = event("a", t0, t0 + min(60))
         val b = event("b", t0 + min(30), t0 + min(90))
@@ -102,23 +178,37 @@ class LogicTest {
     }
 
     @Test
-    fun weatherParsesCaldashAndOpenMeteoSchemas() {
-        val caldash = WeatherParser.parse(
-            """{"current":{"temperature":12.4,"code":61,"isDay":false},
-               "daily":[{"date":"2026-12-08","min":3,"max":9.5,"condition":"partly-cloudy","precipitationChance":20}]}""",
-        )
-        assertEquals(12.4, caldash.temperature, 0.0)
-        assertEquals(WeatherCondition.RAIN, caldash.condition)
-        assertFalse(caldash.isDay)
-        assertEquals(WeatherCondition.PARTLY_CLOUDY, caldash.daily.single().condition)
+    fun weatherParsesMultiweatherResponses() {
+        val now = """{"provider":"openmeteo","latitude":52.37,"longitude":4.9,"condition":"heavy-rain","isDay":false,
+            "temperature":8.4,"feelsLike":5.7,"cloudCover":100,"precipitationProbability":null,"aqi":2}"""
+        val forecast = """{"provider":"openmeteo","days":[
+            {"date":"2026-12-09","condition":"windy","temperatureMin":4,"temperatureMax":9.5,"cloudCover":10,"precipitationProbability":null,"hours":[]},
+            {"date":"2026-12-08","condition":"mostly-clear","temperatureMin":3.2,"temperatureMax":8,"precipitationProbability":20,"hours":[]},
+            {"date":"2026-12-10","condition":"sleet","temperatureMin":-1,"temperatureMax":2,"precipitationProbability":80,"hours":[]}]}"""
+        val w = WeatherParser.parse(now, forecast, t0)
+        assertEquals(8.4, w.temperature, 0.0)
+        assertEquals(WeatherCondition.RAIN, w.condition)
+        assertFalse(w.isDay)
+        assertEquals(t0, w.fetchedAt)
+        // Days are sorted; "windy" falls back to the cloud cover.
+        assertEquals(listOf("2026-12-08", "2026-12-09", "2026-12-10"), w.daily.map { it.date.toString() })
+        assertEquals(listOf(WeatherCondition.PARTLY_CLOUDY, WeatherCondition.CLEAR, WeatherCondition.SNOW), w.daily.map { it.condition })
+        assertEquals(listOf(20, null, 80), w.daily.map { it.precipitationChance })
+        assertEquals(-1.0, w.daily.last().min, 0.0)
+    }
 
-        val openMeteo = WeatherParser.parse(
-            """{"current":{"temperature_2m":-1.0,"weather_code":71,"is_day":1},
-               "daily":{"time":["2026-12-07","2026-12-08"],"weather_code":[0,95],
-               "temperature_2m_max":[2,4],"temperature_2m_min":[-3,-1]}}""",
-        )
-        assertEquals(WeatherCondition.SNOW, openMeteo.condition)
-        assertEquals(listOf(WeatherCondition.CLEAR, WeatherCondition.THUNDER), openMeteo.daily.map { it.condition })
+    @Test
+    fun weatherRefreshesAtMostHourlyAndRetriesAfterFailures() {
+        // Nothing fetched yet: right away.
+        assertEquals(Instant.EPOCH, WeatherSchedule.nextFetch(null, null))
+        // Fresh data: one hour after it was fetched.
+        assertEquals(t0 + min(60), WeatherSchedule.nextFetch(t0, null))
+        // A failure without data: retry after 15 minutes.
+        assertEquals(t0 + min(15), WeatherSchedule.nextFetch(null, t0))
+        // A failed refresh of old data: retry 15 minutes after the failure.
+        assertEquals(t0 + min(75), WeatherSchedule.nextFetch(t0, t0 + min(60)))
+        // A success after a failure: the failure no longer matters.
+        assertEquals(t0 + min(80), WeatherSchedule.nextFetch(t0 + min(20), t0))
     }
 
     @Test

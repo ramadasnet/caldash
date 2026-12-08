@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Calendar card with four coloured event bars. -->
+<!-- Caldash mark: a "C" day ring split into coloured event segments, with a
+     "dash" clock hand pointing through the opening at the current moment.
+     Generated geometry; keep the ring inside the 66dp adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M36,32h36a6,6 0,0 1,6 6v34a6,6 0,0 1,-6 6h-36a6,6 0,0 1,-6 -6v-34a6,6 0,0 1,6 -6z" />
     <path android:fillColor="#FFF2A65A"
-        android:pathData="M36,32h36a6,6 0,0 1,6 6v4h-48v-4a6,6 0,0 1,6 -6z" />
-    <path android:fillColor="#FF2F6F73" android:pathData="M37,48h22a2,2 0,0 1,0 4h-22a2,2 0,0 1,0 -4z" />
-    <path android:fillColor="#FFE76F51" android:pathData="M37,56h32a2,2 0,0 1,0 4h-32a2,2 0,0 1,0 -4z" />
-    <path android:fillColor="#FF8AB17D" android:pathData="M37,64h16a2,2 0,0 1,0 4h-16a2,2 0,0 1,0 -4z" />
-    <path android:fillColor="#FF7B8CDE" android:pathData="M57,64h12a2,2 0,0 1,0 4h-12a2,2 0,0 1,0 -4z" />
+        android:pathData="M74.81,72.74A28,28 0,0 1,46.4,80.95L49.25,70.84A17.5,17.5 0,0 0,67.01,65.71A5.25,5.25 0,0 1,74.81,72.74Z" />
+    <path android:fillColor="#FFE76F51"
+        android:pathData="M43.17,79.82A28,28 0,0 1,26.05,55.71L36.53,55.07A17.5,17.5 0,0 0,47.23,70.14Z" />
+    <path android:fillColor="#FF7B8CDE"
+        android:pathData="M26.05,52.29A28,28 0,0 1,43.17,28.18L47.23,37.86A17.5,17.5 0,0 0,36.53,52.93Z" />
+    <path android:fillColor="#FF8AB17D"
+        android:pathData="M46.4,27.05A28,28 0,0 1,74.81,35.26A5.25,5.25 0,0 1,67.01,42.29A17.5,17.5 0,0 0,49.25,37.16Z" />
+    <path android:fillColor="#FFF8F5F0"
+        android:pathData="M52,50H79A4,4 0,0 1,79,58H52A4,4 0,0 1,52,50Z" />
+    <path android:fillColor="#FFF8F5F0"
+        android:pathData="M47,54a7,7 0,1 1,14,0a7,7 0,1 1,-14,0Z" />
 </vector>

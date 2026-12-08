@@ -66,20 +66,20 @@
     <string name="reminder_channel">Recordatorios de eventos</string>
     <string name="sample_event_title">Entrenamiento de fútbol</string>
 
-    <!-- Pro -->
-    <string name="pro_title">Caldash Pro</string>
-    <string name="pro_owned">¡Gracias! Pro está desbloqueado.</string>
+    <!-- PRO -->
+    <string name="pro_title">Caldash PRO</string>
+    <string name="pro_owned">¡Gracias! PRO está desbloqueado.</string>
     <plurals name="trial_days_left">
-        <item quantity="one">Prueba de Pro: queda %1$d día</item>
-        <item quantity="many">Prueba de Pro: quedan %1$d días</item>
-        <item quantity="other">Prueba de Pro: quedan %1$d días</item>
+        <item quantity="one">Prueba de PRO: queda %1$d día</item>
+        <item quantity="many">Prueba de PRO: quedan %1$d días</item>
+        <item quantity="other">Prueba de PRO: quedan %1$d días</item>
     </plurals>
     <string name="trial_ended">Tu prueba gratuita ha terminado</string>
     <string name="free_version_limits">Versión gratuita: 1 calendario, 1 lista de tareas, sin tiempo meteorológico.</string>
     <string name="pro_feature_calendars">Calendarios ilimitados</string>
     <string name="pro_feature_tasks">Listas de tareas ilimitadas</string>
     <string name="pro_feature_weather">Tiempo y previsión a 5 días</string>
-    <string name="buy_pro_price">Desbloquear Pro · %1$s</string>
+    <string name="buy_pro_price">Desbloquear PRO · %1$s</string>
     <string name="buy_pro_unavailable">Las compras de Google Play no están disponibles en este momento</string>
     <string name="pro_one_time">Pago único. Sin suscripción.</string>
     <string name="upgrade">Mejorar</string>
@@ -101,7 +101,7 @@
     <string name="calendars_subtitle">Elige qué calendarios mostrar. Toca el color para cambiarlo.</string>
     <string name="calendar_permission_needed">Caldash necesita acceso a tus calendarios.</string>
     <string name="no_calendars">No se han encontrado calendarios en este dispositivo. Añade una cuenta en los ajustes de Android.</string>
-    <string name="free_calendar_limit">La versión gratuita muestra 1 calendario. Mejora a Pro para verlos todos.</string>
+    <string name="free_calendar_limit">La versión gratuita muestra 1 calendario. Mejora a PRO para verlos todos.</string>
     <string name="use_device_color">Usar el color propio del calendario</string>
 
     <string name="task_lists">Listas de tareas</string>
@@ -113,7 +113,7 @@
     <string name="google_connect_failed">No se ha podido conectar con Google: %1$s</string>
     <string name="opentasks_not_installed">Consejo: instala OpenTasks o Tasks.org para mostrar otras listas de tareas.</string>
     <string name="opentasks_permission_needed">Permite que Caldash lea las tareas de tu app de tareas.</string>
-    <string name="free_task_limit">La versión gratuita muestra 1 lista de tareas. Mejora a Pro para verlas todas.</string>
+    <string name="free_task_limit">La versión gratuita muestra 1 lista de tareas. Mejora a PRO para verlas todas.</string>
 
     <string name="display">Pantalla</string>
     <string name="default_view">Empezar con</string>
@@ -121,6 +121,15 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="theme_system">Sistema</string>
+    <string name="font_size">Tamaño de letra</string>
+    <string name="font_size_small">Pequeño</string>
+    <string name="font_size_default">Predeterminado</string>
+    <string name="font_size_large">Grande</string>
+    <string name="font_size_note">Cambia el texto del calendario, las tareas, el reloj y el tiempo. La navegación mantiene su tamaño.</string>
+    <string name="density">Densidad</string>
+    <string name="density_default">Predeterminada</string>
+    <string name="density_compact">Compacta</string>
+    <string name="density_note">Compacta deja menos espacio entre los elementos para que quepa más en la pantalla.</string>
     <string name="animations">Transiciones y efectos</string>
     <string name="animations_subtitle">Desactívalo en dispositivos más antiguos o lentos.</string>
     <string name="full_screen">Pantalla completa</string>
@@ -161,7 +170,7 @@
     <string name="test_reminder">Mostrar un recordatorio de prueba</string>
 
     <string name="weather">Tiempo</string>
-    <string name="weather_pro_only">El tiempo forma parte de Caldash Pro.</string>
+    <string name="weather_pro_only">El tiempo forma parte de Caldash PRO.</string>
     <string name="show_weather">Mostrar el tiempo y la previsión</string>
     <string name="location_permission_needed">Caldash necesita tu ubicación aproximada para la previsión.</string>
     <string name="weather_not_configured">El servicio meteorológico no está configurado en esta compilación.</string>

@@ -10,6 +10,12 @@ enum class ThemeStyle { MATERIAL, GLASS, STARLIGHT, PAPER }
 
 enum class TemperatureUnit { CELSIUS, FAHRENHEIT }
 
+/** Text size of the dashboard content (calendar, tasks, clock, weather). Navigation keeps the standard size. */
+enum class FontSize(val scale: Float) { SMALL(0.85f), DEFAULT(1f), LARGE(1.2f) }
+
+/** Spacing of the dashboard: [spacing] multiplies paddings and gaps. Compact is the tight original layout. */
+enum class LayoutDensity(val spacing: Float) { DEFAULT(1.5f), COMPACT(1f) }
+
 enum class ReminderSound(val resName: String) {
     CHIME("sound_chime"), MARIMBA("sound_marimba"), BELL("sound_bell"), BUBBLE("sound_bubble"), HARP("sound_harp")
 }
@@ -33,6 +39,8 @@ data class Settings(
     val defaultView: DashboardView = DashboardView.MONTH,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themeStyle: ThemeStyle = ThemeStyle.MATERIAL,
+    val fontSize: FontSize = FontSize.DEFAULT,
+    val density: LayoutDensity = LayoutDensity.DEFAULT,
     val showTasksPanel: Boolean = true,
     val showCalendarLabels: Boolean = false,
     val tasksOnCalendar: Boolean = false,
