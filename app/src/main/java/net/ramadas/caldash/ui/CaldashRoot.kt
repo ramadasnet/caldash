@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -58,6 +61,7 @@ import net.ramadas.caldash.ui.components.DateFirstClock
 import net.ramadas.caldash.ui.components.DayDetails
 import net.ramadas.caldash.ui.components.EventDetails
 import net.ramadas.caldash.ui.components.LocalFormats
+import net.ramadas.caldash.ui.components.LocalGlassBackdrop
 import net.ramadas.caldash.ui.components.Overlay
 import net.ramadas.caldash.ui.components.PeriodBar
 import net.ramadas.caldash.ui.components.ReminderPopup
@@ -105,6 +109,7 @@ fun CaldashRoot(
     val entitlement by vm.entitlement.collectAsStateWithLifecycle()
     val tasksState by vm.tasksState.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
+    var viewMenuOpen by remember { mutableStateOf(false) }
     val calendarPermission by vm.calendarPermission.collectAsStateWithLifecycle()
     val price by vm.proPrice.collectAsStateWithLifecycle()
 
@@ -140,7 +145,10 @@ fun CaldashRoot(
             // No caption bar: the system window handle floats over the empty middle of the header.
             val systemInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).union(WindowInsets.ime)
             val contentInsets = if (settings.fullScreen) systemInsets else systemInsets.union(WindowInsets.statusBars)
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(contentInsets).padding(start = 20.dp.spaced(), end = 20.dp.spaced(), bottom = 20.dp.spaced(), top = 12.dp.spaced())) {
+            val glassBackdrop = LocalGlassBackdrop.current
+            val blurBody = nav.dayDetails != null || nav.selectedEvent != null || nav.selectedTask != null || nav.showApps || nav.showUpgrade || reminders.isNotEmpty() || viewMenuOpen
+            val bodySource = if (glassBackdrop != null && blurBody) Modifier.hazeSource(glassBackdrop, zIndex = 1f) else Modifier
+            BoxWithConstraints(Modifier.fillMaxSize().then(bodySource).windowInsetsPadding(contentInsets).padding(start = 20.dp.spaced(), end = 20.dp.spaced(), bottom = 20.dp.spaced(), top = 12.dp.spaced())) {
                 val width = maxWidth
                 val landscape = maxWidth > maxHeight
                 val narrow = maxWidth < 720.dp
@@ -156,7 +164,7 @@ fun CaldashRoot(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { clock(landscape || !narrow) }
                         Spacer(Modifier.width(12.dp))
-                        HeaderButtons(env.homeEnabled, vm, nav.view, narrow)
+                        HeaderButtons(env.homeEnabled, vm, nav.view, narrow, viewMenuOpen) { viewMenuOpen = it }
                     }
                     Spacer(Modifier.height(16.dp.spaced()))
 
@@ -257,10 +265,10 @@ fun CaldashRoot(
 }
 
 @Composable
-private fun HeaderButtons(home: Boolean, vm: DashboardViewModel, view: DashboardView, narrow: Boolean) {
+private fun HeaderButtons(home: Boolean, vm: DashboardViewModel, view: DashboardView, narrow: Boolean, viewMenuOpen: Boolean, onViewMenuOpenChange: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (home) RoundIconButton(CaldashIcons.Apps, stringResource(R.string.apps), { vm.openApps(true) })
-        ViewMenuButton(view, vm::selectView, showLabel = !narrow)
+        ViewMenuButton(view, vm::selectView, showLabel = !narrow, viewMenuOpen, onViewMenuOpenChange)
         SettingsButton { vm.openSettings(true) }
     }
 }

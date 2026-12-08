@@ -52,11 +52,19 @@ import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.springy
 
 /** Clickable with a subtle press-scale, disabled when effects are off. */
-fun Modifier.pressable(onClick: () -> Unit): Modifier = composed {
-    val source = remember { MutableInteractionSource() }
+fun Modifier.pressable(onClick: () -> Unit): Modifier = pressableWithSource(onClick = onClick)
+
+/** Clickable whose interaction source can also drive a glass press response. */
+fun Modifier.pressableWithSource(
+    interactionSource: MutableInteractionSource? = null,
+    scaleOnPress: Boolean = true,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val rememberedSource = remember { MutableInteractionSource() }
+    val source = interactionSource ?: rememberedSource
     val pressed by source.collectIsPressedAsState()
     val animate = Caldash.animate
-    val scale by animateFloatAsState(if (pressed && animate) 0.96f else 1f, springy(), label = "press")
+    val scale by animateFloatAsState(if (pressed && animate && scaleOnPress) 0.96f else 1f, springy(), label = "press")
     this.scale(scale).clickable(interactionSource = source, indication = if (animate) androidx.compose.material3.ripple() else null, onClick = onClick)
 }
 
@@ -66,10 +74,14 @@ fun Modifier.card(radius: Dp? = null, elevation: Dp? = null, opaque: Boolean = f
     val shape = RoundedCornerShape(radius ?: c.radius)
     // Styles without shadows (e.g. Paper) ignore requested elevation.
     val shadow = if (c.cardElevation == 0.dp || (c.isDark && c.cardBorder == null)) 0.dp else elevation ?: c.cardElevation
-    this.shadow(shadow, shape, clip = false, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
-        .clip(shape)
-        .background(if (opaque) c.dialog else c.card)
-        .then(if (c.cardBorder != null) Modifier.border(1.dp, c.cardBorder, shape) else Modifier)
+    val base = this.shadow(shadow, shape, clip = false, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
+    if (opaque && LocalGlassBackdrop.current != null) {
+        base.glassSurface(shape, c.dialog, panel = true)
+    } else {
+        base.clip(shape)
+            .background(if (opaque) c.dialog else c.card)
+            .then(if (c.cardBorder != null) Modifier.border(1.dp, c.cardBorder, shape) else Modifier)
+    }
 }
 
 @Composable

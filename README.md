@@ -29,7 +29,7 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 - **Event reminder popup**: A large popup that says "XXX starts in N minutes". The defaults are 60, 30 and 5 minutes before an event. You can turn on a sound and choose one of 5 sounds: Chime, Marimba, Bell, Bubbles or Harp. The sounds are synthesized and stored in `res/raw`.
 - **Themes** (dashboard only; Settings always uses Material). Each theme has a light and a dark version that follow the Light / Dark / System setting:
   - **Material** (default): the native Android look.
-  - **Glass**: frosted, see-through cards over a soft, blurred colour gradient, in an iOS style.
+  - **Glass**: follows Apple's Liquid Glass. Buttons, menus and popups float as Liquid Glass (blur, refraction and light edges) above the calendar, which sits on lighter frosted cards over a soft colour gradient. Uses [Haze](https://github.com/chrisbanes/haze) (Apache License 2.0).
   - **Starlight**: inspired by Skylight. It shows the date first, fills events with solid colour, rules the month grid with lines, and uses a lavender background with the Lora serif font (similar to Paper's serif, but softer). Lora is bundled under the SIL Open Font License, which is in `assets/licenses/OFL-Lora.txt`.
   - Themes change only the look. Layout, navigation and behaviour are the same in every theme.
   - **Paper**: imitates e-ink, with a paper-grain background, ink outlines, a serif font, near-greyscale calendar colours with only a faint hint of hue, and instant transitions.
