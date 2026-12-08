@@ -99,7 +99,8 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
                 val serverEpoch = r.headers.getDate("Date")?.time?.div(1000)
                 if (r.code == 401 && attempt == 0 && serverEpoch != null) {
                     val offset = serverEpoch - Instant.now().epochSecond
-                    if (kotlin.math.abs(offset) > 30) {
+                    // Compare with the correction in use, so a stale one is replaced once the device clock is fixed.
+                    if (kotlin.math.abs(offset - clockOffsetSeconds) > 30) {
                         clockOffsetSeconds = offset
                         return@repeat
                     }
