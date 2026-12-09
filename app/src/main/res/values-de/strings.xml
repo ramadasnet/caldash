@@ -129,6 +129,8 @@
     <string name="animations_subtitle">Für ältere, langsamere Geräte deaktivieren.</string>
     <string name="full_screen">Vollbild</string>
     <string name="full_screen_subtitle">Status- und Navigationsleiste ausblenden.</string>
+    <string name="auto_hide_controls">Schaltflächen automatisch ausblenden</string>
+    <string name="auto_hide_controls_desc">Blendet die Ansichts- und Einstellungsschaltflächen nach einigen Sekunden ohne Bedienung aus. Tippe auf den Kalender, um sie wieder anzuzeigen.</string>
     <string name="show_tasks_panel">Aufgaben neben dem Kalender anzeigen</string>
 
     <string name="screen_control">Bildschirm</string>

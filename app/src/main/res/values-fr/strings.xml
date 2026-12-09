@@ -134,6 +134,8 @@
     <string name="animations_subtitle">À désactiver sur les appareils plus anciens ou plus lents.</string>
     <string name="full_screen">Plein écran</string>
     <string name="full_screen_subtitle">Masquer les barres d\'état et de navigation.</string>
+    <string name="auto_hide_controls">Masquer automatiquement les boutons</string>
+    <string name="auto_hide_controls_desc">Masque les boutons de vue et de réglages après quelques secondes d\'inactivité. Touchez le calendrier pour les afficher à nouveau.</string>
     <string name="show_tasks_panel">Afficher les tâches à côté de l\'agenda</string>
 
     <string name="screen_control">Écran</string>

@@ -484,6 +484,9 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
         Text(stringResource(R.string.density_note), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
         ToggleRow(stringResource(R.string.animations), settings.animationsEnabled, stringResource(R.string.animations_subtitle)) { v -> onUpdate { it.copy(animationsEnabled = v) } }
         ToggleRow(stringResource(R.string.full_screen), settings.fullScreen, stringResource(R.string.full_screen_subtitle)) { v -> onUpdate { it.copy(fullScreen = v) } }
+        ToggleRow(stringResource(R.string.auto_hide_controls), settings.autoHideControls, stringResource(R.string.auto_hide_controls_desc)) { v ->
+            onUpdate { it.copy(autoHideControls = v) }
+        }
         ToggleRow(stringResource(R.string.show_tasks_panel), settings.showTasksPanel) { v -> onUpdate { it.copy(showTasksPanel = v) } }
         ToggleRow(stringResource(R.string.show_calendar_labels), settings.showCalendarLabels, stringResource(R.string.show_calendar_labels_desc)) { v ->
             onUpdate { it.copy(showCalendarLabels = v) }

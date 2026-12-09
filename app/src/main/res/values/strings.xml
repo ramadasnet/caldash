@@ -131,6 +131,8 @@
     <string name="animations_subtitle">Turn off for older, slower devices.</string>
     <string name="full_screen">Full screen</string>
     <string name="full_screen_subtitle">Hide the status and navigation bars.</string>
+    <string name="auto_hide_controls">Auto-hide buttons</string>
+    <string name="auto_hide_controls_desc">Hide the view and settings buttons after a few seconds of no use. Tap the calendar to show them again.</string>
     <string name="show_tasks_panel">Show tasks next to the calendar</string>
 
     <string name="screen_control">Screen</string>

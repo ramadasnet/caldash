@@ -129,6 +129,8 @@
     <string name="animations_subtitle">Zet uit op oudere, tragere apparaten.</string>
     <string name="full_screen">Volledig scherm</string>
     <string name="full_screen_subtitle">Verberg de status- en navigatiebalk.</string>
+    <string name="auto_hide_controls">Knoppen automatisch verbergen</string>
+    <string name="auto_hide_controls_desc">Verberg de weergave- en instellingenknoppen na een paar seconden zonder gebruik. Tik op de kalender om ze weer te tonen.</string>
     <string name="show_tasks_panel">Taken naast de agenda tonen</string>
 
     <string name="screen_control">Scherm</string>

@@ -49,6 +49,7 @@ class SettingsRepository(context: Context) {
             reminderSound = enumOr(this[K.reminderSound], d.reminderSound),
             animationsEnabled = this[K.animations] ?: d.animationsEnabled,
             fullScreen = this[K.fullScreen] ?: d.fullScreen,
+            autoHideControls = this[K.autoHideControls] ?: d.autoHideControls,
             weatherEnabled = this[K.weather] ?: d.weatherEnabled,
             temperatureUnit = enumOr(this[K.tempUnit], d.temperatureUnit),
             defaultView = enumOr(this[K.defaultView], d.defaultView),
@@ -87,6 +88,7 @@ class SettingsRepository(context: Context) {
         put(K.reminderSound, Settings::reminderSound) { it.name }
         put(K.animations, Settings::animationsEnabled) { it }
         put(K.fullScreen, Settings::fullScreen) { it }
+        put(K.autoHideControls, Settings::autoHideControls) { it }
         put(K.weather, Settings::weatherEnabled) { it }
         put(K.tempUnit, Settings::temperatureUnit) { it.name }
         put(K.defaultView, Settings::defaultView) { it.name }
@@ -121,6 +123,7 @@ class SettingsRepository(context: Context) {
         val reminderSound = stringPreferencesKey("reminder_sound")
         val animations = booleanPreferencesKey("animations")
         val fullScreen = booleanPreferencesKey("full_screen")
+        val autoHideControls = booleanPreferencesKey("auto_hide_controls")
         val weather = booleanPreferencesKey("weather")
         val tempUnit = stringPreferencesKey("temp_unit")
         val defaultView = stringPreferencesKey("default_view")

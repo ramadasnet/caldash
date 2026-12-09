@@ -134,6 +134,8 @@
     <string name="animations_subtitle">Desactívalo en dispositivos más antiguos o lentos.</string>
     <string name="full_screen">Pantalla completa</string>
     <string name="full_screen_subtitle">Oculta las barras de estado y de navegación.</string>
+    <string name="auto_hide_controls">Ocultar botones automáticamente</string>
+    <string name="auto_hide_controls_desc">Oculta los botones de vista y de ajustes tras unos segundos sin uso. Toca el calendario para volver a mostrarlos.</string>
     <string name="show_tasks_panel">Mostrar tareas junto al calendario</string>
 
     <string name="screen_control">Pantalla</string>

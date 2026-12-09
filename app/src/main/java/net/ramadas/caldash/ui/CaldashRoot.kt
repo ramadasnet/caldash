@@ -2,6 +2,7 @@ package net.ramadas.caldash.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,14 +37,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +96,7 @@ import net.ramadas.caldash.ui.views.FiveDayView
 import net.ramadas.caldash.ui.views.MonthView
 import net.ramadas.caldash.ui.views.PerCalendarView
 import net.ramadas.caldash.ui.views.ScheduleView
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -139,7 +146,27 @@ fun CaldashRoot(
     }
     val onEntry: (CalendarEvent) -> Unit = { e -> e.task?.let { vm.openTask(it) } ?: vm.openEvent(e) }
 
-    Box(Modifier.fillMaxSize()) {
+    // "Auto-hide buttons": the header buttons hide after CONTROLS_AUTO_HIDE_MS without a touch; any touch shows them again.
+    val autoHide = settings.autoHideControls
+    var touches by remember { mutableIntStateOf(0) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(autoHide, touches, viewMenuOpen, nav.showSettings) {
+        controlsVisible = true
+        if (autoHide && !viewMenuOpen && !nav.showSettings) {
+            delay(CONTROLS_AUTO_HIDE_MS)
+            controlsVisible = false
+        }
+    }
+    // Observes touches before the dashboard handles them, without consuming: taps on events and days work as usual.
+    val touchObserver = if (autoHide) Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) touches++
+            }
+        }
+    } else Modifier
+
+    Box(Modifier.fillMaxSize().then(touchObserver)) {
         // The "Density" setting widens paddings and gaps of the dashboard surface (Dp.spaced()).
         CompositionLocalProvider(LocalSpacing provides settings.density.spacing) {
             // No caption bar: the system window handle floats over the empty middle of the header.
@@ -164,7 +191,9 @@ fun CaldashRoot(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { clock(landscape || !narrow) }
                         Spacer(Modifier.width(12.dp))
-                        HeaderButtons(env.homeEnabled, vm, nav.view, narrow, viewMenuOpen) { viewMenuOpen = it }
+                        AutoHide(controlsVisible) {
+                            HeaderButtons(env.homeEnabled, vm, nav.view, narrow, viewMenuOpen) { viewMenuOpen = it }
+                        }
                     }
                     Spacer(Modifier.height(16.dp.spaced()))
 
@@ -262,6 +291,24 @@ fun CaldashRoot(
             reminder?.let { r -> ReminderPopup(r, now) { vm.dismissReminder(r.id) } }
         }
     }
+}
+
+/** How long the header buttons stay after the last touch when "Auto-hide buttons" is on. */
+private const val CONTROLS_AUTO_HIDE_MS = 5_000L
+
+/**
+ * Fades [content] in and out (instantly when transitions are off) while keeping its space, so the header doesn't shift.
+ * While hidden it ignores touches: the first tap on an invisible button only brings the buttons back.
+ */
+@Composable
+private fun AutoHide(visible: Boolean, content: @Composable () -> Unit) {
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, motion(250), label = "controls")
+    val blockTouches = if (!visible) Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    } else Modifier
+    Box(Modifier.graphicsLayer { this.alpha = alpha }.then(blockTouches)) { content() }
 }
 
 @Composable

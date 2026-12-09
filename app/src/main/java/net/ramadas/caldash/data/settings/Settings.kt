@@ -34,6 +34,8 @@ data class Settings(
     val reminderSound: ReminderSound = ReminderSound.CHIME,
     val animationsEnabled: Boolean = true,
     val fullScreen: Boolean = true,
+    /** Hide the header buttons (apps, view, settings) when idle; a touch on the dashboard shows them again. */
+    val autoHideControls: Boolean = false,
     val weatherEnabled: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val defaultView: DashboardView = DashboardView.MONTH,
