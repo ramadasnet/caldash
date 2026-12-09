@@ -203,7 +203,6 @@
     <string name="style_glass">Cristal</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papel</string>
-    <string name="style_paper_note">Papel imita una pantalla de tinta electrónica, así que las vistas cambian al instante, sin transiciones.</string>
     <string name="show_calendar_labels">Mostrar etiquetas de calendario</string>
     <string name="show_calendar_labels_desc">Etiquetas de colores sobre el calendario muestran a quién pertenece cada color.</string>
 </resources>

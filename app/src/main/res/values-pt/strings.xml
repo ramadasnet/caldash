@@ -203,7 +203,6 @@
     <string name="style_glass">Vidro</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papel</string>
-    <string name="style_paper_note">Papel imita um ecrã de tinta eletrónica, por isso as vistas mudam instantaneamente, sem transições.</string>
     <string name="show_calendar_labels">Mostrar etiquetas dos calendários</string>
     <string name="show_calendar_labels_desc">Etiquetas coloridas por cima do calendário mostram a quem pertence cada cor.</string>
 </resources>

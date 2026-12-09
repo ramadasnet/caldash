@@ -199,7 +199,6 @@
     <string name="style_glass">Glass</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Paper</string>
-    <string name="style_paper_note">Paper imitates an e-ink display, so screens change instantly without transitions.</string>
     <string name="show_calendar_labels">Show calendar labels</string>
     <string name="show_calendar_labels_desc">Coloured name tags above the calendar make it easy to tell which colour belongs to whom.</string>
 </resources>

@@ -197,7 +197,6 @@
     <string name="style_glass">Glas</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
-    <string name="style_paper_note">Papier ahmt ein E-Ink-Display nach, daher wechseln Ansichten sofort ohne Übergänge.</string>
     <string name="show_calendar_labels">Kalenderlabels anzeigen</string>
     <string name="show_calendar_labels_desc">Farbige Namensschilder über dem Kalender zeigen, welche Farbe zu wem gehört.</string>
 </resources>

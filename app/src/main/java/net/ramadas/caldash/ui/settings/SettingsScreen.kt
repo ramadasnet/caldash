@@ -458,9 +458,6 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
         ) { v -> onUpdate { it.copy(defaultView = v) } }
         Text(stringResource(R.string.theme_style), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
         StylePicker(settings.themeStyle, c.isDark) { v -> onUpdate { it.copy(themeStyle = v) } }
-        if (settings.themeStyle == ThemeStyle.PAPER) {
-            Text(stringResource(R.string.style_paper_note), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
-        }
         Text(stringResource(R.string.theme), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
         ChoiceRow(
             listOf(ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark), ThemeMode.SYSTEM to stringResource(R.string.theme_system)),

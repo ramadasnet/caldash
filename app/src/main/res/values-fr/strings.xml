@@ -203,7 +203,6 @@
     <string name="style_glass">Verre</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
-    <string name="style_paper_note">Papier imite un écran à encre électronique : les vues changent instantanément, sans transitions.</string>
     <string name="show_calendar_labels">Afficher les étiquettes des agendas</string>
     <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur.</string>
 </resources>

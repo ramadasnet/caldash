@@ -197,7 +197,6 @@
     <string name="style_glass">Glas</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
-    <string name="style_paper_note">Papier bootst een e-ink-scherm na, dus schermen wisselen direct zonder overgangen.</string>
     <string name="show_calendar_labels">Agendalabels tonen</string>
     <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort.</string>
 </resources>
