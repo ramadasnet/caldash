@@ -140,7 +140,7 @@ app/src/main/java/net/ramadas/caldash/
 
 ## Release and publishing
 
-Google Play uses Play App Signing. Caldash is signed with a PKCS#12 upload key (alias `upload`), and Google re-signs the app with the app signing key. The same lookup as the weather settings applies: `local.properties` (git-ignored), a Gradle property (`-P` or `gradle.properties`), or an environment variable. A property `caldash.signing.storeFile` is read from the environment as `CALDASH_SIGNING_STORE_FILE`.
+Google Play uses Play App Signing. Caldash is signed with a PKCS#12 upload key (alias `upload`), and Google re-signs the app with the app signing key. The same lookup as the weather settings applies: `local.properties` (git-ignored), a Gradle property (`-P` or `gradle.properties`), or an environment variable. Dots become underscores, and a capital letter inside a word gains an underscore (`caldash.signing.storeFile` is `CALDASH_SIGNING_STORE_FILE`, `caldash.play.serviceAccountFile` is `CALDASH_PLAY_SERVICE_ACCOUNT_FILE`). The older name without those extra underscores is still accepted.
 
 ```properties
 caldash.signing.storeFile=/path/to/upload-key.p12

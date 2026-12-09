@@ -8,7 +8,7 @@ FOUR VIEWS
 • Next days: a timeline of the coming days
 • Schedule: a list of everything coming up
 • Per calendar: one column per person or calendar
-When today's events are over, the dashboard moves on to tomorrow.
+When today's events are over, Next days, Schedule and Per calendar move on to tomorrow. Month keeps the current date.
 
 TASKS AND CHORES
 Show your Google Tasks, or task lists from OpenTasks and Tasks.org, next to your calendar or right inside it as all-day items. Tick tasks off from the dashboard if you allow it, and let Caldash tidy away old completed tasks automatically.

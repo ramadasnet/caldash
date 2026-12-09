@@ -13,8 +13,15 @@ val localProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-fun secret(name: String, default: String = ""): String =
-    (localProps.getProperty(name) ?: providers.gradleProperty(name).orNull ?: System.getenv(name.uppercase().replace('.', '_')) ?: default)
+fun secret(name: String, default: String = ""): String {
+    // caldash.play.serviceAccountFile -> CALDASH_PLAY_SERVICE_ACCOUNT_FILE, and the older
+    // CALDASH_PLAY_SERVICEACCOUNTFILE form so existing weather env vars keep working.
+    val env = sequenceOf(name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2"), name)
+        .map { it.uppercase().replace('.', '_') }
+        .distinct()
+        .firstNotNullOfOrNull { System.getenv(it) }
+    return localProps.getProperty(name) ?: providers.gradleProperty(name).orNull ?: env ?: default
+}
 
 android {
     namespace = "net.ramadas.caldash"
