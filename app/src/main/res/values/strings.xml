@@ -7,6 +7,7 @@
     <string name="view_five_days">Next days</string>
     <string name="view_schedule">Schedule</string>
     <string name="view_per_calendar">Per calendar</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Upcoming</string>
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
@@ -52,6 +53,8 @@
     <string name="now">Now</string>
     <string name="min_short">min</string>
     <string name="got_it">Got it</string>
+    <string name="portrait_notice_title">Best in landscape</string>
+    <string name="portrait_notice_body">Caldash is optimised for landscape and for screens of 7 inches or larger. Rotate your device for the best view.</string>
     <string name="starting_now">Starting now</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">starts in %1$d minute</item>

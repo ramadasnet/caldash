@@ -5,6 +5,7 @@
     <string name="view_five_days">Jours à venir</string>
     <string name="view_schedule">Planning</string>
     <string name="view_per_calendar">Par agenda</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">À venir</string>
     <string name="today">Aujourd\'hui</string>
     <string name="tomorrow">Demain</string>
@@ -52,6 +53,8 @@
     <string name="now">Maintenant</string>
     <string name="min_short">min</string>
     <string name="got_it">Compris</string>
+    <string name="portrait_notice_title">Idéal en mode paysage</string>
+    <string name="portrait_notice_body">Caldash est optimisé pour le mode paysage et les écrans de 7 pouces ou plus. Faites pivoter votre appareil pour un meilleur affichage.</string>
     <string name="starting_now">Commence maintenant</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">commence dans %1$d minute</item>

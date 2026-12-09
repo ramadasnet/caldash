@@ -5,6 +5,7 @@
     <string name="view_five_days">Komende dagen</string>
     <string name="view_schedule">Planning</string>
     <string name="view_per_calendar">Per agenda</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Binnenkort</string>
     <string name="today">Vandaag</string>
     <string name="tomorrow">Morgen</string>
@@ -50,6 +51,8 @@
     <string name="now">Nu</string>
     <string name="min_short">min</string>
     <string name="got_it">Begrepen</string>
+    <string name="portrait_notice_title">Het beste in liggende stand</string>
+    <string name="portrait_notice_body">Caldash is geoptimaliseerd voor liggende stand en schermen van 7 inch of groter. Draai je apparaat voor de beste weergave.</string>
     <string name="starting_now">Begint nu</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">begint over %1$d minuut</item>

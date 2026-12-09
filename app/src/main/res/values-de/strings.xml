@@ -5,6 +5,7 @@
     <string name="view_five_days">Nächste Tage</string>
     <string name="view_schedule">Terminliste</string>
     <string name="view_per_calendar">Pro Kalender</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Demnächst</string>
     <string name="today">Heute</string>
     <string name="tomorrow">Morgen</string>
@@ -50,6 +51,8 @@
     <string name="now">Jetzt</string>
     <string name="min_short">Min.</string>
     <string name="got_it">Verstanden</string>
+    <string name="portrait_notice_title">Am besten im Querformat</string>
+    <string name="portrait_notice_body">Caldash ist für das Querformat und Bildschirme ab 7 Zoll optimiert. Drehe dein Gerät für die beste Ansicht.</string>
     <string name="starting_now">Beginnt jetzt</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">beginnt in %1$d Minute</item>

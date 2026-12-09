@@ -5,6 +5,7 @@
     <string name="view_five_days">Próximos días</string>
     <string name="view_schedule">Agenda</string>
     <string name="view_per_calendar">Por calendario</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Próximamente</string>
     <string name="today">Hoy</string>
     <string name="tomorrow">Mañana</string>
@@ -52,6 +53,8 @@
     <string name="now">Ahora</string>
     <string name="min_short">min</string>
     <string name="got_it">Entendido</string>
+    <string name="portrait_notice_title">Mejor en horizontal</string>
+    <string name="portrait_notice_body">Caldash está optimizado para la orientación horizontal y pantallas de 7 pulgadas o más. Gira el dispositivo para verlo mejor.</string>
     <string name="starting_now">Empieza ahora</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">empieza en %1$d minuto</item>

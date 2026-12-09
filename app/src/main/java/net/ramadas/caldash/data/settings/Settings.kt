@@ -1,6 +1,6 @@
 package net.ramadas.caldash.data.settings
 
-enum class DashboardView { MONTH, FIVE_DAYS, SCHEDULE, PER_CALENDAR }
+enum class DashboardView { MONTH, FIVE_DAYS, SCHEDULE, PER_CALENDAR, CALDASH }
 
 enum class ScreenMode { ALWAYS_ON, SMART, BATTERY_SAVER }
 

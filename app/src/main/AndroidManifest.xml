@@ -68,9 +68,14 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:resizeableActivity="true"
+            android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Caldash">
+            <!-- Keeps the landscape lock on Android 16 tablets. It stops working once the app targets SDK 37; the portrait notice covers that case. -->
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

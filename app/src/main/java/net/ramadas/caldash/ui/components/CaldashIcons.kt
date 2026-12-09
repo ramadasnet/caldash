@@ -55,6 +55,15 @@ object CaldashIcons {
         }
     }
 
+    val Caldash: ImageVector = icon("Caldash") {
+        roundRect(2.5f, 4f, 13f, 6.8f, 1.2f)
+        for (row in 0..2) for (col in 0..2) {
+            val l = 2.5f + col * 3.7f; val t = 8.3f + row * 4f
+            roundRect(l, t, l + 2.8f, t + 3f, 0.7f)
+        }
+        roundRect(15f, 4f, 21.5f, 20.3f, 1.5f)
+    }
+
     val Tasks: ImageVector = icon("Tasks") {
         for (i in 0..2) {
             val t = 4f + i * 6f

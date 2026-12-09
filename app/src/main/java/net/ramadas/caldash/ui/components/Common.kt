@@ -47,6 +47,7 @@ import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.dialog
 import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.theme.chip
+import net.ramadas.caldash.ui.theme.extraRoom
 import net.ramadas.caldash.ui.theme.motion
 import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.springy
@@ -113,7 +114,11 @@ fun EventChip(
             .then(if (chip.border != null) Modifier.border(1.dp, chip.border, RoundedCornerShape(if (compact) 6.dp else 10.dp)) else Modifier)
             .pressable(onClick)
             // Compact chips sit in fixed-height Month rows, so their vertical padding is not scaled by density.
-            .padding(horizontal = (if (compact) 5.dp else 8.dp).spaced(), vertical = if (compact) 2.dp else 5.dp.spaced()),
+            // They get extra vertical room only in Default, and MonthView's row height accounts for it.
+            .padding(
+                horizontal = (if (compact) 5.dp else 8.dp).spaced() + extraRoom(if (compact) 1.5.dp else 2.dp),
+                vertical = if (compact) 2.dp + extraRoom(1.5.dp) else 5.dp.spaced() + extraRoom(1.5.dp),
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (task != null) {

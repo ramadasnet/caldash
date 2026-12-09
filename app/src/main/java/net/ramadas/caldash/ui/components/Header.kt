@@ -188,6 +188,7 @@ val ViewTabs = listOf(
     ViewTab(DashboardView.FIVE_DAYS, CaldashIcons.FiveDays, R.string.view_five_days),
     ViewTab(DashboardView.SCHEDULE, CaldashIcons.Schedule, R.string.view_schedule),
     ViewTab(DashboardView.PER_CALENDAR, CaldashIcons.PerCalendar, R.string.view_per_calendar),
+    ViewTab(DashboardView.CALDASH, CaldashIcons.Caldash, R.string.view_caldash),
 )
 
 /** Button with the current view; tapping it opens a menu with all views. */

@@ -301,6 +301,23 @@ fun UpgradeDialog(entitlement: Entitlement, price: String?, billingAvailable: Bo
     }
 }
 
+/** Portrait fallback notice for devices where Android no longer honours the landscape lock. */
+@Composable
+fun PortraitNotice(onClose: () -> Unit) {
+    val c = Caldash.colors
+    PopupCard(
+        c.accent, onClose, maxWidth = 520,
+        header = { Text(stringResource(R.string.portrait_notice_title), style = MaterialTheme.typography.headlineMedium, color = c.accent.legibleContent()) },
+    ) {
+        Text(stringResource(R.string.portrait_notice_body), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+        Button(
+            onClick = onClose,
+            colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.accent.legibleContent()),
+            modifier = Modifier.align(Alignment.CenterHorizontally).height(52.dp).widthIn(min = 180.dp),
+        ) { Text(stringResource(R.string.got_it), style = MaterialTheme.typography.titleMedium) }
+    }
+}
+
 private data class AppEntry(val label: String, val intent: Intent, val icon: Drawable)
 
 /** Minimal app drawer, so Caldash can be used as the home screen. */

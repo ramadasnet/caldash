@@ -484,6 +484,7 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
                 DashboardView.FIVE_DAYS to stringResource(R.string.view_five_days),
                 DashboardView.SCHEDULE to stringResource(R.string.view_schedule),
                 DashboardView.PER_CALENDAR to stringResource(R.string.view_per_calendar),
+                DashboardView.CALDASH to stringResource(R.string.view_caldash),
             ),
             settings.defaultView,
         ) { v -> onUpdate { it.copy(defaultView = v) } }
