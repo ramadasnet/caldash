@@ -150,9 +150,9 @@ fun CaldashRoot(
     val autoHide = settings.autoHideControls
     var touches by remember { mutableIntStateOf(0) }
     var controlsVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(autoHide, touches, viewMenuOpen, nav.showSettings) {
+    LaunchedEffect(autoHide, touches, viewMenuOpen, nav.showSettings, nav.showApps) {
         controlsVisible = true
-        if (autoHide && !viewMenuOpen && !nav.showSettings) {
+        if (autoHide && !viewMenuOpen && !nav.showSettings && !nav.showApps) {
             delay(CONTROLS_AUTO_HIDE_MS)
             controlsVisible = false
         }
