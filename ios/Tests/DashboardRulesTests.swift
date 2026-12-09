@@ -31,6 +31,16 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 21), events: [allDay], calendar: calendar), date(15))
     }
 
+    func testAllDayEndNormalizesInclusiveAndExclusiveDates() {
+        let start = date(14)
+        let nextDay = date(15)
+        XCTAssertEqual(DashboardRules.allDayEnd(start: start, end: nextDay.addingTimeInterval(-1), calendar: calendar), nextDay)
+        XCTAssertEqual(DashboardRules.allDayEnd(start: start, end: nextDay, calendar: calendar), nextDay)
+        let nextWeek = date(21)
+        XCTAssertEqual(DashboardRules.allDayEnd(start: start, end: nextWeek.addingTimeInterval(-1), calendar: calendar), nextWeek)
+        XCTAssertEqual(DashboardRules.allDayEnd(start: start, end: nextWeek, calendar: calendar), nextWeek)
+    }
+
     func testTaskHorizonSortingAndOverduePlacement() {
         let tasks = [reminder("done", due: date(12), completed: true), reminder("later", due: date(16)),
                      reminder("old", due: date(12)), reminder("anytime"), reminder("tomorrow", due: date(15, 18))]

@@ -123,7 +123,7 @@ struct DetailView: View {
             else {
                 headline(event.title, source: event.sourceID)
                 if event.allDay {
-                    let last = dashboard.calendar.addDays(-1, to: event.end)
+                    let last = event.end.addingTimeInterval(-1)
                     if dashboard.calendar.isDate(event.start, inSameDayAs: last) {
                         Label(event.start.formatted(date: .complete, time: .omitted), systemImage: "calendar")
                     } else {

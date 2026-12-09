@@ -25,6 +25,8 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     private let config = Configuration()
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var coordinates: CLLocationCoordinate2D?
+    @ObservationIgnored private var locationRequestPending = false
+    @ObservationIgnored private var nextLocationAttempt = Date.distantPast
     private var cached = UserDefaults.standard.data(forKey: "weather.cache").flatMap {
         try? JSONDecoder().decode(WeatherSnapshot.self, from: $0)
     }
@@ -59,10 +61,20 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
             manager.requestWhenInUseAuthorization()
             return 5
         case .denied, .restricted:
+            locationRequestPending = false
+            coordinates = nil
             error = String(localized: "Allow location access in Settings to show weather.")
             return 60
         case .authorizedAlways, .authorizedWhenInUse:
-            if coordinates == nil { manager.requestLocation(); return 5 }
+            if coordinates == nil {
+                let wait = nextLocationAttempt.timeIntervalSinceNow
+                if wait > 0 { return wait }
+                if !locationRequestPending {
+                    locationRequestPending = true
+                    manager.requestLocation()
+                }
+                return 5
+            }
         @unknown default: return 60
         }
         guard let coordinates else { return 5 }
@@ -83,10 +95,14 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        locationRequestPending = false
+        nextLocationAttempt = .distantPast
         coordinates = locations.last?.coordinate
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        locationRequestPending = false
+        nextLocationAttempt = .now.addingTimeInterval(900)
         self.error = error.localizedDescription
     }
 

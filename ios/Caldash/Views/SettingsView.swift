@@ -32,6 +32,7 @@ struct SettingsView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .environment(\.dashboardDesign, glass)
+        .task { await dashboard.pro.loadProductIfNeeded() }
         .alert(item: Binding(get: { dashboard.alerts.popup }, set: { dashboard.alerts.popup = $0 })) { notice in
             Alert(title: Text(notice.title), message: Text(notice.body), dismissButton: .default(Text("Dismiss")))
         }

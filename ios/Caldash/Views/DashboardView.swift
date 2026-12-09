@@ -11,6 +11,7 @@ struct DashboardView: View {
     @State private var selection: DashboardSelection?
     @State private var editor: DayEntry?
     @State private var storeRevision = 0
+    @State private var lastAlertCheck = Date()
     @State private var compactPanel: CompactPanel = .calendar
     @State private var widePanel: CompactPanel = .agenda
     private let ticker = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
@@ -47,7 +48,7 @@ struct DashboardView: View {
                                   !(dashboard.page == .caldash && !wide && compactPanel != .calendar),
                                   abs(value.translation.width) > abs(value.translation.height) * 1.75 else { return }
                             dashboard.shift(value.translation.width < 0 ? 1 : -1, columns: columns)
-                        }, including: dashboard.page == .perCalendar ? .none : .all)
+                        }, including: dashboard.page == .perCalendar ? .subviews : .all)
                 }
             }
             .padding(wide ? 20 : 12)
@@ -95,7 +96,8 @@ struct DashboardView: View {
         }
         .onReceive(ticker) { date in
             guard scene == .active else { return }
-            dashboard.alerts.tick(alertPlan, since: dashboard.now, now: date, calendar: dashboard.calendar)
+            dashboard.alerts.tick(alertPlan, since: lastAlertCheck, now: date, calendar: dashboard.calendar)
+            lastAlertCheck = date
             dashboard.pro.tick(date)
             dashboard.now = date
             updateScreen()
@@ -105,6 +107,7 @@ struct DashboardView: View {
         .onChange(of: scene, initial: true) { _, newValue in
             if newValue == .active {
                 touched()
+                lastAlertCheck = dashboard.now
                 refreshSources()
             }
             updateScreen()

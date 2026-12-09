@@ -46,6 +46,13 @@ extension Calendar {
 }
 
 enum DashboardRules {
+    static func allDayEnd(start: Date, end: Date, calendar: Calendar) -> Date {
+        let first = calendar.startOfDay(for: start)
+        let last = calendar.startOfDay(for: end)
+        if end == last && last > first { return last }
+        return calendar.addDays(1, to: max(first, last))
+    }
+
     static func focusedDay(now: Date, events: [DayEntry], calendar: Calendar) -> Date {
         let today = calendar.startOfDay(for: now)
         let todayEvents = events.filter { $0.reminder == nil && $0.occurs(on: today, calendar: calendar) }

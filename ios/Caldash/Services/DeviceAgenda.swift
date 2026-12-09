@@ -47,6 +47,7 @@ final class DeviceAgenda {
     }
 
     func refreshEvents(in range: Range<Date>, ids: Set<String>) {
+        let deviceCalendar = Calendar.autoupdatingCurrent
         let sources = sourceObjects(.event).filter { ids.contains(sourceID($0, .event)) }
         let found = sources.isEmpty ? [] : store.events(matching:
             store.predicateForEvents(withStart: range.lowerBound, end: range.upperBound, calendars: sources))
@@ -56,8 +57,10 @@ final class DeviceAgenda {
             let id = "\(event.eventIdentifier ?? event.calendarItemIdentifier):\(start.timeIntervalSinceReferenceDate)"
             guard objects[id] == nil else { return nil }
             objects[id] = event
+            let endBoundary = event.isAllDay ? DashboardRules.allDayEnd(start: start, end: end, calendar: deviceCalendar)
+                : max(end, start.addingTimeInterval(1))
             return DayEntry(id: id, sourceID: sourceID(calendar, .event), title: event.title ?? "",
-                            start: start, end: max(end, start.addingTimeInterval(1)), allDay: event.isAllDay,
+                            start: start, end: endBoundary, allDay: event.isAllDay,
                             location: event.location, notes: event.notes, url: event.url)
         }.sorted { ($0.start, $0.end, $0.id) < ($1.start, $1.end, $1.id) }
         eventObjects = objects
@@ -131,8 +134,9 @@ extension UIColor {
         var blue: CGFloat = 0
         var alpha: CGFloat = 0
         guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return 0x388C75 }
-        return (UInt32(clamping: Int(red * 255)) & 255) << 16
-            | (UInt32(clamping: Int(green * 255)) & 255) << 8
-            | (UInt32(clamping: Int(blue * 255)) & 255)
+        func channel(_ value: CGFloat) -> UInt32 {
+            UInt32((min(max(0, value), 1) * 255).rounded())
+        }
+        return channel(red) << 16 | channel(green) << 8 | channel(blue)
     }
 }

@@ -10,16 +10,12 @@ final class ProAccess {
     private(set) var trialEnd: Date?
     private(set) var message: String?
     private var checkedAt = Date()
+    @ObservationIgnored private var loadingProduct = false
 
     var unlocked: Bool { purchased || (trialEnd ?? .distantPast) > checkedAt }
 
     func observe() async {
         await refresh()
-        do {
-            product = try await Product.products(for: [Self.productID]).first
-        } catch {
-            message = error.localizedDescription
-        }
         for await update in Transaction.updates {
             if Task.isCancelled { return }
             if case .verified(let purchase) = update, purchase.productID == Self.productID {
@@ -42,6 +38,19 @@ final class ProAccess {
             }
         }
         purchased = unlocked
+        await loadProductIfNeeded()
+    }
+
+    func loadProductIfNeeded() async {
+        guard product == nil, !loadingProduct else { return }
+        loadingProduct = true
+        defer { loadingProduct = false }
+        do {
+            product = try await Product.products(for: [Self.productID]).first
+            message = nil
+        } catch {
+            if !Task.isCancelled { message = error.localizedDescription }
+        }
     }
 
     func tick(_ date: Date) {
