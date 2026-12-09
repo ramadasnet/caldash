@@ -40,7 +40,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,7 +95,11 @@ import net.ramadas.caldash.ui.views.FiveDayView
 import net.ramadas.caldash.ui.views.MonthView
 import net.ramadas.caldash.ui.views.PerCalendarView
 import net.ramadas.caldash.ui.views.ScheduleView
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onStart
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -148,20 +151,24 @@ fun CaldashRoot(
 
     // "Auto-hide buttons": the header buttons hide after CONTROLS_AUTO_HIDE_MS without a touch; any touch shows them again.
     val autoHide = settings.autoHideControls
-    var touches by remember { mutableIntStateOf(0) }
+    // Taps go through a flow, not composition state, so a touch restarts the timer without recomposing the root.
+    val touches = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST) }
     var controlsVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(autoHide, touches, viewMenuOpen, nav.showSettings, nav.showApps) {
+    LaunchedEffect(autoHide, viewMenuOpen, nav.showSettings, nav.showApps) {
         controlsVisible = true
         if (autoHide && !viewMenuOpen && !nav.showSettings && !nav.showApps) {
-            delay(CONTROLS_AUTO_HIDE_MS)
-            controlsVisible = false
+            touches.onStart { emit(Unit) }.collectLatest {
+                controlsVisible = true
+                delay(CONTROLS_AUTO_HIDE_MS)
+                controlsVisible = false
+            }
         }
     }
     // Observes touches before the dashboard handles them, without consuming: taps on events and days work as usual.
     val touchObserver = if (autoHide) Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
-                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) touches++
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) touches.tryEmit(Unit)
             }
         }
     } else Modifier
