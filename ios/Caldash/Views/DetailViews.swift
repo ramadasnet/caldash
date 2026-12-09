@@ -127,11 +127,11 @@ struct DetailView: View {
                     if dashboard.calendar.isDate(event.start, inSameDayAs: last) {
                         Label(event.start.formatted(date: .complete, time: .omitted), systemImage: "calendar")
                     } else {
-                        Text(DateInterval(start: event.start, end: max(event.start, last)), format: .interval)
+                        Text(dateRange(from: event.start, to: max(event.start, last), includeTime: false))
                     }
                     Text("All day").foregroundStyle(.secondary)
                 } else {
-                    Text(DateInterval(start: event.start, end: event.end), format: .interval)
+                    Text(dateRange(from: event.start, to: event.end, includeTime: true))
                 }
                 if let location = event.location, !location.isEmpty { Label(location, systemImage: "location") }
                 notes(event.notes, event.url)
@@ -150,6 +150,13 @@ struct DetailView: View {
                 EntryRow(dashboard: dashboard, entry: item) { selected = .entry($0) }
             }
         }
+    }
+
+    private func dateRange(from start: Date, to end: Date, includeTime: Bool) -> String {
+        let formatter = DateIntervalFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = includeTime ? .short : .none
+        return formatter.string(from: start, to: end)
     }
 
     @ViewBuilder private func taskDetails(_ item: ReminderItem) -> some View {
