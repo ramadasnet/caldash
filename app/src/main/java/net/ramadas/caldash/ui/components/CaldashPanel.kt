@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
@@ -43,6 +44,7 @@ import net.ramadas.caldash.data.DailyForecast
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.ScaledText
 import net.ramadas.caldash.ui.theme.motionOf
 import net.ramadas.caldash.ui.theme.spaced
 import net.ramadas.caldash.ui.views.ScheduleView
@@ -64,6 +66,7 @@ fun CaldashPanel(
     onTask: (TaskItem) -> Unit,
     onToggle: (TaskItem) -> Unit,
     showTasksTab: Boolean,
+    textScale: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val c = Caldash.colors
@@ -88,7 +91,7 @@ fun CaldashPanel(
                     )
                 }
             } else {
-                Text(stringResource(R.string.view_schedule), style = MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1)
+                Text(stringResource(R.string.view_schedule), style = MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.height(12.dp.spaced()))
@@ -98,10 +101,12 @@ fun CaldashPanel(
             label = "caldashPanel",
             modifier = Modifier.weight(1f),
         ) { taskTab ->
-            if (taskTab) {
-                TasksPanel(tasks, today, allowTaskCompletion, onTask, onToggle, Modifier.fillMaxSize(), showHeader = false)
-            } else {
-                ScheduleView(today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize())
+            ScaledText(textScale) {
+                if (taskTab) {
+                    TasksPanel(tasks, today, allowTaskCompletion, onTask, onToggle, Modifier.fillMaxSize(), showHeader = false)
+                } else {
+                    ScheduleView(today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -131,11 +136,12 @@ private fun PanelTab(
         Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
         Text(
             label,
-            modifier = Modifier.padding(start = 6.dp),
+            modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp),
             style = MaterialTheme.typography.labelLarge,
             color = color,
             fontWeight = if (selected) FontWeight.SemiBold else null,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         if (count > 0) Pill(count.toString(), c.accent, Modifier.padding(start = 6.dp))
     }

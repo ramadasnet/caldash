@@ -254,14 +254,15 @@ fun CaldashRoot(
                             AnimatedVisibility(showSidePanel, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
                                 Row {
                                     Spacer(Modifier.width(16.dp.spaced()))
-                                    ScaledText(textScale) {
-                                        if (panelIsCaldash) CaldashPanel(
-                                            today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
-                                            tasks, settings.allowTaskCompletion, vm::openTask,
-                                            { vm.setTaskCompleted(it, !it.completed) },
-                                            showTasksTab = showTasks,
-                                            modifier = Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
-                                        ) else TasksPanel(
+                                    if (panelIsCaldash) CaldashPanel(
+                                        today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
+                                        tasks, settings.allowTaskCompletion, vm::openTask,
+                                        { vm.setTaskCompleted(it, !it.completed) },
+                                        showTasksTab = showTasks,
+                                        textScale = textScale,
+                                        modifier = Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
+                                    ) else ScaledText(textScale) {
+                                        TasksPanel(
                                             tasks, today, settings.allowTaskCompletion, vm::openTask,
                                             { vm.setTaskCompleted(it, !it.completed) },
                                             Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
@@ -275,14 +276,15 @@ fun CaldashRoot(
                             body(Modifier.weight(1f).fillMaxWidth())
                             if (showSidePanel) {
                                 Spacer(Modifier.height(16.dp.spaced()))
-                                ScaledText(textScale) {
-                                    if (showCaldash) CaldashPanel(
-                                        today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
-                                        tasks, settings.allowTaskCompletion, vm::openTask,
-                                        { vm.setTaskCompleted(it, !it.completed) },
-                                        showTasksTab = showTasks,
-                                        modifier = Modifier.fillMaxWidth().height(260.dp),
-                                    ) else TasksPanel(
+                                if (showCaldash) CaldashPanel(
+                                    today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
+                                    tasks, settings.allowTaskCompletion, vm::openTask,
+                                    { vm.setTaskCompleted(it, !it.completed) },
+                                    showTasksTab = showTasks,
+                                    textScale = textScale,
+                                    modifier = Modifier.fillMaxWidth().height(260.dp),
+                                ) else ScaledText(textScale) {
+                                    TasksPanel(
                                         tasks, today, settings.allowTaskCompletion, vm::openTask,
                                         { vm.setTaskCompleted(it, !it.completed) },
                                         Modifier.fillMaxWidth().height(260.dp),
