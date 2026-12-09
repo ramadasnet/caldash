@@ -21,6 +21,10 @@
         <item quantity="one">+%1$d meer</item>
         <item quantity="other">+%1$d meer</item>
     </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">%1$d dag te laat</item>
+        <item quantity="other">%1$d dagen te laat</item>
+    </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d afspraak</item>
         <item quantity="other">%1$d afspraken</item>

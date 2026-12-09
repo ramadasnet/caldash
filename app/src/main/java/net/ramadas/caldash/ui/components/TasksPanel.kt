@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.extraRoom
 import net.ramadas.caldash.ui.theme.spaced
@@ -96,6 +97,7 @@ private fun TaskRow(task: TaskItem, today: LocalDate, canComplete: Boolean, onCl
     val c = Caldash.colors
     val f = LocalFormats.current
     val color = task.color?.let { Color(it) } ?: c.accent
+    val showOverdue = DashboardRules.overdueDays(task, today) > 0
     Row(
         modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).pressable(onClick).padding(horizontal = 6.dp.spaced() + extraRoom(2.dp), vertical = 8.dp.spaced() + extraRoom(2.dp)),
         verticalAlignment = Alignment.CenterVertically,
@@ -112,6 +114,10 @@ private fun TaskRow(task: TaskItem, today: LocalDate, canComplete: Boolean, onCl
                     color = if (overdue) c.today else c.textSecondary,
                 )
             }
+        }
+        if (showOverdue) {
+            Spacer(Modifier.width(8.dp))
+            OverdueBadge(task, today)
         }
     }
 }

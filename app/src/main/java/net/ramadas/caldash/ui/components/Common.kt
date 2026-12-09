@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,12 +38,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.dialog
 import net.ramadas.caldash.ui.theme.spaced
@@ -51,6 +59,7 @@ import net.ramadas.caldash.ui.theme.extraRoom
 import net.ramadas.caldash.ui.theme.motion
 import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.springy
+import java.time.LocalDate
 
 /** Clickable with a subtle press-scale, disabled when effects are off. */
 fun Modifier.pressable(onClick: () -> Unit): Modifier = pressableWithSource(onClick = onClick)
@@ -90,6 +99,33 @@ fun ColorDot(color: Color, size: Dp = 10.dp, modifier: Modifier = Modifier) {
     Box(modifier.size(size).clip(CircleShape).background(color))
 }
 
+/** Small clock badge with the number of whole days an open task is overdue. */
+@Composable
+fun OverdueBadge(task: TaskItem, today: LocalDate, compact: Boolean = false, modifier: Modifier = Modifier) {
+    val days = DashboardRules.overdueDays(task, today)
+    if (days == 0) return
+    val c = Caldash.colors
+    val description = pluralStringResource(R.plurals.overdue_days, days, days)
+    Row(
+        modifier
+            .clearAndSetSemantics { contentDescription = description }
+            .clip(RoundedCornerShape(50))
+            .background(c.today.copy(alpha = 0.15f))
+            .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 0.dp else 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(CaldashIcons.Overdue, null, tint = c.today, modifier = Modifier.size(if (compact) 10.dp else 12.dp))
+        Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
+        Text(
+            days.toString(),
+            style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium).copy(lineHeight = if (compact) 12.sp else 16.sp),
+            color = c.today,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    }
+}
+
 /** Event pill. Solid for all-day / multi-day events, tinted with a leading dot otherwise. */
 @Composable
 fun EventChip(
@@ -97,6 +133,7 @@ fun EventChip(
     modifier: Modifier = Modifier,
     timeLabel: String? = null,
     compact: Boolean = false,
+    today: LocalDate? = null,
     onClick: () -> Unit,
 ) {
     val c = Caldash.colors
@@ -134,6 +171,7 @@ fun EventChip(
         }
         Text(
             event.title.ifBlank { "—" },
+            modifier = Modifier.weight(1f, fill = false),
             style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = if (task?.completed == true) fg.copy(alpha = 0.6f) else fg,
@@ -141,6 +179,10 @@ fun EventChip(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (task != null && today != null && DashboardRules.overdueDays(task, today) > 0) {
+            Spacer(Modifier.width(4.dp))
+            OverdueBadge(task, today, compact = compact)
+        }
     }
 }
 
@@ -156,15 +198,20 @@ fun TaskRing(done: Boolean, color: Color, size: Dp) {
 
 /** "Task" label used where events show their time. */
 @Composable
-fun TaskMark(event: CalendarEvent) {
+fun TaskMark(event: CalendarEvent, today: LocalDate) {
     val color = Color(event.color)
+    val task = event.task
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TaskRing(event.task?.completed == true, color, 12.dp)
+        TaskRing(task?.completed == true, color, 12.dp)
         Spacer(Modifier.width(6.dp))
         Text(
             androidx.compose.ui.res.stringResource(net.ramadas.caldash.R.string.task),
             style = MaterialTheme.typography.labelMedium, color = Caldash.colors.textSecondary,
         )
+        if (task != null && DashboardRules.overdueDays(task, today) > 0) {
+            Spacer(Modifier.width(6.dp))
+            OverdueBadge(task, today, compact = true)
+        }
     }
 }
 

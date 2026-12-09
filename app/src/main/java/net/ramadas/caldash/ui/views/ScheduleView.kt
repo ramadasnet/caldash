@@ -121,7 +121,7 @@ fun ScheduleView(
                 item(key = "c$date") {
                     Column(Modifier.fillMaxWidth().card().padding(vertical = 4.dp.spaced())) {
                         list.forEachIndexed { i, e ->
-                            ScheduleRow(e, date, onEvent)
+                            ScheduleRow(e, date, today, onEvent)
                             if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + TimeColumn * Caldash.textScale).fillMaxWidth().height(1.dp).background(c.outline))
                         }
                     }
@@ -132,7 +132,7 @@ fun ScheduleView(
 }
 
 @Composable
-private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEvent) -> Unit) {
+private fun ScheduleRow(e: CalendarEvent, date: LocalDate, today: LocalDate, onEvent: (CalendarEvent) -> Unit) {
     val c = Caldash.colors
     val f = LocalFormats.current
     Row(
@@ -141,7 +141,7 @@ private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEve
     ) {
         Column(Modifier.width(TimeColumn * Caldash.textScale)) {
             when {
-                e.task != null -> TaskMark(e)
+                e.task != null -> TaskMark(e, today)
                 e.allDay || (e.startDate != date && e.endDate != date) ->
                     Text(stringResource(R.string.all_day), style = MaterialTheme.typography.titleSmall, color = c.textSecondary)
                 e.startDate != e.endDate && date == e.startDate ->

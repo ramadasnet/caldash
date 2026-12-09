@@ -456,7 +456,7 @@ private fun MainContent(
                 DashboardView.MONTH, DashboardView.CALDASH -> MonthView(key as YearMonth, today, shownEvents, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
                 DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, shownEvents, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
                 DashboardView.SCHEDULE -> ScheduleView(today, key as LocalDate, now, DashboardViewModel.SCHEDULE_DAYS, events, forecast, settings.temperatureUnit, onEntry, Modifier.fillMaxSize())
-                DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, now, calendars, events, onEntry, Modifier.fillMaxSize())
+                DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, today, now, calendars, events, onEntry, Modifier.fillMaxSize())
             }
         }
     }

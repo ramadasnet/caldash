@@ -22,6 +22,11 @@
         <item quantity="many">+%1$d mais</item>
         <item quantity="other">+%1$d mais</item>
     </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Em atraso há %1$d dia</item>
+        <item quantity="many">Em atraso há %1$d dias</item>
+        <item quantity="other">Em atraso há %1$d dias</item>
+    </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d evento</item>
         <item quantity="many">%1$d eventos</item>

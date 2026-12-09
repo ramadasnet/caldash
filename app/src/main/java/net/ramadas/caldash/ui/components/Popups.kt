@@ -202,7 +202,7 @@ fun DayDetails(date: LocalDate, today: LocalDate, events: List<CalendarEvent>, o
         events.forEach { e ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(f.eventTime(e, date), style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
-                EventChip(e, onClick = { onEvent(e) })
+                EventChip(e, today = today, onClick = { onEvent(e) })
             }
         }
     }

@@ -285,6 +285,15 @@ class LogicTest {
     }
 
     @Test
+    fun overdueTasksCountWholeDays() {
+        assertEquals(1, DashboardRules.overdueDays(task("y", dec7.minusDays(1)), dec7))
+        assertEquals(5, DashboardRules.overdueDays(task("o", dec7.minusDays(5)), dec7))
+        assertEquals(0, DashboardRules.overdueDays(task("t", dec7), dec7))
+        assertEquals(0, DashboardRules.overdueDays(task("d", dec7.minusDays(5), done = true), dec7))
+        assertEquals(0, DashboardRules.overdueDays(task("u", null), dec7))
+    }
+
+    @Test
     fun tasksBeyondHorizonAreHiddenAndUndatedComeFirst() {
         val tasks = listOf(
             task("far", dec7.plusDays(31)), task("soon", dec7.plusDays(2)), task("undated", null),

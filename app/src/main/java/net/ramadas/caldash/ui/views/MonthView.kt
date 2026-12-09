@@ -98,6 +98,7 @@ fun MonthView(
                         val date = gridStart.plusDays((w * 7 + i).toLong())
                         DayCell(
                             date = date,
+                            today = today,
                             inMonth = YearMonth.from(date) == month,
                             isToday = date == today,
                             isPast = date.isBefore(today),
@@ -119,6 +120,7 @@ fun MonthView(
 @Composable
 private fun DayCell(
     date: LocalDate,
+    today: LocalDate,
     inMonth: Boolean,
     isToday: Boolean,
     isPast: Boolean,
@@ -201,6 +203,7 @@ private fun DayCell(
                         EventChip(
                             e,
                             compact = true,
+                            today = today,
                             timeLabel = if (!e.allDay && e.startDate == date && !compact) f.time(e.start) else null,
                             onClick = { onEvent(e) },
                             modifier = Modifier.height(rowHeight - gap),

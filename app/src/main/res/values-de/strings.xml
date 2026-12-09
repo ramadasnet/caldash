@@ -21,6 +21,10 @@
         <item quantity="one">+%1$d weiterer</item>
         <item quantity="other">+%1$d weitere</item>
     </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Seit %1$d Tag überfällig</item>
+        <item quantity="other">Seit %1$d Tagen überfällig</item>
+    </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d Termin</item>
         <item quantity="other">%1$d Termine</item>

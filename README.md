@@ -16,6 +16,7 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 - **Task display**:
   - Tasks with no due date come first, then tasks ordered by due date. Completed tasks come last.
   - Tasks due more than _N_ days ahead are hidden. The default is 30 days, and you can change it in the settings.
+  - Overdue tasks show a small clock badge with the number of days they are overdue.
   - Optionally, tasks can appear in the calendar views as all-day entries instead of in the separate panel. Tasks with no due date, and overdue tasks, then appear on the current dashboard day.
   - **Auto-delete** is optional and off by default. When it is on, Caldash permanently deletes completed tasks that have no due date once they were completed more than _N_ days ago (the default is 30).
     - The tasks are deleted in Google Tasks or in the task app on the device, not only in Caldash.
