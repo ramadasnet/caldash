@@ -121,23 +121,35 @@ struct SettingsView: View {
         }.buttonStyle(.glass)
     }
 
+    private func menuPicker<Value: Hashable, Content: View>(_ title: LocalizedStringKey, selection: Binding<Value>,
+                                                           @ViewBuilder content: () -> Content) -> some View {
+        HStack {
+            Text(title)
+                .accessibilityHidden(true)
+            Spacer()
+            Picker(title, selection: selection, content: content)
+                .pickerStyle(.menu)
+                .labelsHidden()
+        }
+    }
+
     private var layout: some View {
         card("Appearance & display", icon: "sparkles") {
-            Picker("Default view", selection: $dashboard.preferences.defaultPage) {
+            menuPicker("Default view", selection: $dashboard.preferences.defaultPage) {
                 ForEach(DashboardPage.allCases) { Text($0.title).tag($0) }
             }
-            Picker("Theme", selection: $dashboard.preferences.theme) {
+            menuPicker("Theme", selection: $dashboard.preferences.theme) {
                 Text("Glass").tag(DashboardTheme.glass)
                 Text("System").tag(DashboardTheme.system)
                 Text("Starlight").tag(DashboardTheme.starlight)
                 Text("Paper").tag(DashboardTheme.paper)
             }
-            Picker("Appearance", selection: $dashboard.preferences.appearance) {
+            menuPicker("Appearance", selection: $dashboard.preferences.appearance) {
                 Text("System").tag(Appearance.system)
                 Text("Light").tag(Appearance.light)
                 Text("Dark").tag(Appearance.dark)
             }
-            Picker("Dashboard text size", selection: $dashboard.preferences.textSize) {
+            menuPicker("Dashboard text size", selection: $dashboard.preferences.textSize) {
                 Text("Small").tag(DashboardTextSize.small)
                 Text("Default").tag(DashboardTextSize.standard)
                 Text("Large").tag(DashboardTextSize.large)
@@ -150,7 +162,7 @@ struct SettingsView: View {
                 }
             Toggle("Transitions and effects", isOn: $dashboard.preferences.motion)
             Toggle("Auto-hide view and settings buttons", isOn: $dashboard.preferences.autoHideControls)
-            Picker("Keep screen on", selection: $dashboard.preferences.screenMode) {
+            menuPicker("Keep screen on", selection: $dashboard.preferences.screenMode) {
                 Text("Always on").tag(ScreenMode.always)
                 Text("Smart").tag(ScreenMode.smart)
                 Text("Battery saver").tag(ScreenMode.batterySaver)
@@ -188,7 +200,7 @@ struct SettingsView: View {
                 }
                 Toggle("Play alert sound", isOn: $dashboard.preferences.alertSound)
                 if dashboard.preferences.alertSound {
-                    Picker("Sound", selection: $dashboard.preferences.sound) {
+                    menuPicker("Sound", selection: $dashboard.preferences.sound) {
                         Text("Chime").tag(ReminderSound.chime)
                         Text("Marimba").tag(ReminderSound.marimba)
                         Text("Bell").tag(ReminderSound.bell)
