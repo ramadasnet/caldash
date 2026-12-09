@@ -30,7 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        # v6 asks GitHub for the object format and inits a SHA-256 repo with
+        # --object-format=sha256. v4 always inits SHA-1, so fetch fails with
+        # "mismatched algorithms: client sha1; server sha256".
+        uses: actions/checkout@v6
         with:
           # versionCode counts first-parent commits, which a shallow clone cannot do.
           fetch-depth: 0
