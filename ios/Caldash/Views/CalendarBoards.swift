@@ -90,6 +90,7 @@ struct TimelineBoard: View {
     var body: some View {
         let dates = (0..<count).map { dashboard.calendar.addDays($0, to: start) }
         let entries = dashboard.filteredEvents
+        let allDay = dates.map { day in entries.filter { $0.allDay && $0.occurs(on: day, calendar: dashboard.calendar) } }
         VStack(spacing: 6) {
             HStack(alignment: .top, spacing: 0) {
                 Color.clear.frame(width: 45, height: 1)
@@ -99,12 +100,10 @@ struct TimelineBoard: View {
                             .font(.system(size: 12 * design.scale, weight: .semibold, design: design.typography))
                             .lineLimit(1).minimumScaleFactor(0.65)
                         DayForecast(dashboard: dashboard, day: day, compact: false)
-                        ForEach(entries.filter { $0.allDay && $0.occurs(on: day, calendar: dashboard.calendar) }.prefix(4)) { item in
-                            EntryChip(dashboard: dashboard, entry: item, open: open)
-                        }
                     }.padding(.horizontal, 2).frame(maxWidth: .infinity)
                 }
             }.padding(.top, 10)
+            allDayStrip(allDay)
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
@@ -132,6 +131,30 @@ struct TimelineBoard: View {
             }
         }
         .dashboardSurface()
+    }
+
+    @ViewBuilder private func allDayStrip(_ columns: [[DayEntry]]) -> some View {
+        let rows = min(4, columns.map(\.count).max() ?? 0)
+        if rows > 0 {
+            let rowHeight = 19 * design.scale
+            let gap: CGFloat = 4
+            HStack(alignment: .top, spacing: 0) {
+                Color.clear.frame(width: 45, height: 1)
+                ForEach(columns.indices, id: \.self) { index in
+                    ScrollView {
+                        VStack(spacing: gap) {
+                            ForEach(columns[index]) { item in
+                                EntryChip(dashboard: dashboard, entry: item, open: open)
+                                    .frame(height: rowHeight)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: CGFloat(rows) * rowHeight + CGFloat(rows - 1) * gap)
+        }
     }
 
     private func hourLabel(_ hour: Int) -> String {
