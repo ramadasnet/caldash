@@ -1,0 +1,10 @@
+Neu seit 0.8.1:
+
+• Caldash-Ansicht: Monat neben den nächsten fünf Tagen, jetzt Standard
+• Uhr über dem Datum oder davor in derselben Zeile
+• Kalenderlabel antippen blendet den Kalender ein oder aus
+• Überfällige Aufgaben zeigen, wie viele Tage überfällig
+• Aufgaben abhaken bleibt aus, bis Google Tasks oder OpenTasks verbunden ist
+• Höchstens vier Erinnerungs-Pop-ups, weitere über den + Chip
+• Feiertagskalender stehen hinten
+• Nicht stören für Erinnerungen; Schaltflächen blenden sich aus

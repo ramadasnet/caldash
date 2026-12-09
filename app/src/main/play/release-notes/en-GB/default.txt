@@ -1,6 +1,0 @@
-First release of Caldash, a family calendar and task dashboard for tablets.
-
-• Month, next days, schedule and per-calendar views
-• Google Tasks and OpenTasks, next to the calendar or inside it
-• Reminders 60, 30 and 5 minutes before an event
-• Smart screen control, four themes, and a 7-day PRO trial

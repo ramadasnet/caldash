@@ -1,0 +1,10 @@
+What's new since 0.8.1:
+
+• Caldash view: the month beside the next five days, now the default
+• Clock above the date, or before it on the same line
+• Tap a calendar label to hide or show that calendar
+• Overdue tasks show how many days they are late
+• Completing tasks stays off until Google Tasks or OpenTasks is connected
+• At most four reminder popups; add another from the + chip
+• Holiday calendars are listed last
+• Do not disturb for reminders, and header buttons can hide themselves

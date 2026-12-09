@@ -3,6 +3,7 @@
 - For a brief overview of what this project is, how it works and how it should be updated in general, read the file `README-agents.md` first.
 - Editing files: prefer using the harness edit tool, if there's one available.
 - Grep: prefer grep / find_file_by_name / read tools over `grep|find|cat|sed` in exec.
+- The Android Gradle project is in `android/`. Open that directory in Android Studio and run its Gradle wrapper from there.
 
 # Code Style
 
