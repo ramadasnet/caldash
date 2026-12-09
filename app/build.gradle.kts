@@ -1,4 +1,5 @@
 import com.github.triplet.gradle.androidpublisher.ResolutionStrategy
+import java.time.LocalDate
 import java.util.Properties
 
 plugins {
@@ -23,6 +24,29 @@ fun secret(name: String, default: String = ""): String {
     return localProps.getProperty(name) ?: providers.gradleProperty(name).orNull ?: env ?: default
 }
 
+// versionCode = number of commits on the first-parent history of HEAD. Every PR merged into
+// master (merge or squash) adds exactly one first-parent commit, so each merge bumps it by 1.
+// Override with -Pcaldash.versionCode=N (or CALDASH_VERSIONCODE) when git history is unavailable.
+val gitVersionCode: Int = secret("caldash.versionCode").toIntOrNull() ?: run {
+    val shallow = providers.exec { commandLine("git", "rev-parse", "--is-shallow-repository") }
+        .standardOutput.asText.get().trim()
+    check(shallow != "true") { "Shallow git clone: versionCode would be wrong. Fetch full history or set caldash.versionCode." }
+    providers.exec { commandLine("git", "rev-list", "--count", "--first-parent", "HEAD") }
+        .standardOutput.asText.get().trim().toInt()
+}
+
+// versionName = 1.<featureCount>.<YY><DDD> (2-digit year + zero-padded day of year, e.g. 1.4.26350, 1.4.27003). featureCount lives in gradle.properties and is bumped
+// by hand in PRs that ship meaningful new features; year and day are taken from the HEAD commit date
+// (not the build date) so rebuilding the same commit always yields the same version.
+val gitVersionName: String = run {
+    val featureCount = secret("caldash.featureCount").toIntOrNull()
+        ?: error("caldash.featureCount missing or not a number in gradle.properties")
+    val commitDate = providers.exec { commandLine("git", "log", "-1", "--format=%cs") }
+        .standardOutput.asText.get().trim()
+    val date = LocalDate.parse(commitDate)
+    "1.$featureCount.%02d%03d".format(date.year % 100, date.dayOfYear)
+}
+
 android {
     namespace = "net.ramadas.caldash"
     compileSdk {
@@ -33,8 +57,8 @@ android {
         applicationId = "net.ramadas.caldash"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.9.0"
+        versionCode = gitVersionCode
+        versionName = gitVersionName
 
         buildConfigField("String", "WEATHER_URL", "\"${secret("caldash.weatherUrl")}\"")
         buildConfigField("String", "WEATHER_KEY", "\"${secret("caldash.weatherKey")}\"")
