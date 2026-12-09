@@ -35,9 +35,19 @@ object ScreenPolicy {
         return relevant(events).map { it.start.minus(w.lead) }.filter { it.isAfter(now) }.minOrNull()
     }
 
+    /** How late a wake alarm may fire (e.g. after a doze delay) and still count as the start of an awake window. */
+    val WAKE_GRACE: Duration = Duration.ofMinutes(2)
+
+    /** Whether an awake window started within [WAKE_GRACE] before [now], i.e. a wake alarm is due. */
+    fun wakeDue(now: Instant, mode: ScreenMode, events: List<CalendarEvent>): Boolean {
+        val w = windowsFor(mode) ?: return false
+        return relevant(events).map { it.start.minus(w.lead) }.any { !now.isBefore(it) && now.isBefore(it.plus(WAKE_GRACE)) }
+    }
+
     /**
      * Next alarm instant: the earliest wake or reminder, capped at next local midnight so the
      * coordinator reloads its 3-day event window even while the device sleeps in Doze.
+     * Reminders falling in [quiet] hours (Do not disturb) are dropped anyway, so they get no alarm.
      */
     fun nextAlarm(
         now: Instant,
@@ -46,11 +56,12 @@ object ScreenPolicy {
         events: List<CalendarEvent>,
         remindersEnabled: Boolean,
         reminderMinutes: List<Int>,
+        quiet: (Instant) -> Boolean = { false },
     ): Instant? {
         val activeReminders = remindersEnabled && reminderMinutes.isNotEmpty()
         if (mode == ScreenMode.ALWAYS_ON && !activeReminders) return null
         val nextWake = nextWake(now, mode, events)
-        val nextReminder = if (activeReminders) ReminderPlanner.next(now, events, reminderMinutes) else null
+        val nextReminder = if (activeReminders) ReminderPlanner.next(now, events, reminderMinutes, quiet) else null
         val rollover = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
         return listOfNotNull(nextWake, nextReminder, rollover).minOrNull()
     }
@@ -88,8 +99,9 @@ object ReminderPlanner {
             .sortedBy { it.event.start }
             .toList()
 
-    fun next(now: Instant, events: List<CalendarEvent>, offsets: List<Int>): Instant? =
-        all(events, offsets).map { it.triggerAt }.filter { it.isAfter(now) }.minOrNull()
+    /** Next reminder trigger after [now], skipping those that fall in [quiet] hours. */
+    fun next(now: Instant, events: List<CalendarEvent>, offsets: List<Int>, quiet: (Instant) -> Boolean = { false }): Instant? =
+        all(events, offsets).map { it.triggerAt }.filter { it.isAfter(now) && !quiet(it) }.minOrNull()
 
     /**
      * The popup queue after time passes or new reminders fire. Only the first reminder is on screen.

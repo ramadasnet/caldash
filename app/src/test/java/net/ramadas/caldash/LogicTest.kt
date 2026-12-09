@@ -381,6 +381,30 @@ class LogicTest {
     }
 
     @Test
+    fun nextAlarmSkipsRemindersInQuietHours() {
+        val now = at(14, 0, dec7)
+        val e = listOf(timed(at(16, 0, dec7), at(17, 0, dec7)))
+        val quietAround1555: (Instant) -> Boolean = { !it.isBefore(at(15, 50, dec7)) && it.isBefore(at(16, 0, dec7)) }
+        // Battery saver wakes at 15:59; the 5-minute reminder at 15:55 is quiet, so no alarm for it.
+        assertEquals(at(15, 55, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.BATTERY_SAVER, e, true, listOf(5)))
+        assertEquals(at(15, 59, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.BATTERY_SAVER, e, true, listOf(5), quietAround1555))
+        // A later reminder outside quiet hours is still scheduled.
+        assertEquals(at(15, 45, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, e, true, listOf(5, 15), quietAround1555))
+    }
+
+    @Test
+    fun wakeIsDueOnlyRightAfterAnAwakeWindowStarts() {
+        val e = listOf(event("a", t0, t0 + min(60)))
+        // Smart mode opens its window 30 minutes before the event.
+        assertFalse(ScreenPolicy.wakeDue(t0 - min(31), ScreenMode.SMART, e))
+        assertTrue(ScreenPolicy.wakeDue(t0 - min(30), ScreenMode.SMART, e))
+        assertTrue(ScreenPolicy.wakeDue(t0 - min(29), ScreenMode.SMART, e))
+        // A 5-minute reminder alarm inside the window is not a wake alarm.
+        assertFalse(ScreenPolicy.wakeDue(t0 - min(5), ScreenMode.SMART, e))
+        assertFalse(ScreenPolicy.wakeDue(t0 - min(30), ScreenMode.ALWAYS_ON, e))
+    }
+
+    @Test
     fun doNotDisturbClearsRealRemindersButKeepsPreview() {
         val real = ReminderPlanner.Reminder(event("real", t0, t0 + min(60)), 5, t0 - min(5))
         val preview = ReminderPlanner.Reminder(event("preview-1", t0, t0 + min(60)), 5, t0 - min(5), preview = true)
