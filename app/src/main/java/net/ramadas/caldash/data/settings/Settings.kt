@@ -1,6 +1,6 @@
 package net.ramadas.caldash.data.settings
 
-enum class DashboardView { MONTH, FIVE_DAYS, SCHEDULE, PER_CALENDAR, CALDASH }
+enum class DashboardView { CALDASH, MONTH, FIVE_DAYS, SCHEDULE, PER_CALENDAR }
 
 enum class ScreenMode { ALWAYS_ON, SMART, BATTERY_SAVER }
 
@@ -45,7 +45,7 @@ data class Settings(
     val autoHideControls: Boolean = false,
     val weatherEnabled: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
-    val defaultView: DashboardView = DashboardView.MONTH,
+    val defaultView: DashboardView = DashboardView.CALDASH,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themeStyle: ThemeStyle = ThemeStyle.MATERIAL,
     val fontSize: FontSize = FontSize.DEFAULT,

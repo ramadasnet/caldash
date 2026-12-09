@@ -480,11 +480,11 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
         Text(stringResource(R.string.default_view), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
         ChoiceRow(
             listOf(
+                DashboardView.CALDASH to stringResource(R.string.view_caldash),
                 DashboardView.MONTH to stringResource(R.string.view_month),
                 DashboardView.FIVE_DAYS to stringResource(R.string.view_five_days),
                 DashboardView.SCHEDULE to stringResource(R.string.view_schedule),
                 DashboardView.PER_CALENDAR to stringResource(R.string.view_per_calendar),
-                DashboardView.CALDASH to stringResource(R.string.view_caldash),
             ),
             settings.defaultView,
         ) { v -> onUpdate { it.copy(defaultView = v) } }

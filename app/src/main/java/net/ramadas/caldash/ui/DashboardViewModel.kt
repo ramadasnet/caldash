@@ -52,7 +52,7 @@ import java.util.Locale
  * follow midnight and the automatic switch to tomorrow until the user pages away.
  */
 data class NavState(
-    val view: DashboardView = DashboardView.MONTH,
+    val view: DashboardView = DashboardView.CALDASH,
     val monthOffset: Long = 0,
     val fiveDayOffset: Long = 0,
     val perCalendarOffset: Long = 0,

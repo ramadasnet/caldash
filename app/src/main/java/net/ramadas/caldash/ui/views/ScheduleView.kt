@@ -67,7 +67,7 @@ fun ScheduleView(
             .map { d -> d to events.filter { it.occursOn(d) && (d != today || it.allDay || it.end.isAfter(now)) } }
             .filter { (d, l) -> l.isNotEmpty() || d == startDay }
     }
-    val headerBackground = c.textPrimary.copy(alpha = if (c.isDark) 0.08f else 0.05f).compositeOver(c.surface)
+    val headerBackground = c.textPrimary.copy(alpha = if (c.isDark) 0.08f else 0.02f).compositeOver(c.surface)
     Box(modifier.card()) {
         LazyColumn(
             Modifier.fillMaxSize(),

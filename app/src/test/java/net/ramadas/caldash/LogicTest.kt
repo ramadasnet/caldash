@@ -200,6 +200,17 @@ class LogicTest {
     }
 
     @Test
+    fun holidayCalendarsAreDetectedAndSortLast() {
+        listOf("Holidays in Germany", "Feiertage in Deutschland", "Jours fériés en France", "Feriados em Portugal", "Días festivos")
+            .forEach { assertTrue(CalendarRepository.isHolidayCalendar(it)) }
+        listOf("Family", "Work").forEach { assertFalse(CalendarRepository.isHolidayCalendar(it)) }
+        assertEquals(
+            listOf("Anna", "Family", "Holidays"),
+            listOf("Holidays", "Anna", "Family").sortedBy { CalendarRepository.isHolidayCalendar(it) },
+        )
+    }
+
+    @Test
     fun weatherParsesMultiweatherResponses() {
         val now = """{"provider":"openmeteo","latitude":52.37,"longitude":4.9,"condition":"heavy-rain","isDay":false,
             "temperature":8.4,"feelsLike":5.7,"cloudCover":100,"precipitationProbability":null,"aqi":2}"""
