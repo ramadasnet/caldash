@@ -243,7 +243,8 @@ fun CaldashRoot(
                             }
                         }
                     }
-                    val showCaldash = nav.view == DashboardView.CALDASH
+                    val calendarsReady = calendarPermission && (!data.loaded || data.visibleCalendars.isNotEmpty())
+                    val showCaldash = nav.view == DashboardView.CALDASH && calendarsReady
                     val showSidePanel = showTasks || showCaldash
                     var panelIsCaldash by remember { mutableStateOf(showCaldash) }
                     if (showSidePanel) panelIsCaldash = showCaldash
@@ -272,10 +273,10 @@ fun CaldashRoot(
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             body(Modifier.weight(1f).fillMaxWidth())
-                            if (showTasks || nav.view == DashboardView.CALDASH) {
+                            if (showSidePanel) {
                                 Spacer(Modifier.height(16.dp.spaced()))
                                 ScaledText(textScale) {
-                                    if (nav.view == DashboardView.CALDASH) CaldashPanel(
+                                    if (showCaldash) CaldashPanel(
                                         today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
                                         tasks, settings.allowTaskCompletion, vm::openTask,
                                         { vm.setTaskCompleted(it, !it.completed) },
