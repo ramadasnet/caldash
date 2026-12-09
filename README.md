@@ -59,7 +59,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ./gradlew :app:installDebug           # build and install on a connected device
 ./gradlew :app:testDebugUnitTest      # unit tests (screen policy, reminders, layout, weather parsing, trial)
 ./gradlew :app:assembleRelease        # release build with R8 minification and resource shrinking
-./gradlew :app:bundleRelease          # signed app bundle for Google Play (app/build/outputs/bundle/release)
+./gradlew :app:bundleRelease          # app bundle (signed when the upload key is configured)
 ```
 
 Debug builds have a **Simulate PRO** switch at the bottom of the settings screen.
@@ -91,16 +91,7 @@ Refreshing:
 - Only while the screen is on. When the screen turns off the refresh pauses, and when it comes back on Caldash fetches straight away if the weather is older than an hour.
 - The last response is cached on the device, so restarting the app doesn't cause an extra request. Cached weather older than 6 hours isn't shown.
 
-### Release signing
-
-Google Play uses Play App Signing: Caldash is signed with an upload key, and Google re-signs it with the app signing key. Set the upload key in `local.properties` (or as Gradle properties or environment variables). Without it, release builds are unsigned:
-
-```properties
-caldash.signing.storeFile=/path/to/upload-key.jks
-caldash.signing.storePassword=YOUR_STORE_PASSWORD
-caldash.signing.keyAlias=upload
-caldash.signing.keyPassword=YOUR_KEY_PASSWORD
-```
+Release signing and Play publishing are in [Release and publishing](#release-and-publishing).
 
 ### Google Tasks (OAuth)
 
@@ -146,6 +137,47 @@ app/src/main/java/net/ramadas/caldash/
   system/                  Screen and reminder policies, alarms, wake/lock, sounds, launcher alias
   ui/                      Compose UI: theme, header, four views, popups, settings
 ```
+
+## Release and publishing
+
+Google Play uses Play App Signing. Caldash is signed with a PKCS#12 upload key (alias `upload`), and Google re-signs the app with the app signing key. The same lookup as the weather settings applies: `local.properties` (git-ignored), a Gradle property (`-P` or `gradle.properties`), or an environment variable. Dots become underscores, and a capital letter inside a word gains an underscore (`caldash.signing.storeFile` is `CALDASH_SIGNING_STORE_FILE`, `caldash.play.serviceAccountFile` is `CALDASH_PLAY_SERVICE_ACCOUNT_FILE`). The older name without those extra underscores is still accepted.
+
+```properties
+caldash.signing.storeFile=/path/to/upload-key.p12
+caldash.signing.storePassword=YOUR_STORE_PASSWORD
+caldash.signing.keyAlias=upload
+caldash.signing.keyPassword=YOUR_KEY_PASSWORD
+caldash.play.serviceAccountFile=/path/to/play-service-account.json
+```
+
+If the four signing properties are absent, `bundleRelease` still assembles an unsigned bundle, so a development machine can build a release without the upload key. Do not commit the keystore or the service-account JSON. `*.p12` and `*.jks` are git-ignored.
+
+[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `app/src/main/play/release-notes/en-GB/default.txt` and `de-DE/default.txt` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
+
+When `caldash.play.serviceAccountFile` is set, `resolutionStrategy` is `AUTO`. Publishing then sets `versionCode` to one higher than the highest code already on any track, so each upload is newer than what Play has. That replaces the git `versionCode` for the upload. Without the service account, `bundleRelease` keeps the git `versionCode` (the first-parent commit count, or `caldash.versionCode`) and does not call Play. The publish workflow checks out full history, because a shallow clone cannot compute that count, and it sets the service-account secret, so a tag publish uses `AUTO`.
+
+R8 minification is on for release. AGP packs `mapping.txt` into the bundle, and Play reads that mapping when the bundle is published. GPP does not upload a separate mapping file for an app bundle.
+
+```sh
+./gradlew :app:bundleRelease     # build the AAB (app/build/outputs/bundle/release)
+./gradlew :app:publishBundle     # upload it; add --track alpha|beta|production to leave internal
+./gradlew :app:publishListing    # upload the text listing under app/src/main/play
+./gradlew :app:promoteArtifact   # e.g. --from-track internal --promote-track beta
+```
+
+For a new app, the first AAB has to be uploaded manually in Play Console. The Play Developer API cannot register an app that has never had an artifact. After that, Gradle can publish once a service account with access to the app is invited in Play Console.
+
+Pushing a tag that matches `v*` runs `.github/workflows/publish.yml` on JDK 21. It runs `:app:testDebugUnitTest`, then publishes a signed bundle to the internal track. `workflow_dispatch` can target `internal`, `alpha`, `beta` or `production`. The workflow reads these repository secrets, and none of them belong in the repo:
+
+| Secret | Use |
+| --- | --- |
+| `CALDASH_UPLOAD_KEYSTORE_BASE64` | Base64 of the PKCS#12 upload key |
+| `CALDASH_UPLOAD_STORE_PASSWORD` | Keystore password |
+| `CALDASH_UPLOAD_KEY_PASSWORD` | Key password (alias `upload`) |
+| `CALDASH_PLAY_SERVICE_ACCOUNT_JSON` | Play Developer API service-account JSON |
+| `CALDASH_WEATHER_URL` | Weather service URL baked into the release |
+| `CALDASH_WEATHER_CLIENT_ID` | Weather client id |
+| `CALDASH_WEATHER_KEY` | Weather signing key |
 
 ## Known limitations
 

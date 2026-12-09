@@ -184,8 +184,10 @@
     <string name="allow_event_editing_desc">Shows an Edit button that opens your calendar app.</string>
     <string name="allow_task_completion">Allow completing tasks</string>
     <string name="allow_task_completion_desc">Tap a task to mark it as done or not done.</string>
+    <string name="allow_task_completion_no_tasks">Connect Google Tasks or OpenTasks first.</string>
 
     <string name="about">About</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="calendar_not_synced">Not synced to this device yet. Select it to start syncing.</string>
     <string name="calendar_sync_started">Syncing %1$s… Events appear as soon as they arrive.</string>
     <string name="calendar_sync_failed">Could not turn on sync for %1$s.</string>

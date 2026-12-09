@@ -1,5 +1,9 @@
 package net.ramadas.caldash.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -27,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
@@ -42,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,8 +64,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -164,7 +174,7 @@ fun SettingsScreen(
             item { ScreenSection(settings, env, actions, onUpdate) }
             item { RemindersSection(settings, env, actions, onUpdate) }
             item { WeatherSection(settings, entitlement, env, actions, onUpdate, onUpgrade) }
-            item { EditingSection(settings, onUpdate) }
+            item { EditingSection(settings, tasks, onUpdate) }
             item { AboutSection(settings, onUpdate) }
         }
     }
@@ -208,6 +218,20 @@ private fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect:
                 leadingIcon = if (value == selected) ({ Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) }) else null,
             )
         }
+    }
+}
+
+/** A round icon button sized and coloured like the selected input chips next to it. */
+@Composable
+private fun ChipIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(32.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription, Modifier.size(18.dp)) }
     }
 }
 
@@ -591,20 +615,30 @@ private fun RemindersSection(settings: Settings, env: SettingsEnv, actions: Sett
                     trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.remove), Modifier.size(16.dp)) },
                 )
             }
-            var input by remember { mutableStateOf("") }
-            OutlinedTextField(
-                value = input,
-                onValueChange = { v -> input = v.filter(Char::isDigit).take(4) },
-                label = { Text(stringResource(R.string.minutes)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.width(140.dp),
-            )
-            TextButton(onClick = {
-                val m = input.toIntOrNull()
-                if (m != null && m in 1..1440) onUpdate { s -> s.copy(reminderMinutes = (s.reminderMinutes + m).distinct().sortedDescending()) }
-                input = ""
-            }) { Text(stringResource(R.string.add)) }
+            var adding by remember { mutableStateOf(false) }
+            if (adding) {
+                var input by remember { mutableStateOf("") }
+                val focus = remember { FocusRequester() }
+                fun confirm() {
+                    input.toIntOrNull()?.let { m -> onUpdate { s -> s.withReminder(m) } }
+                    adding = false
+                }
+                BackHandler { adding = false }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { v -> input = v.filter(Char::isDigit).take(4) },
+                    label = { Text(stringResource(R.string.minutes)) },
+                    singleLine = true,
+                    isError = input.toIntOrNull()?.let { it !in 1..Settings.MAX_REMINDER_MINUTES || it in settings.reminderMinutes } ?: false,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { confirm() }),
+                    modifier = Modifier.width(140.dp).focusRequester(focus),
+                )
+                ChipIconButton(Icons.Filled.Check, stringResource(android.R.string.ok), ::confirm)
+            } else if (settings.reminderMinutes.size < Settings.MAX_REMINDERS) {
+                ChipIconButton(Icons.Filled.Add, stringResource(R.string.add)) { adding = true }
+            }
         }
         ToggleRow(stringResource(R.string.reminder_sound), settings.reminderSoundEnabled) { v -> onUpdate { it.copy(reminderSoundEnabled = v) } }
         if (settings.reminderSoundEnabled) {
@@ -679,23 +713,44 @@ private fun WeatherSection(
 }
 
 @Composable
-private fun EditingSection(settings: Settings, onUpdate: ((Settings) -> Settings) -> Unit) {
+private fun EditingSection(settings: Settings, tasks: TasksState, onUpdate: ((Settings) -> Settings) -> Unit) {
     Section(stringResource(R.string.editing), stringResource(R.string.editing_subtitle)) {
         ToggleRow(stringResource(R.string.allow_event_editing), settings.allowEventEditing, stringResource(R.string.allow_event_editing_desc)) { v -> onUpdate { it.copy(allowEventEditing = v) } }
-        ToggleRow(stringResource(R.string.allow_task_completion), settings.allowTaskCompletion, stringResource(R.string.allow_task_completion_desc)) { v -> onUpdate { it.copy(allowTaskCompletion = v) } }
+        val hasTasks = tasks.hasSource(settings.googleTasksAccount)
+        ToggleRow(
+            stringResource(R.string.allow_task_completion),
+            settings.allowTaskCompletion && hasTasks,
+            stringResource(if (hasTasks) R.string.allow_task_completion_desc else R.string.allow_task_completion_no_tasks),
+            enabled = hasTasks,
+        ) { v -> onUpdate { it.copy(allowTaskCompletion = v) } }
     }
 }
 
 @Composable
 private fun AboutSection(settings: Settings, onUpdate: ((Settings) -> Settings) -> Unit) {
     val c = Caldash.colors
+    val context = LocalContext.current
     Section(stringResource(R.string.about)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Caldash ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
             if (BuildConfig.DEBUG) Pill("debug", c.today)
+        }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pressable {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+                } catch (_: ActivityNotFoundException) {
+                    // No browser available to show the policy.
+                }
+            }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.privacy_policy), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
         }
         if (BuildConfig.DEBUG) {
             ToggleRow("Simulate PRO (debug builds only)", settings.debugForcePro) { v -> onUpdate { it.copy(debugForcePro = v) } }
         }
     }
 }
+
+private const val PRIVACY_POLICY_URL = "https://caldash.ramadas.net/privacy"

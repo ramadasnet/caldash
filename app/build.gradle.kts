@@ -1,3 +1,4 @@
+import com.github.triplet.gradle.androidpublisher.ResolutionStrategy
 import java.time.LocalDate
 import java.util.Properties
 
@@ -5,6 +6,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.play.publisher)
 }
 
 val localProps = Properties().apply {
@@ -12,8 +14,15 @@ val localProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-fun secret(name: String, default: String = ""): String =
-    (localProps.getProperty(name) ?: providers.gradleProperty(name).orNull ?: System.getenv(name.uppercase().replace('.', '_')) ?: default)
+fun secret(name: String, default: String = ""): String {
+    // caldash.play.serviceAccountFile -> CALDASH_PLAY_SERVICE_ACCOUNT_FILE, and the older
+    // CALDASH_PLAY_SERVICEACCOUNTFILE form so existing weather env vars keep working.
+    val env = sequenceOf(name.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2"), name)
+        .map { it.uppercase().replace('.', '_') }
+        .distinct()
+        .firstNotNullOfOrNull { System.getenv(it) }
+    return localProps.getProperty(name) ?: providers.gradleProperty(name).orNull ?: env ?: default
+}
 
 // versionCode = number of commits on the first-parent history of HEAD. Every PR merged into
 // master (merge or squash) adds exactly one first-parent commit, so each merge bumps it by 1.
@@ -57,13 +66,15 @@ android {
         buildConfigField("String", "PRO_PRODUCT_ID", "\"caldash_pro\"")
     }
 
-    // Release signing (the upload key for Play App Signing), only when configured.
+    // Release signing (PKCS#12 upload key for Play App Signing). Absent credentials
+    // leave the release build unsigned so local builds still assemble.
     val releaseSigning = secret("caldash.signing.storeFile").takeIf { it.isNotBlank() }?.let { store ->
         signingConfigs.create("release") {
             storeFile = file(store)
             storePassword = secret("caldash.signing.storePassword")
-            keyAlias = secret("caldash.signing.keyAlias")
+            keyAlias = secret("caldash.signing.keyAlias").ifBlank { "upload" }
             keyPassword = secret("caldash.signing.keyPassword")
+            storeType = "pkcs12"
         }
     }
 
@@ -89,6 +100,21 @@ android {
     androidResources {
         localeFilters += listOf("en", "de", "nl", "fr", "es", "pt")
         generateLocaleConfig = true
+    }
+}
+
+// Play Console publishing. The publish tasks are always registered. Credentials are
+// read only when present, so a machine without them can still configure and build.
+val playAccount = secret("caldash.play.serviceAccountFile")
+play {
+    track.set("internal")
+    defaultToAppBundles.set(true)
+    if (playAccount.isNotBlank()) {
+        serviceAccountCredentials.set(file(playAccount))
+        // Ask Play for the highest versionCode on any track and use the next one.
+        // This task calls the API, so it stays off unless a service account is configured.
+        // Local bundles then keep defaultConfig.versionCode.
+        resolutionStrategy.set(ResolutionStrategy.AUTO)
     }
 }
 

@@ -182,8 +182,10 @@
     <string name="allow_event_editing_desc">Zeigt eine Schaltfläche „Bearbeiten“, die deine Kalender-App öffnet.</string>
     <string name="allow_task_completion">Abhaken von Aufgaben erlauben</string>
     <string name="allow_task_completion_desc">Tippe auf eine Aufgabe, um sie als erledigt oder nicht erledigt zu markieren.</string>
+    <string name="allow_task_completion_no_tasks">Verbinde zuerst Google Tasks oder OpenTasks.</string>
 
     <string name="about">Über</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="calendar_not_synced">Noch nicht mit diesem Gerät synchronisiert. Auswählen, um die Synchronisierung zu starten.</string>
     <string name="calendar_sync_started">%1$s wird synchronisiert … Termine erscheinen, sobald sie da sind.</string>
     <string name="calendar_sync_failed">Synchronisierung für %1$s konnte nicht aktiviert werden.</string>

@@ -182,8 +182,10 @@
     <string name="allow_event_editing_desc">Toont een knop Bewerken die je agenda-app opent.</string>
     <string name="allow_task_completion">Taken afvinken toestaan</string>
     <string name="allow_task_completion_desc">Tik op een taak om die als voltooid of niet voltooid te markeren.</string>
+    <string name="allow_task_completion_no_tasks">Koppel eerst Google Tasks of OpenTasks.</string>
 
     <string name="about">Over</string>
+    <string name="privacy_policy">Privacybeleid</string>
     <string name="calendar_not_synced">Nog niet gesynchroniseerd met dit apparaat. Selecteer om te synchroniseren.</string>
     <string name="calendar_sync_started">%1$s wordt gesynchroniseerd… Afspraken verschijnen zodra ze binnen zijn.</string>
     <string name="calendar_sync_failed">Synchronisatie voor %1$s kon niet worden ingeschakeld.</string>

@@ -44,7 +44,8 @@ class SettingsRepository(context: Context) {
             screenMode = enumOr(this[K.screenMode], d.screenMode),
             remindersEnabled = this[K.remindersEnabled] ?: d.remindersEnabled,
             reminderMinutes = this[K.reminderMinutes]?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
-                ?.filter { it > 0 }?.distinct()?.sortedDescending() ?: d.reminderMinutes,
+                ?.filter { it in 1..Settings.MAX_REMINDER_MINUTES }?.distinct()?.sortedDescending()?.take(Settings.MAX_REMINDERS)
+                ?: d.reminderMinutes,
             reminderSoundEnabled = this[K.reminderSoundEnabled] ?: d.reminderSoundEnabled,
             reminderSound = enumOr(this[K.reminderSound], d.reminderSound),
             dndEnabled = this[K.dndEnabled] ?: d.dndEnabled,

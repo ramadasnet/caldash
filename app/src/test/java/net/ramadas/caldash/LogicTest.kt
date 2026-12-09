@@ -14,6 +14,7 @@ import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.tasks.TaskCleanup
+import net.ramadas.caldash.data.tasks.TasksState
 import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.views.TimelineLayout
 import androidx.compose.ui.graphics.Color
@@ -411,5 +412,25 @@ class LogicTest {
         assertTrue(ReminderPlanner.queue(t0 - min(4), listOf(real), emptyList(), quiet = true).isEmpty())
         assertEquals(listOf(preview), ReminderPlanner.queue(t0 - min(4), listOf(preview), emptyList(), quiet = true))
         assertTrue(ReminderPlanner.queue(t0, listOf(preview), emptyList(), quiet = true).isEmpty())
+    }
+
+    @Test
+    fun taskSourceNeedsGoogleAccountOrReadableOpenTasks() {
+        assertFalse(TasksState().hasSource(null))
+        assertTrue(TasksState().hasSource("me@example.com"))
+        assertFalse(TasksState(openTasksAvailable = true).hasSource(null))
+        assertTrue(TasksState(openTasksAvailable = true, openTasksPermission = true).hasSource(null))
+    }
+
+    @Test
+    fun remindersStopAtFourAndSkipInvalidOrDuplicateMinutes() {
+        val d = Settings()
+        assertEquals(listOf(60, 30, 5), d.reminderMinutes)
+        val four = d.withReminder(15)
+        assertEquals(listOf(60, 30, 15, 5), four.reminderMinutes)
+        assertEquals(four, four.withReminder(10))
+        assertEquals(d, d.withReminder(30))
+        assertEquals(d, d.withReminder(0))
+        assertEquals(d, d.withReminder(Settings.MAX_REMINDER_MINUTES + 1))
     }
 }

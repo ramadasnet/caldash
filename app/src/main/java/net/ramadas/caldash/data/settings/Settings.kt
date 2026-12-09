@@ -58,8 +58,15 @@ data class Settings(
     val proPurchased: Boolean = false,
     val debugForcePro: Boolean = false,
 ) {
+    /** Adds a reminder [minutes] before events, unless it is out of range, already there, or the list is full. */
+    fun withReminder(minutes: Int): Settings =
+        if (minutes !in 1..MAX_REMINDER_MINUTES || minutes in reminderMinutes || reminderMinutes.size >= MAX_REMINDERS) this
+        else copy(reminderMinutes = (reminderMinutes + minutes).sortedDescending())
+
     companion object {
         val DEFAULT_REMINDERS = listOf(60, 30, 5)
+        const val MAX_REMINDERS = 4
+        const val MAX_REMINDER_MINUTES = 1440
         const val DEFAULT_TASK_HORIZON = 30
         const val DEFAULT_AUTO_DELETE_DAYS = 30
         const val DEFAULT_DND_START = 22 * 60
