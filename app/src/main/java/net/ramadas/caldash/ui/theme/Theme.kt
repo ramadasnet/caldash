@@ -230,21 +230,29 @@ fun Color.legibleOn(background: Color, minContrast: Float = 4.5f): Color {
 val CaldashColors.dialog: Color get() = card.compositeOver(surface)
 
 @Immutable
-data class ChipColors(val background: Color, val content: Color, val border: Color?)
+data class ChipColors(val background: Color, val content: Color, val border: Color?, val solid: Boolean = false)
+
+@Immutable
+data class BadgeColors(val background: Color, val content: Color)
+
+/** Overdue pill colours: translucent on cards, opaque contrasting pill on solid chips. */
+fun CaldashColors.overdueBadge(onSolid: Boolean): BadgeColors =
+    if (onSolid) BadgeColors(surface, today.legibleOn(surface))
+    else BadgeColors(today.copy(alpha = 0.15f), today)
 
 /** Event chip colours for the current style. [solid] is used for all-day and multi-day events. */
 fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when {
-    solid && chipMode != ChipMode.OUTLINED -> ChipColors(color, color.onColor(), null)
-    chipMode == ChipMode.SOLID -> ChipColors(color, color.onColor(), null)
+    solid && chipMode != ChipMode.OUTLINED -> ChipColors(color, color.onColor(), null, solid = true)
+    chipMode == ChipMode.SOLID -> ChipColors(color, color.onColor(), null, solid = true)
     chipMode == ChipMode.TRANSLUCENT -> ChipColors(
         color.copy(alpha = if (isDark) 0.32f else 0.22f),
         if (isDark) textPrimary else lerp(color, Color.Black, 0.5f), null,
     )
-    chipMode == ChipMode.PASTEL -> if (isDark) ChipColors(lerp(color, Color.Black, 0.35f), Color.White, null)
+    chipMode == ChipMode.PASTEL -> if (isDark) ChipColors(lerp(color, Color.Black, 0.35f), Color.White, null, solid = true)
     else ChipColors(lerp(color, Color.White, 0.6f), Color(0xFF2D2A32), null)
     // Paper: the calendar colour (already near-greyscale via tint()) fills solid chips and washes
     // outlined ones, with an ink border, so calendars stay apart like on a colour e-ink panel.
-    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(color, color.legibleContent(), textPrimary.copy(alpha = 0.7f))
+    chipMode == ChipMode.OUTLINED -> if (solid) ChipColors(color, color.legibleContent(), textPrimary.copy(alpha = 0.7f), solid = true)
     else ChipColors(color.copy(alpha = if (isDark) 0.35f else 0.3f).compositeOver(card), textPrimary, lerp(color, textPrimary, 0.5f))
     isDark -> ChipColors(color.copy(alpha = 0.28f).compositeOver(Color(0xFF212429)), Color(0xFFF1EEE8), null)
     else -> ChipColors(color.copy(alpha = 0.18f).compositeOver(Color.White), lerp(Color.Black, color, 0.55f), null)

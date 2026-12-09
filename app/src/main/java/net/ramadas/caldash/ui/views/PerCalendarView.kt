@@ -128,7 +128,7 @@ private fun CalendarColumn(
                     Box(Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color))
                     Spacer(Modifier.width(10.dp.spaced()))
                     Column {
-                        if (e.task != null) TaskMark(e, today)
+                        if (e.task != null) TaskMark(e, today, onSolid = chip.solid)
                         else Text(f.eventTime(e, day), style = MaterialTheme.typography.labelMedium, color = chip.content.copy(alpha = 0.8f))
                         Text(
                             e.title.ifBlank { stringResource(R.string.untitled_event) },

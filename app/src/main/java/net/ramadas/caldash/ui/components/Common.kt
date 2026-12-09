@@ -60,6 +60,7 @@ import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.extraRoom
 import net.ramadas.caldash.ui.theme.motion
 import net.ramadas.caldash.ui.theme.onColor
+import net.ramadas.caldash.ui.theme.overdueBadge
 import net.ramadas.caldash.ui.theme.springy
 import java.time.LocalDate
 
@@ -103,25 +104,31 @@ fun ColorDot(color: Color, size: Dp = 10.dp, modifier: Modifier = Modifier) {
 
 /** Small clock badge with the number of whole days an open task is overdue. */
 @Composable
-fun OverdueBadge(task: TaskItem, today: LocalDate, compact: Boolean = false, modifier: Modifier = Modifier) {
+fun OverdueBadge(
+    task: TaskItem,
+    today: LocalDate,
+    compact: Boolean = false,
+    onSolid: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     val days = DashboardRules.overdueDays(task, today)
     if (days == 0) return
-    val c = Caldash.colors
+    val badge = Caldash.colors.overdueBadge(onSolid)
     val description = pluralStringResource(R.plurals.overdue_days, days, days)
     Row(
         modifier
             .clearAndSetSemantics { contentDescription = description }
             .clip(RoundedCornerShape(50))
-            .background(c.today.copy(alpha = 0.15f))
+            .background(badge.background)
             .padding(horizontal = if (compact) 4.dp else 6.dp, vertical = if (compact) 0.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(CaldashIcons.Overdue, null, tint = c.today, modifier = Modifier.size(if (compact) 10.dp else 12.dp))
+        Icon(CaldashIcons.Overdue, null, tint = badge.content, modifier = Modifier.size(if (compact) 10.dp else 12.dp))
         Spacer(Modifier.width(if (compact) 2.dp else 3.dp))
         Text(
             days.toString(),
             style = (if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium).copy(lineHeight = if (compact) 12.sp else 16.sp),
-            color = c.today,
+            color = badge.content,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -183,7 +190,7 @@ fun EventChip(
         )
         if (task != null && today != null && DashboardRules.overdueDays(task, today) > 0) {
             Spacer(Modifier.width(4.dp))
-            OverdueBadge(task, today, compact = compact)
+            OverdueBadge(task, today, compact = compact, onSolid = chip.solid)
         }
     }
 }
@@ -200,7 +207,7 @@ fun TaskRing(done: Boolean, color: Color, size: Dp) {
 
 /** "Task" label used where events show their time. */
 @Composable
-fun TaskMark(event: CalendarEvent, today: LocalDate, stackOverdue: Boolean = false) {
+fun TaskMark(event: CalendarEvent, today: LocalDate, stackOverdue: Boolean = false, onSolid: Boolean = false) {
     val color = Color(event.color)
     val task = event.task
     val overdue = task != null && DashboardRules.overdueDays(task, today) > 0
@@ -215,7 +222,7 @@ fun TaskMark(event: CalendarEvent, today: LocalDate, stackOverdue: Boolean = fal
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            OverdueBadge(task, today, compact = true)
+            OverdueBadge(task, today, compact = true, onSolid = onSolid)
         }
         return
     }
@@ -229,7 +236,7 @@ fun TaskMark(event: CalendarEvent, today: LocalDate, stackOverdue: Boolean = fal
         )
         if (task != null && overdue) {
             Spacer(Modifier.width(6.dp))
-            OverdueBadge(task, today, compact = true)
+            OverdueBadge(task, today, compact = true, onSolid = onSolid)
         }
     }
 }

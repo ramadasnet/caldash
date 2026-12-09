@@ -15,6 +15,7 @@ import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.TaskListInfo
 import net.ramadas.caldash.data.TaskSourceType
+import net.ramadas.caldash.data.settings.ThemeStyle
 import net.ramadas.caldash.data.tasks.GoogleTasksStatus
 import net.ramadas.caldash.data.tasks.TaskCleanup
 import net.ramadas.caldash.data.tasks.TasksState
@@ -22,9 +23,12 @@ import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.components.periodBarTrailingBudget
 import net.ramadas.caldash.ui.views.TimelineLayout
 import androidx.compose.ui.graphics.Color
+import net.ramadas.caldash.ui.theme.caldashColors
+import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.contrast
 import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
+import net.ramadas.caldash.ui.theme.overdueBadge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -327,6 +331,24 @@ class LogicTest {
         // Non-yielding trailing (day weather) still reserves minimum width for the title.
         assertEquals(360, periodBarTrailingBudget(totalWidth = 700, navWidth = 220, titleWidth = 0, trailingYields = false, minTitleWidth = 120))
         assertEquals(0, periodBarTrailingBudget(totalWidth = 300, navWidth = 220, titleWidth = 0, trailingYields = false, minTitleWidth = 120))
+    }
+
+    @Test
+    fun overdueBadgeMaintainsContrastOnSolidChipsAcrossThemes() {
+        ThemeStyle.entries.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                val colors = caldashColors(style, dark)
+                val badge = colors.overdueBadge(onSolid = true)
+                assertTrue(
+                    "Low contrast for $style dark=$dark",
+                    contrast(badge.content, badge.background) >= 4.5f,
+                )
+            }
+        }
+        // Starlight always renders solid chips; Material tinted task chips stay non-solid.
+        assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = false).chip(Color(0xFF7C5CFC)).solid)
+        assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = true).chip(Color(0xFFA28BFF)).solid)
+        assertFalse(caldashColors(ThemeStyle.MATERIAL, dark = false).chip(Color(0xFF2F6F73)).solid)
     }
 
     @Test
