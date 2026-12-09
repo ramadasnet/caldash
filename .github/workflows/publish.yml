@@ -48,7 +48,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # v3's default package list includes the removed SDK `tools` package, and
+        # sdkmanager then exits 1 with "Failed to find package 'tools'". v4 installs
+        # platform-tools, skips `tools`, and still puts sdkmanager on PATH.
+        uses: android-actions/setup-android@v4
 
       - name: Install SDK packages
         run: |
