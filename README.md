@@ -156,6 +156,8 @@ caldash.signing.keyPassword=YOUR_KEY_PASSWORD
 caldash.play.serviceAccountFile=/path/to/play-service-account.json
 ```
 
+Relative paths for the keystore and Play service-account file are resolved from the Gradle app module, now `android/app/`, not from the directory containing `local.properties`. When migrating an existing checkout, update the relative paths, move the credential files to match them, or use absolute paths.
+
 If the four signing properties are absent, `bundleRelease` still assembles an unsigned bundle, so a development machine can build a release without the upload key. Do not commit the keystore or the service-account JSON. `*.p12` and `*.jks` are git-ignored.
 
 [Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `android/app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `en-GB/default.txt` and `de-DE/default.txt` under `android/app/src/main/play/release-notes/` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
