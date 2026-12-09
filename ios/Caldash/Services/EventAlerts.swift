@@ -11,10 +11,12 @@ struct AlertPopup: Identifiable {
 @MainActor @Observable
 final class EventAlerts {
     static let shared = EventAlerts()
-    var popup: AlertPopup?
+    private(set) var popup: AlertPopup?
     var permissionMessage: String?
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
-    @ObservationIgnored private var displayed: [String: Date] = [:]
+    @ObservationIgnored private var fired: [String: Date] = [:]
+    @ObservationIgnored private var queue = ForegroundAlertQueue()
+    @ObservationIgnored private var queuedSound: ReminderSound?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var latestSchedule = 0
 
@@ -58,22 +60,39 @@ final class EventAlerts {
     }
 
     func tick(_ plan: AlertPlan, since: Date, now: Date, calendar: Calendar) {
-        guard !DashboardRules.isQuiet(now, preferences: plan.preferences, calendar: calendar) else { return }
-        displayed = displayed.filter { now.timeIntervalSince($0.value) < 86400 }
-        for alert in plan.triggers(after: max(since, now.addingTimeInterval(-10)), calendar: calendar)
-            where alert.fire <= now && displayed[alert.id] == nil {
-            displayed[alert.id] = now
-            if popup == nil {
-                popup = AlertPopup(id: alert.id, title: String(localized: "Upcoming event"), body: message(alert))
-                play(plan.sound)
-            }
+        guard !DashboardRules.isQuiet(now, preferences: plan.preferences, calendar: calendar) else {
+            queue.replace(with: [])
+            return
         }
+        fired = fired.filter { now.timeIntervalSince($0.value) < 86400 }
+        let due = plan.triggers(after: max(since, now.addingTimeInterval(-10)), calendar: calendar)
+            .filter { $0.fire <= now && $0.eventStart > now && fired[$0.id] == nil }
+        guard !due.isEmpty else { return }
+        for alert in due { fired[alert.id] = now }
+        queue.replace(with: due)
+        queuedSound = plan.sound
+        showNext()
+    }
+
+    func dismiss(_ id: String) {
+        guard popup?.id == id else { return }
+        showNext()
     }
 
     func test(sound: ReminderSound?) {
+        queue.replace(with: [])
         popup = AlertPopup(id: UUID().uuidString, title: String(localized: "Test reminder"),
                            body: String(localized: "Family dinner starts in 5 minutes."))
         play(sound)
+    }
+
+    private func showNext() {
+        guard let alert = queue.next() else {
+            popup = nil
+            return
+        }
+        popup = AlertPopup(id: alert.id, title: String(localized: "Upcoming event"), body: message(alert))
+        play(queuedSound)
     }
 
     private func message(_ alert: UpcomingAlert) -> String {

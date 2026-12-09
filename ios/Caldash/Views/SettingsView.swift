@@ -33,8 +33,10 @@ struct SettingsView: View {
         }
         .environment(\.dashboardDesign, glass)
         .task { await dashboard.pro.loadProductIfNeeded() }
-        .alert(item: Binding(get: { dashboard.alerts.popup }, set: { dashboard.alerts.popup = $0 })) { notice in
-            Alert(title: Text(notice.title), message: Text(notice.body), dismissButton: .default(Text("Dismiss")))
+        .alert(item: Binding(get: { dashboard.alerts.popup }, set: { _ in })) { notice in
+            Alert(title: Text(notice.title), message: Text(notice.body), dismissButton: .default(Text("Dismiss")) {
+                dashboard.alerts.dismiss(notice.id)
+            })
         }
     }
 

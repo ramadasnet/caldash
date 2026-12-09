@@ -64,6 +64,20 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(plan.triggers(after: date(14, 19), calendar: calendar).map(\.title), ["breakfast", "breakfast", "breakfast"])
     }
 
+    func testNewForegroundAlertBatchReplacesUnshownReminders() {
+        let first = UpcomingAlert(id: "first", title: "First", fire: date(14, 8), minutes: 5)
+        let old = UpcomingAlert(id: "old", title: "Old", fire: date(14, 8), minutes: 60)
+        let next = UpcomingAlert(id: "next", title: "Next", fire: date(14, 9), minutes: 5)
+        let last = UpcomingAlert(id: "last", title: "Last", fire: date(14, 9), minutes: 30)
+        var queue = ForegroundAlertQueue()
+        queue.replace(with: [old, first])
+        XCTAssertEqual(queue.next(), first)
+        queue.replace(with: [last, next])
+        XCTAssertEqual(queue.next(), next)
+        XCTAssertEqual(queue.next(), last)
+        XCTAssertNil(queue.next())
+    }
+
     func testTimelineClustersOnlyOverlappingEvents() {
         let items = [event("a", start: date(14, 8), end: date(14, 10)),
                      event("b", start: date(14, 9), end: date(14, 10)),

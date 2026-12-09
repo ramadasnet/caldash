@@ -5,6 +5,20 @@ struct UpcomingAlert: Identifiable, Equatable {
     let title: String
     let fire: Date
     let minutes: Int
+
+    var eventStart: Date { fire.addingTimeInterval(TimeInterval(60 * minutes)) }
+}
+
+struct ForegroundAlertQueue {
+    private var pending: [UpcomingAlert] = []
+
+    mutating func replace(with due: [UpcomingAlert]) {
+        pending = due.sorted { ($0.eventStart, $0.id) < ($1.eventStart, $1.id) }
+    }
+
+    mutating func next() -> UpcomingAlert? {
+        pending.isEmpty ? nil : pending.removeFirst()
+    }
 }
 
 struct AlertPlan: Equatable {

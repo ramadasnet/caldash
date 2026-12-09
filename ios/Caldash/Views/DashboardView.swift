@@ -89,8 +89,10 @@ struct DashboardView: View {
                     .safeAreaInset(edge: .top) { Button("Done") { presentedEditor = nil }.buttonStyle(.glass) }
             }
         }
-        .alert(item: Binding(get: { settings ? nil : dashboard.alerts.popup }, set: { dashboard.alerts.popup = $0 })) { notice in
-            Alert(title: Text(notice.title), message: Text(notice.body), dismissButton: .default(Text("Dismiss")))
+        .alert(item: Binding(get: { settings ? nil : dashboard.alerts.popup }, set: { _ in })) { notice in
+            Alert(title: Text(notice.title), message: Text(notice.body), dismissButton: .default(Text("Dismiss")) {
+                dashboard.alerts.dismiss(notice.id)
+            })
         }
         .task { await dashboard.pro.observe() }
         .task(id: eventChanges) { refreshEvents() }
