@@ -16,6 +16,7 @@ import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.tasks.TaskCleanup
 import net.ramadas.caldash.data.tasks.TasksState
 import net.ramadas.caldash.ui.DashboardRules
+import net.ramadas.caldash.ui.components.periodBarTrailingBudget
 import net.ramadas.caldash.ui.views.TimelineLayout
 import androidx.compose.ui.graphics.Color
 import net.ramadas.caldash.ui.theme.contrast
@@ -293,6 +294,17 @@ class LogicTest {
         assertEquals(existing, existing.withSingleGoogleList(listOf("g:1", "g:2"), unlocked = true))
         assertEquals(existing, existing.withSingleGoogleList(listOf("g:1"), unlocked = false))
         assertEquals(setOf("g:1"), Settings().withSingleGoogleList(listOf("g:1"), unlocked = false).selectedTaskListIds)
+    }
+
+    @Test
+    fun periodBarTrailingYieldsToTitleAndNavigationControls() {
+        // Caldash body (~700px) with 220px nav and 240px title leaves 240px for calendar labels.
+        assertEquals(240, periodBarTrailingBudget(totalWidth = 700, navWidth = 220, titleWidth = 240, trailingYields = true))
+        // When title and navigation fill the bar, trailing collapses instead of pushing controls off screen.
+        assertEquals(0, periodBarTrailingBudget(totalWidth = 420, navWidth = 220, titleWidth = 240, trailingYields = true))
+        // Non-yielding trailing (day weather) still reserves minimum width for the title.
+        assertEquals(360, periodBarTrailingBudget(totalWidth = 700, navWidth = 220, titleWidth = 0, trailingYields = false, minTitleWidth = 120))
+        assertEquals(0, periodBarTrailingBudget(totalWidth = 300, navWidth = 220, titleWidth = 0, trailingYields = false, minTitleWidth = 120))
     }
 
     @Test

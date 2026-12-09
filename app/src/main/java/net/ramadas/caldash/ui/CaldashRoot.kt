@@ -396,7 +396,7 @@ private fun MainContent(
     val perDay = focusDay.plusDays(nav.perCalendarOffset)
     // Period bar (same component for every view, so titles line up exactly)
     val labels: @Composable () -> Unit = {
-        if (settings.showCalendarLabels) CalendarLabels(calendars, if (narrow) 260.dp else 720.dp, isHidden = isHidden, onToggle = onToggle)
+        if (settings.showCalendarLabels) CalendarLabels(calendars, isHidden = isHidden, onToggle = onToggle)
     }
     when (nav.view) {
         DashboardView.MONTH, DashboardView.CALDASH -> PeriodBar(f.format(f.monthYear, month), { vm.shiftMonth(-1) }, vm::goToday, { vm.shiftMonth(1) }, trailing = labels)
@@ -408,6 +408,7 @@ private fun MainContent(
         DashboardView.SCHEDULE -> PeriodBar(stringResource(R.string.upcoming), {}, {}, {}, showNavigation = false)
         DashboardView.PER_CALENDAR -> PeriodBar(
             f.relativeDay(perDay, today), { vm.shiftPerCalendarDay(-1) }, vm::goToday, { vm.shiftPerCalendarDay(1) },
+            trailingYields = false,
             trailing = { forecast[perDay]?.let { DayWeather(it, settings.temperatureUnit) } },
         )
     }
