@@ -28,7 +28,16 @@ import kotlin.random.Random
 fun CaldashBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = Caldash.colors
     val glass = c.glow.isNotEmpty()
-    val haze = if (glass) rememberHazeState() else null
+    val hazeState = rememberHazeState()
+    val haze = if (glass) hazeState else null
+    val config = LocalConfiguration.current
+    // Haze picks light or dark glass from the configuration's night mode; follow the app theme instead of the system.
+    val contentConfig = remember(config, glass, c.isDark) {
+        if (!glass) config
+        else Configuration(config).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or if (c.isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
+    }
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().background(c.canvas)
@@ -37,18 +46,9 @@ fun CaldashBackground(modifier: Modifier = Modifier, content: @Composable () -> 
             if (glass) GlassGlow(c)
         }
         if (c.paperGrain) PaperGrain(c.isDark)
-        if (haze != null) {
-            val config = LocalConfiguration.current
-            val glassConfig = remember(config, c.isDark) {
-                Configuration(config).apply {
-                    uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or if (c.isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-                }
-            }
-            // Haze picks light or dark glass from the configuration's night mode; follow the app theme instead of the system.
-            CompositionLocalProvider(LocalGlassBackdrop provides haze, LocalConfiguration provides glassConfig) { content() }
-        } else {
-            CompositionLocalProvider(LocalGlassBackdrop provides null) { content() }
-        }
+        // Keep a single call site for content: switching styles must not dispose the UI below
+        // (that reset state such as the settings scroll position when picking or leaving Glass).
+        CompositionLocalProvider(LocalGlassBackdrop provides haze, LocalConfiguration provides contentConfig) { content() }
     }
 }
 
