@@ -204,17 +204,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleGoogleResult(result: GoogleTasksAuth.Result) {
         when (result) {
-            is GoogleTasksAuth.Result.Token -> {
-                val account = result.email.orEmpty()
-                vm.updateSettings { s ->
-                    // List ids belong to one account, so drop Google selections when switching.
-                    val keep = if (s.googleTasksAccount == account) s.selectedTaskListIds
-                    else s.selectedTaskListIds.filterNot { it.startsWith("g:") }.toSet()
-                    s.copy(googleTasksAccount = account, selectedTaskListIds = keep)
-                }
-                vm.refreshTasks()
-                vm.selectSingleGoogleList(account)
-            }
+            is GoogleTasksAuth.Result.Token -> vm.connectGoogleAccount(result.email.orEmpty())
             is GoogleTasksAuth.Result.NeedsUserConsent ->
                 googleConsent.launch(IntentSenderRequest.Builder(result.pendingIntent.intentSender).build())
             is GoogleTasksAuth.Result.Failed ->
@@ -255,12 +245,7 @@ class MainActivity : ComponentActivity() {
             googleAccountPicker.launch(intent)
         }
 
-        override fun disconnectGoogleTasks() {
-            vm.updateSettings { s ->
-                s.copy(googleTasksAccount = null, selectedTaskListIds = s.selectedTaskListIds.filterNot { it.startsWith("g:") }.toSet())
-            }
-            container.tasksRepository.clearGoogle()
-        }
+        override fun disconnectGoogleTasks() = vm.disconnectGoogleAccount()
 
         override fun setScreenOffAllowed(allowed: Boolean) {
             if (allowed) deviceAdmin.launch(container.screenWaker.adminRequestIntent())

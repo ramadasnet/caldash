@@ -74,6 +74,10 @@ data class Settings(
         if (googleListIds.size != 1 || (!unlocked && selectedTaskListIds.isNotEmpty())) this
         else copy(selectedTaskListIds = selectedTaskListIds + googleListIds.single())
 
+    /** Same as [withSingleGoogleList], guarded so a stale refresh cannot write after disconnect or account switch. */
+    fun withSingleGoogleListFor(account: String, googleListIds: List<String>, unlocked: Boolean): Settings =
+        if (googleTasksAccount != account) this else withSingleGoogleList(googleListIds, unlocked)
+
     companion object {
         val DEFAULT_REMINDERS = listOf(60, 30, 5)
         const val MAX_REMINDERS = 4

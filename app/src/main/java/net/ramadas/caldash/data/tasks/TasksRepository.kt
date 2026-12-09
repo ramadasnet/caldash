@@ -58,12 +58,19 @@ class TasksRepository(
      * Reloads lists and items. [selected] limits which lists' items are fetched;
      * [googleAccount] is the linked Google account, or null when none is linked.
      */
-    suspend fun refresh(selected: Set<String>, googleAccount: String?) = mutex.withLock {
+    suspend fun refresh(selected: Set<String>, googleAccount: String?): TasksState = mutex.withLock {
         this.googleAccount = googleAccount
         val googleConnected = googleAccount != null
         val lists = mutableListOf<TaskListInfo>()
         val items = mutableListOf<TaskItem>()
         var googleStatus = GoogleTasksStatus.DISCONNECTED
+
+        fun keepCachedGoogle() {
+            val cachedLists = _state.value.availableLists.filter { it.source == TaskSourceType.GOOGLE && it.account == googleAccount }
+            val cachedIds = cachedLists.mapTo(mutableSetOf()) { it.id }
+            lists += cachedLists
+            items += _state.value.items.filter { it.listId in cachedIds && it.listId in selected }
+        }
 
         if (googleConnected) {
             when (val r = auth.authorize(googleAccount)) {
@@ -80,9 +87,8 @@ class TasksRepository(
                 } catch (e: Exception) {
                     Log.w(TAG, "Google Tasks refresh failed", e)
                     googleStatus = GoogleTasksStatus.ERROR
-                    // Keep the last known Google data while offline.
-                    lists += _state.value.availableLists.filter { it.source == TaskSourceType.GOOGLE }
-                    items += _state.value.items.filter { it.listId.startsWith(GoogleTasksSource.PREFIX) && it.listId in selected }
+                    // Keep the last known Google data for this account while offline.
+                    keepCachedGoogle()
                 }
                 is GoogleTasksAuth.Result.NeedsUserConsent -> {
                     Log.w(TAG, "Google Tasks needs user consent")
@@ -91,8 +97,7 @@ class TasksRepository(
                 is GoogleTasksAuth.Result.Failed -> {
                     Log.w(TAG, "Google authorization failed", r.error)
                     googleStatus = GoogleTasksStatus.ERROR
-                    lists += _state.value.availableLists.filter { it.source == TaskSourceType.GOOGLE }
-                    items += _state.value.items.filter { it.listId.startsWith(GoogleTasksSource.PREFIX) && it.listId in selected }
+                    keepCachedGoogle()
                 }
             }
         }
@@ -104,13 +109,15 @@ class TasksRepository(
             items += openTasks.tasks(otLists.filter { it.id in selected })
         }
 
-        _state.value = TasksState(
+        val next = TasksState(
             availableLists = lists,
             items = items,
             google = googleStatus,
             openTasksAvailable = openTasksInstalled(),
             openTasksPermission = otPermission,
         )
+        _state.value = next
+        next
     }
 
     suspend fun setCompleted(task: TaskItem, completed: Boolean): Boolean {

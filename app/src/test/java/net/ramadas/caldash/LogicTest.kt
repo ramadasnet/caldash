@@ -13,6 +13,9 @@ import net.ramadas.caldash.system.DoNotDisturb
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.data.TaskListInfo
+import net.ramadas.caldash.data.TaskSourceType
+import net.ramadas.caldash.data.tasks.GoogleTasksStatus
 import net.ramadas.caldash.data.tasks.TaskCleanup
 import net.ramadas.caldash.data.tasks.TasksState
 import net.ramadas.caldash.ui.DashboardRules
@@ -294,6 +297,25 @@ class LogicTest {
         assertEquals(existing, existing.withSingleGoogleList(listOf("g:1", "g:2"), unlocked = true))
         assertEquals(existing, existing.withSingleGoogleList(listOf("g:1"), unlocked = false))
         assertEquals(setOf("g:1"), Settings().withSingleGoogleList(listOf("g:1"), unlocked = false).selectedTaskListIds)
+    }
+
+    @Test
+    fun singleGoogleListSelectionIgnoresStaleAccountAndUnconnectedStates() {
+        val listA = TaskListInfo("g:a1", "My Tasks", "a@example.com", TaskSourceType.GOOGLE, null)
+        val listB = TaskListInfo("g:b1", "My Tasks", "b@example.com", TaskSourceType.GOOGLE, null)
+        val openList = TaskListInfo("ot:1", "Local", "", TaskSourceType.OPEN_TASKS, null)
+        val connected = TasksState(availableLists = listOf(listA, listB, openList), google = GoogleTasksStatus.CONNECTED)
+        val errored = connected.copy(google = GoogleTasksStatus.ERROR)
+
+        assertNull(DashboardRules.freshGoogleListIds(errored, "a@example.com"))
+        assertEquals(listOf("g:a1"), DashboardRules.freshGoogleListIds(connected, "a@example.com"))
+
+        // Stale refresh for account A must not write after disconnect or switch to account B.
+        val disconnected = Settings(googleTasksAccount = null)
+        assertEquals(disconnected, disconnected.withSingleGoogleListFor("a@example.com", listOf("g:a1"), unlocked = false))
+        val switchedToB = Settings(googleTasksAccount = "b@example.com")
+        assertEquals(switchedToB, switchedToB.withSingleGoogleListFor("a@example.com", listOf("g:a1"), unlocked = false))
+        assertEquals(setOf("g:b1"), switchedToB.withSingleGoogleListFor("b@example.com", listOf("g:b1"), unlocked = false).selectedTaskListIds)
     }
 
     @Test
