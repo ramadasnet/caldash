@@ -379,4 +379,13 @@ class LogicTest {
         val berlin = ZoneId.of("Europe/Berlin")
         assertTrue(DoNotDisturb.isActive(Instant.parse("2026-12-07T21:30:00Z"), berlin, on)) // 22:30 in Berlin
     }
+
+    @Test
+    fun doNotDisturbClearsRealRemindersButKeepsPreview() {
+        val real = ReminderPlanner.Reminder(event("real", t0, t0 + min(60)), 5, t0 - min(5))
+        val preview = ReminderPlanner.Reminder(event("preview-1", t0, t0 + min(60)), 5, t0 - min(5), preview = true)
+        assertTrue(ReminderPlanner.queue(t0 - min(4), listOf(real), emptyList(), quiet = true).isEmpty())
+        assertEquals(listOf(preview), ReminderPlanner.queue(t0 - min(4), listOf(preview), emptyList(), quiet = true))
+        assertTrue(ReminderPlanner.queue(t0, listOf(preview), emptyList(), quiet = true).isEmpty())
+    }
 }

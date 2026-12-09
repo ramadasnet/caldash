@@ -133,7 +133,7 @@ class DashboardCoordinator(
     }
 
     fun previewReminder(event: CalendarEvent) {
-        _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now()))
+        _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now(), preview = true))
         settingsFlow.value?.let { if (it.reminderSoundEnabled) sounds.play(it.reminderSound) }
         scheduleExpiry()
     }
@@ -170,7 +170,7 @@ class DashboardCoordinator(
         fired.forEach { shown += it.id }
         val due = if (quiet) emptyList() else fired
         val hadPopup = _reminders.value.isNotEmpty()
-        _reminders.value = if (quiet) emptyList() else ReminderPlanner.queue(now, _reminders.value, due)
+        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due, quiet)
         if (hadPopup && _reminders.value.isEmpty()) sounds.stop()
         scheduleExpiry()
         if (due.isNotEmpty()) {

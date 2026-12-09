@@ -60,7 +60,13 @@ object ScreenPolicy {
 object ReminderPlanner {
 
     /** [shownAt] is when the popup appeared on screen; it starts its auto-close timer. */
-    data class Reminder(val event: CalendarEvent, val minutesBefore: Int, val triggerAt: Instant, val shownAt: Instant = triggerAt) {
+    data class Reminder(
+        val event: CalendarEvent,
+        val minutesBefore: Int,
+        val triggerAt: Instant,
+        val shownAt: Instant = triggerAt,
+        val preview: Boolean = false,
+    ) {
         val id: String get() = "${event.key}@$minutesBefore"
     }
 
@@ -89,13 +95,15 @@ object ReminderPlanner {
      * The popup queue after time passes or new reminders fire. Only the first reminder is on screen.
      * - Newly [due] reminders replace the whole queue, so a popup closes as soon as the next one fires.
      *   Each event gets at most one popup.
+     * - During [quiet] hours (Do not disturb), real reminders are cleared while manual preview popups stay until timeout.
      * - The popup on screen closes [POPUP_TIMEOUT] after it appeared (or once its event started that
      *   long ago); the next one in the queue then gets its own full time on screen.
      */
-    fun queue(now: Instant, current: List<Reminder>, due: List<Reminder>): List<Reminder> {
+    fun queue(now: Instant, current: List<Reminder>, due: List<Reminder>, quiet: Boolean = false): List<Reminder> {
+        val active = if (quiet) current.filter { it.preview } else current
         // One popup per event: if several offsets fired together (e.g. after doze), keep the latest.
-        val fresh = due.groupBy { it.event.key }.values.map { rs -> rs.minBy { it.minutesBefore } }
-        var q = if (fresh.isNotEmpty()) fresh.sortedBy { it.event.start }.showFirst(now) else current
+        val fresh = if (quiet) emptyList() else due.groupBy { it.event.key }.values.map { rs -> rs.minBy { it.minutesBefore } }
+        var q = if (fresh.isNotEmpty()) fresh.sortedBy { it.event.start }.showFirst(now) else active
         while (q.isNotEmpty() && !now.isBefore(expiry(q.first()))) q = q.drop(1).showFirst(now)
         return q
     }
