@@ -35,9 +35,7 @@ struct TasksBoard: View {
                         let tint = design.tint(dashboard.color(for: task.sourceID))
                         if dashboard.preferences.allowReminderCompletion && dashboard.chosenLists.contains(where: { $0.id == task.sourceID && $0.writable }) {
                             Button {
-                                if dashboard.agenda.setCompleted(task) {
-                                    Task { await dashboard.agenda.refreshReminders(ids: Set(dashboard.chosenLists.map(\.id))) }
-                                }
+                                dashboard.agenda.toggleCompletion(of: task)
                             } label: {
                                 Image(systemName: task.completed ? "checkmark.circle.fill" : "circle").foregroundStyle(tint)
                                     .frame(minWidth: 36, minHeight: 38)
@@ -85,7 +83,8 @@ struct OverdueMark: View {
             }
                 .font(.caption2.weight(.semibold)).foregroundStyle(.primary)
                 .padding(.horizontal, 3).background(.orange.opacity(0.27), in: Capsule())
-                .accessibilityLabel("\(days) days overdue")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(days == 1 ? Text("1 day overdue") : Text("\(days) days overdue"))
         }
     }
 }
@@ -96,7 +95,6 @@ struct DetailView: View {
     let edit: (DayEntry) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var selected: DashboardSelection?
-    @State private var taskOverride: ReminderItem?
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -119,7 +117,7 @@ struct DetailView: View {
     @ViewBuilder private var content: some View {
         switch selected ?? selection {
         case .entry(let event):
-            if let task = event.reminder { taskDetails(taskOverride ?? task) }
+            if let task = event.reminder { taskDetails(task) }
             else {
                 headline(event.title, source: event.sourceID)
                 if event.allDay {
@@ -141,7 +139,7 @@ struct DetailView: View {
                 }
             }
         case .task(let task):
-            taskDetails(taskOverride ?? task)
+            taskDetails(task)
         case .day(let date):
             Text(date.formatted(date: .complete, time: .omitted)).font(.system(.title2, design: .serif))
             let items = dashboard.filteredEvents.filter { $0.occurs(on: date, calendar: dashboard.calendar) }
@@ -159,7 +157,8 @@ struct DetailView: View {
         return formatter.string(from: start, to: end)
     }
 
-    @ViewBuilder private func taskDetails(_ item: ReminderItem) -> some View {
+    @ViewBuilder private func taskDetails(_ task: ReminderItem) -> some View {
+        let item = dashboard.agenda.reminders.first { $0.id == task.id } ?? task
         headline(item.title, source: item.sourceID)
         HStack {
             if let due = item.due { Label(due.formatted(date: .complete, time: .omitted), systemImage: "calendar") }
@@ -171,12 +170,7 @@ struct DetailView: View {
         if dashboard.preferences.allowReminderCompletion,
            dashboard.chosenLists.contains(where: { $0.id == item.sourceID && $0.writable }) {
             Button {
-                if dashboard.agenda.setCompleted(item) {
-                    Task {
-                        await dashboard.agenda.refreshReminders(ids: Set(dashboard.chosenLists.map(\.id)))
-                        taskOverride = dashboard.agenda.reminders.first { $0.id == item.id }
-                    }
-                }
+                dashboard.agenda.toggleCompletion(of: item)
             } label: {
                 Label(item.completed ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle")
             }.buttonStyle(.glassProminent)

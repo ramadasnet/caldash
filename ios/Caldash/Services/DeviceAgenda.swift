@@ -78,15 +78,7 @@ final class DeviceAgenda {
         let predicate = store.predicateForReminders(in: sources)
         let found: [ReminderItem] = await withCheckedContinuation { continuation in
             _ = store.fetchReminders(matching: predicate) { items in
-                continuation.resume(returning: (items ?? []).compactMap { item in
-                    guard let source = item.calendar else { return nil }
-                    let due = item.dueDateComponents.flatMap { components in
-                        (components.calendar ?? calendar).date(from: components)
-                    }
-                    return ReminderItem(id: item.calendarItemIdentifier, sourceID: "reminder:" + source.calendarIdentifier,
-                                        title: item.title ?? "", due: due, completed: item.isCompleted,
-                                        completedAt: item.completionDate, notes: item.notes, url: item.url)
-                })
+                continuation.resume(returning: (items ?? []).compactMap { Self.reminderItem($0, calendar: calendar) })
             }
         }
         guard !Task.isCancelled, reminderRequest == request else { return }
@@ -95,18 +87,31 @@ final class DeviceAgenda {
 
     func event(for entry: DayEntry) -> EKEvent? { eventObjects[entry.id] }
 
-    func setCompleted(_ reminder: ReminderItem) -> Bool {
+    func toggleCompletion(of reminder: ReminderItem) {
         guard reminderAccess == .fullAccess,
               let item = store.calendarItem(withIdentifier: reminder.id) as? EKReminder,
-              item.calendar?.allowsContentModifications == true else { return false }
+              item.calendar?.allowsContentModifications == true else { return }
         item.isCompleted.toggle()
         do {
             try store.save(item, commit: true)
-            return true
+            if let updated = Self.reminderItem(item, calendar: .autoupdatingCurrent),
+               let index = reminders.firstIndex(where: { $0.id == updated.id }) {
+                reminderRequest += 1
+                reminders[index] = updated
+            }
         } catch {
             self.error = error.localizedDescription
-            return false
         }
+    }
+
+    private nonisolated static func reminderItem(_ item: EKReminder, calendar: Calendar) -> ReminderItem? {
+        guard let source = item.calendar else { return nil }
+        let due = item.dueDateComponents.flatMap { components in
+            (components.calendar ?? calendar).date(from: components)
+        }
+        return ReminderItem(id: item.calendarItemIdentifier, sourceID: "reminder:" + source.calendarIdentifier,
+                            title: item.title ?? "", due: due, completed: item.isCompleted,
+                            completedAt: item.completionDate, notes: item.notes, url: item.url)
     }
 
     private func sourceObjects(_ entity: EKEntityType) -> [EKCalendar] {
