@@ -109,18 +109,23 @@ struct TimelinePlacement: Identifiable {
     let columns: Int
     var id: String { entry.id }
 
-    static func place(_ entries: [DayEntry]) -> [Self] {
+    static func place(_ entries: [DayEntry], bounds: (DayEntry) -> (start: Double, end: Double) = {
+        ($0.start.timeIntervalSinceReferenceDate, $0.end.timeIntervalSinceReferenceDate)
+    }) -> [Self] {
         var result: [Self] = []
         var group: [(DayEntry, Int)] = []
-        var ends: [Date] = []
-        for entry in entries.sorted(by: { ($0.start, $0.end, $0.id) < ($1.start, $1.end, $1.id) }) {
-            if !ends.isEmpty && ends.allSatisfy({ $0 <= entry.start }) {
+        var ends: [Double] = []
+        let spans = entries.map { (entry: $0, bounds: bounds($0)) }
+        for (entry, span) in spans.sorted(by: {
+            ($0.bounds.start, $0.bounds.end, $0.entry.id) < ($1.bounds.start, $1.bounds.end, $1.entry.id)
+        }) {
+            if !ends.isEmpty && ends.allSatisfy({ $0 <= span.start }) {
                 result += group.map { Self(entry: $0.0, column: $0.1, columns: ends.count) }
                 group.removeAll()
                 ends.removeAll()
             }
-            let column = ends.firstIndex { $0 <= entry.start } ?? ends.endIndex
-            if column == ends.endIndex { ends.append(entry.end) } else { ends[column] = entry.end }
+            let column = ends.firstIndex { $0 <= span.start } ?? ends.endIndex
+            if column == ends.endIndex { ends.append(span.end) } else { ends[column] = span.end }
             group.append((entry, column))
         }
         return result + group.map { Self(entry: $0.0, column: $0.1, columns: ends.count) }

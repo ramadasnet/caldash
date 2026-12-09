@@ -87,6 +87,18 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(placed.map(\.columns), [2, 2, 1])
     }
 
+    func testTimelineUsesRenderedBoundsForBackToBackChips() {
+        let items = [event("a", start: date(14, 8), end: date(14, 9)),
+                     event("b", start: date(14, 9), end: date(14, 10)),
+                     event("c", start: date(14, 10), end: date(14, 11))]
+        let placed = TimelinePlacement.place(items) { event in
+            let start = event.start.timeIntervalSince(self.date(14, 8)) / 360
+            return (start, start + 20)
+        }
+        XCTAssertEqual(placed.map(\.column), [0, 1, 0])
+        XCTAssertEqual(placed.map(\.columns), [2, 2, 2])
+    }
+
     func testScreenModesIgnoreAllDayEventsAndUseTouchWindow() {
         let allDay = event("holiday", start: date(14), end: date(15), allDay: true)
         let meeting = event("meeting", start: date(14, 12), end: date(14, 13))

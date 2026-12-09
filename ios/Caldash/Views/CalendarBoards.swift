@@ -170,7 +170,11 @@ struct TimelineBoard: View {
     }
 
     private func dayTrack(_ day: Date, entries: [DayEntry]) -> some View {
-        GeometryReader { geometry in
+        func span(_ entry: DayEntry) -> (start: Double, end: Double) {
+            let startY = offset(entry.start, from: day)
+            return (Double(startY), Double(min(step * 24, max(startY + 20, offset(entry.end, from: day)))))
+        }
+        return GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
                     ForEach(0..<24, id: \.self) { _ in
@@ -178,13 +182,12 @@ struct TimelineBoard: View {
                             .frame(height: step, alignment: .top)
                     }
                 }
-                ForEach(TimelinePlacement.place(entries)) { position in
+                ForEach(TimelinePlacement.place(entries, bounds: span)) { position in
                     let width = geometry.size.width / CGFloat(position.columns)
-                    let startY = offset(position.entry.start, from: day)
-                    let height = min(step * 24 - startY, max(20, offset(position.entry.end, from: day) - startY))
+                    let bounds = span(position.entry)
                     EntryChip(dashboard: dashboard, entry: position.entry, open: open, expanded: true)
-                        .frame(width: max(1, width - 2), height: max(1, height), alignment: .topLeading)
-                        .offset(x: CGFloat(position.column) * width + 1, y: startY)
+                        .frame(width: max(1, width - 2), height: CGFloat(bounds.end - bounds.start), alignment: .topLeading)
+                        .offset(x: CGFloat(position.column) * width + 1, y: CGFloat(bounds.start))
                 }
                 if dashboard.calendar.isDate(day, inSameDayAs: dashboard.today) {
                     Rectangle().fill(.red).frame(height: 1.5).offset(y: offset(dashboard.now, from: day))
