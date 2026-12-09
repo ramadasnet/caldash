@@ -1,6 +1,10 @@
-Erste Version von Caldash, einem Familienkalender und Aufgaben-Dashboard für Tablets.
+Neu seit 0.8.1:
 
-• Ansichten Monat, Nächste Tage, Terminplan und Pro Kalender
-• Google Tasks und OpenTasks, neben dem Kalender oder darin
-• Erinnerungen 60, 30 und 5 Minuten vor einem Termin
-• Intelligente Bildschirmsteuerung, vier Themen und 7 Tage PRO zum Testen
+• Caldash-Ansicht: Monat neben den nächsten fünf Tagen, jetzt Standard
+• Uhr über dem Datum oder davor in derselben Zeile
+• Kalenderlabel antippen blendet den Kalender ein oder aus
+• Überfällige Aufgaben zeigen, wie viele Tage überfällig
+• Aufgaben abhaken bleibt aus, bis Google Tasks oder OpenTasks verbunden ist
+• Höchstens vier Erinnerungs-Pop-ups, weitere über den + Chip
+• Feiertagskalender stehen hinten
+• Nicht stören für Erinnerungen; Schaltflächen blenden sich aus
