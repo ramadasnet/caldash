@@ -1,4 +1,14 @@
+# Legacy Android project files from before the move to android/.
+/.gradle/
+/.kotlin/
+/.idea/
+/build/
+/app/.gradle/
+/app/.kotlin/
+/app/build/
+/captures
 /local.properties
+
 .DS_Store
 *.keystore
 *.jks
