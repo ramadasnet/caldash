@@ -188,6 +188,7 @@
     <string name="allow_event_editing_desc">Muestra un botón Editar que abre tu app de calendario.</string>
     <string name="allow_task_completion">Permitir completar tareas</string>
     <string name="allow_task_completion_desc">Toca una tarea para marcarla como hecha o no hecha.</string>
+    <string name="allow_task_completion_no_tasks">Conecta primero Google Tasks u OpenTasks.</string>
 
     <string name="about">Información</string>
     <string name="privacy_policy">Política de privacidad</string>

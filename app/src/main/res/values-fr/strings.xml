@@ -188,6 +188,7 @@
     <string name="allow_event_editing_desc">Affiche un bouton Modifier qui ouvre votre appli d\'agenda.</string>
     <string name="allow_task_completion">Autoriser à cocher les tâches</string>
     <string name="allow_task_completion_desc">Touchez une tâche pour la marquer comme terminée ou non terminée.</string>
+    <string name="allow_task_completion_no_tasks">Connectez d\'abord Google Tasks ou OpenTasks.</string>
 
     <string name="about">À propos</string>
     <string name="privacy_policy">Politique de confidentialité</string>

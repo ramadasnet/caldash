@@ -182,6 +182,7 @@
     <string name="allow_event_editing_desc">Zeigt eine Schaltfläche „Bearbeiten“, die deine Kalender-App öffnet.</string>
     <string name="allow_task_completion">Abhaken von Aufgaben erlauben</string>
     <string name="allow_task_completion_desc">Tippe auf eine Aufgabe, um sie als erledigt oder nicht erledigt zu markieren.</string>
+    <string name="allow_task_completion_no_tasks">Verbinde zuerst Google Tasks oder OpenTasks.</string>
 
     <string name="about">Über</string>
     <string name="privacy_policy">Datenschutzerklärung</string>

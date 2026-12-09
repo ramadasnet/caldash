@@ -26,7 +26,10 @@ data class TasksState(
     val google: GoogleTasksStatus = GoogleTasksStatus.DISCONNECTED,
     val openTasksAvailable: Boolean = false,
     val openTasksPermission: Boolean = false,
-)
+) {
+    /** True when Google Tasks is linked ([googleAccount]) or OpenTasks / Tasks.org is installed and readable. */
+    fun hasSource(googleAccount: String?): Boolean = googleAccount != null || (openTasksAvailable && openTasksPermission)
+}
 
 private const val TAG = "CaldashTasks"
 

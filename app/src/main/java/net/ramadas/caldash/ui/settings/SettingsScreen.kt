@@ -168,7 +168,7 @@ fun SettingsScreen(
             item { ScreenSection(settings, env, actions, onUpdate) }
             item { RemindersSection(settings, env, actions, onUpdate) }
             item { WeatherSection(settings, entitlement, env, actions, onUpdate, onUpgrade) }
-            item { EditingSection(settings, onUpdate) }
+            item { EditingSection(settings, tasks, onUpdate) }
             item { AboutSection(settings, onUpdate) }
         }
     }
@@ -683,10 +683,16 @@ private fun WeatherSection(
 }
 
 @Composable
-private fun EditingSection(settings: Settings, onUpdate: ((Settings) -> Settings) -> Unit) {
+private fun EditingSection(settings: Settings, tasks: TasksState, onUpdate: ((Settings) -> Settings) -> Unit) {
     Section(stringResource(R.string.editing), stringResource(R.string.editing_subtitle)) {
         ToggleRow(stringResource(R.string.allow_event_editing), settings.allowEventEditing, stringResource(R.string.allow_event_editing_desc)) { v -> onUpdate { it.copy(allowEventEditing = v) } }
-        ToggleRow(stringResource(R.string.allow_task_completion), settings.allowTaskCompletion, stringResource(R.string.allow_task_completion_desc)) { v -> onUpdate { it.copy(allowTaskCompletion = v) } }
+        val hasTasks = tasks.hasSource(settings.googleTasksAccount)
+        ToggleRow(
+            stringResource(R.string.allow_task_completion),
+            settings.allowTaskCompletion && hasTasks,
+            stringResource(if (hasTasks) R.string.allow_task_completion_desc else R.string.allow_task_completion_no_tasks),
+            enabled = hasTasks,
+        ) { v -> onUpdate { it.copy(allowTaskCompletion = v) } }
     }
 }
 
