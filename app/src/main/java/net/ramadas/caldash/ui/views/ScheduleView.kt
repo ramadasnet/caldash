@@ -148,7 +148,7 @@ private fun ScheduleRow(e: CalendarEvent, date: LocalDate, today: LocalDate, onE
     ) {
         Column(Modifier.width(TimeColumn * Caldash.textScale)) {
             when {
-                e.task != null -> TaskMark(e, today)
+                e.task != null -> TaskMark(e, today, stackOverdue = true)
                 e.allDay || (e.startDate != date && e.endDate != date) ->
                     Text(stringResource(R.string.all_day), style = MaterialTheme.typography.titleSmall, color = c.textSecondary)
                 e.startDate != e.endDate && date == e.startDate ->

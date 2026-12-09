@@ -15,7 +15,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -198,17 +200,34 @@ fun TaskRing(done: Boolean, color: Color, size: Dp) {
 
 /** "Task" label used where events show their time. */
 @Composable
-fun TaskMark(event: CalendarEvent, today: LocalDate) {
+fun TaskMark(event: CalendarEvent, today: LocalDate, stackOverdue: Boolean = false) {
     val color = Color(event.color)
     val task = event.task
+    val overdue = task != null && DashboardRules.overdueDays(task, today) > 0
+    if (stackOverdue && task != null && overdue) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TaskRing(task.completed, color, 12.dp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    androidx.compose.ui.res.stringResource(net.ramadas.caldash.R.string.task),
+                    style = MaterialTheme.typography.labelMedium, color = Caldash.colors.textSecondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            OverdueBadge(task, today, compact = true)
+        }
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         TaskRing(task?.completed == true, color, 12.dp)
         Spacer(Modifier.width(6.dp))
         Text(
             androidx.compose.ui.res.stringResource(net.ramadas.caldash.R.string.task),
             style = MaterialTheme.typography.labelMedium, color = Caldash.colors.textSecondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (task != null && DashboardRules.overdueDays(task, today) > 0) {
+        if (task != null && overdue) {
             Spacer(Modifier.width(6.dp))
             OverdueBadge(task, today, compact = true)
         }
