@@ -134,6 +134,8 @@
     <string name="animations_subtitle">À désactiver sur les appareils plus anciens ou plus lents.</string>
     <string name="full_screen">Plein écran</string>
     <string name="full_screen_subtitle">Masquer les barres d\'état et de navigation.</string>
+    <string name="auto_hide_controls">Masquer automatiquement les boutons</string>
+    <string name="auto_hide_controls_desc">Masque les boutons de vue et de réglages après quelques secondes d\'inactivité. Touchez le calendrier pour les afficher à nouveau.</string>
     <string name="show_tasks_panel">Afficher les tâches à côté de l\'agenda</string>
 
     <string name="screen_control">Écran</string>
@@ -166,6 +168,10 @@
     <string name="sound_bell">Cloche</string>
     <string name="sound_bubble">Bulles</string>
     <string name="sound_harp">Harpe</string>
+    <string name="dnd">Ne pas déranger</string>
+    <string name="dnd_desc">Aucune fenêtre de rappel ni aucun son pendant ces heures.</string>
+    <string name="dnd_from">De</string>
+    <string name="dnd_until">À</string>
     <string name="notification_permission_hint">Autorisez les notifications pour recevoir les rappels quand une autre appli est ouverte.</string>
     <string name="test_reminder">Afficher un rappel test</string>
 
@@ -203,7 +209,6 @@
     <string name="style_glass">Verre</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
-    <string name="style_paper_note">Papier imite un écran à encre électronique : les vues changent instantanément, sans transitions.</string>
     <string name="show_calendar_labels">Afficher les étiquettes des agendas</string>
     <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur.</string>
 </resources>

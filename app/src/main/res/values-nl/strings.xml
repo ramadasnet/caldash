@@ -129,6 +129,8 @@
     <string name="animations_subtitle">Zet uit op oudere, tragere apparaten.</string>
     <string name="full_screen">Volledig scherm</string>
     <string name="full_screen_subtitle">Verberg de status- en navigatiebalk.</string>
+    <string name="auto_hide_controls">Knoppen automatisch verbergen</string>
+    <string name="auto_hide_controls_desc">Verberg de weergave- en instellingenknoppen na een paar seconden zonder gebruik. Tik op de kalender om ze weer te tonen.</string>
     <string name="show_tasks_panel">Taken naast de agenda tonen</string>
 
     <string name="screen_control">Scherm</string>
@@ -160,6 +162,10 @@
     <string name="sound_bell">Bel</string>
     <string name="sound_bubble">Bubbels</string>
     <string name="sound_harp">Harp</string>
+    <string name="dnd">Niet storen</string>
+    <string name="dnd_desc">Geen herinneringspop-ups of geluiden tijdens deze uren.</string>
+    <string name="dnd_from">Van</string>
+    <string name="dnd_until">Tot</string>
     <string name="notification_permission_hint">Sta meldingen toe om herinneringen te krijgen terwijl een andere app open is.</string>
     <string name="test_reminder">Testherinnering tonen</string>
 
@@ -197,7 +203,6 @@
     <string name="style_glass">Glas</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
-    <string name="style_paper_note">Papier bootst een e-ink-scherm na, dus schermen wisselen direct zonder overgangen.</string>
     <string name="show_calendar_labels">Agendalabels tonen</string>
     <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort.</string>
 </resources>

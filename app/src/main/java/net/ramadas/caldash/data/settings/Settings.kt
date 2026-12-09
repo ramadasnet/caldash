@@ -32,8 +32,14 @@ data class Settings(
     val reminderMinutes: List<Int> = DEFAULT_REMINDERS,
     val reminderSoundEnabled: Boolean = false,
     val reminderSound: ReminderSound = ReminderSound.CHIME,
+    /** No reminder popups or sounds from [dndStartMinute] until [dndEndMinute] (minutes after local midnight). */
+    val dndEnabled: Boolean = false,
+    val dndStartMinute: Int = DEFAULT_DND_START,
+    val dndEndMinute: Int = DEFAULT_DND_END,
     val animationsEnabled: Boolean = true,
     val fullScreen: Boolean = true,
+    /** Hide the header buttons (apps, view, settings) when idle; a touch on the dashboard shows them again. */
+    val autoHideControls: Boolean = false,
     val weatherEnabled: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val defaultView: DashboardView = DashboardView.MONTH,
@@ -56,5 +62,7 @@ data class Settings(
         val DEFAULT_REMINDERS = listOf(60, 30, 5)
         const val DEFAULT_TASK_HORIZON = 30
         const val DEFAULT_AUTO_DELETE_DAYS = 30
+        const val DEFAULT_DND_START = 22 * 60
+        const val DEFAULT_DND_END = 7 * 60
     }
 }

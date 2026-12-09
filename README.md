@@ -27,6 +27,7 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
   - When "Allow completing tasks" is on, you can mark a task as done or not done.
 - **Screen control**: Always on, Smart (the default) or Battery saver. See [Screen control](#screen-control).
 - **Event reminder popup**: A large popup that says "XXX starts in N minutes". The defaults are 60, 30 and 5 minutes before an event. You can turn on a sound and choose one of 5 sounds: Chime, Marimba, Bell, Bubbles or Harp. The sounds are synthesized and stored in `res/raw`.
+- **Do not disturb** (optional, off by default): choose a daily time range, for example 22:00 to 07:00 (a range may cross midnight). During that time, reminders don't pop up, play a sound or wake the screen. The **Show a test reminder** button still works.
 - **Themes** (dashboard only; Settings always uses Material). Each theme has a light and a dark version that follow the Light / Dark / System setting:
   - **Material** (default): the native Android look.
   - **Glass**: follows Apple's Liquid Glass. Buttons, menus and popups float as Liquid Glass (blur, refraction and light edges) above the calendar, which sits on lighter frosted cards over a soft colour gradient. Uses [Haze](https://github.com/chrisbanes/haze) (Apache License 2.0).
@@ -36,6 +37,7 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 - **Font size**: Small, Default or Large. It scales the text of the calendar views, tasks panel, clock, date and weather, together with the rows and columns sized to that text. The view button, the date navigator and popups keep the standard size.
 - **Density**: Default or Compact. Default leaves more space around and between items in the calendar views, tasks panel and page layout. Compact uses tighter spacing, so more fits on the screen.
 - **Transitions and effects**: You can turn them off in the settings. Caldash then uses instant changes and stops all animations, which is better for old, slow devices.
+- **Auto-hide buttons** (optional, off by default): the apps, view and settings buttons at the top right hide 5 seconds after the last touch. Touch the calendar anywhere to show them again; taps on events and days still work as usual. The buttons fade in and out when transitions are on, and appear and disappear instantly when they are off.
 - **Weather**: The weather right now (icon and temperature) next to the date at the top left, and the daily forecast (icon and temperatures) on each day of the calendar views, up to 5 days ahead, from your weather service (PRO only). The Per calendar view shows the weather of the selected day next to the date.
 - **Launcher**: You can set Caldash as the home app. It then has a simple app drawer. Full-screen immersive mode is available whether or not Caldash is the home app.
 - **Free and PRO**:

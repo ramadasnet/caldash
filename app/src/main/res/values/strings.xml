@@ -131,6 +131,8 @@
     <string name="animations_subtitle">Turn off for older, slower devices.</string>
     <string name="full_screen">Full screen</string>
     <string name="full_screen_subtitle">Hide the status and navigation bars.</string>
+    <string name="auto_hide_controls">Auto-hide buttons</string>
+    <string name="auto_hide_controls_desc">Hide the view and settings buttons after a few seconds of no use. Tap the calendar to show them again.</string>
     <string name="show_tasks_panel">Show tasks next to the calendar</string>
 
     <string name="screen_control">Screen</string>
@@ -162,6 +164,10 @@
     <string name="sound_bell">Bell</string>
     <string name="sound_bubble">Bubbles</string>
     <string name="sound_harp">Harp</string>
+    <string name="dnd">Do not disturb</string>
+    <string name="dnd_desc">No reminder popups or sounds during these hours.</string>
+    <string name="dnd_from">From</string>
+    <string name="dnd_until">Until</string>
     <string name="notification_permission_hint">Allow notifications to get reminders while another app is open.</string>
     <string name="test_reminder">Show a test reminder</string>
 
@@ -199,7 +205,6 @@
     <string name="style_glass">Glass</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Paper</string>
-    <string name="style_paper_note">Paper imitates an e-ink display, so screens change instantly without transitions.</string>
     <string name="show_calendar_labels">Show calendar labels</string>
     <string name="show_calendar_labels_desc">Coloured name tags above the calendar make it easy to tell which colour belongs to whom.</string>
 </resources>

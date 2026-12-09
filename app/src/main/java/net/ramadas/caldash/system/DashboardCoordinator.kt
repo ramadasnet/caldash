@@ -133,7 +133,7 @@ class DashboardCoordinator(
     }
 
     fun previewReminder(event: CalendarEvent) {
-        _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now()))
+        _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now(), preview = true))
         settingsFlow.value?.let { if (it.reminderSoundEnabled) sounds.play(it.reminderSound) }
         scheduleExpiry()
     }
@@ -157,17 +157,23 @@ class DashboardCoordinator(
         val events = upcoming ?: return@withLock
         val now = Instant.now()
 
+        val zone = ZoneId.systemDefault()
+        val quiet = DoNotDisturb.isActive(now, zone, s)
         val awake = ScreenPolicy.shouldBeAwake(now, s.screenMode, events, lastInteraction)
         val wasAwake = _keepScreenOn.value
         _keepScreenOn.value = awake
-        if (awake && fromAlarm && s.screenMode != ScreenMode.ALWAYS_ON) waker.wakeScreen()
+        // During Do not disturb only a wake alarm of the screen schedule turns the screen on, never a reminder or rollover alarm.
+        val wakeAllowed = !quiet || ScreenPolicy.wakeDue(now, s.screenMode, events)
+        if (awake && fromAlarm && s.screenMode != ScreenMode.ALWAYS_ON && wakeAllowed) waker.wakeScreen()
         if (!awake && wasAwake && activityVisible) waker.turnOff()
 
         // A new reminder replaces the popup on screen; otherwise it closes after ReminderPlanner.POPUP_TIMEOUT.
-        val due = if (s.remindersEnabled) ReminderPlanner.due(now, events, s.reminderMinutes, shown) else emptyList()
-        due.forEach { shown += it.id }
+        // During Do not disturb, reminders that fall due are dropped (no popup, sound, wake-up or notification).
+        val fired = if (s.remindersEnabled) ReminderPlanner.due(now, events, s.reminderMinutes, shown) else emptyList()
+        fired.forEach { shown += it.id }
+        val due = if (quiet) emptyList() else fired.filterNot { DoNotDisturb.isActive(it.triggerAt, zone, s) }
         val hadPopup = _reminders.value.isNotEmpty()
-        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due)
+        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due, quiet)
         if (hadPopup && _reminders.value.isEmpty()) sounds.stop()
         scheduleExpiry()
         if (due.isNotEmpty()) {
@@ -179,7 +185,7 @@ class DashboardCoordinator(
         }
 
         alarms.scheduleAt(
-            ScreenPolicy.nextAlarm(now, ZoneId.systemDefault(), s.screenMode, events, s.remindersEnabled, s.reminderMinutes),
+            ScreenPolicy.nextAlarm(now, zone, s.screenMode, events, s.remindersEnabled, s.reminderMinutes) { DoNotDisturb.isActive(it, zone, s) },
         )
     }
 

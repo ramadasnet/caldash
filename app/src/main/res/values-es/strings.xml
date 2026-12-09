@@ -134,6 +134,8 @@
     <string name="animations_subtitle">Desactívalo en dispositivos más antiguos o lentos.</string>
     <string name="full_screen">Pantalla completa</string>
     <string name="full_screen_subtitle">Oculta las barras de estado y de navegación.</string>
+    <string name="auto_hide_controls">Ocultar botones automáticamente</string>
+    <string name="auto_hide_controls_desc">Oculta los botones de vista y de ajustes tras unos segundos sin uso. Toca el calendario para volver a mostrarlos.</string>
     <string name="show_tasks_panel">Mostrar tareas junto al calendario</string>
 
     <string name="screen_control">Pantalla</string>
@@ -166,6 +168,10 @@
     <string name="sound_bell">Campana</string>
     <string name="sound_bubble">Burbujas</string>
     <string name="sound_harp">Arpa</string>
+    <string name="dnd">No molestar</string>
+    <string name="dnd_desc">Sin ventanas de recordatorio ni sonidos durante estas horas.</string>
+    <string name="dnd_from">Desde</string>
+    <string name="dnd_until">Hasta</string>
     <string name="notification_permission_hint">Permite las notificaciones para recibir recordatorios mientras usas otra app.</string>
     <string name="test_reminder">Mostrar un recordatorio de prueba</string>
 
@@ -203,7 +209,6 @@
     <string name="style_glass">Cristal</string>
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papel</string>
-    <string name="style_paper_note">Papel imita una pantalla de tinta electrónica, así que las vistas cambian al instante, sin transiciones.</string>
     <string name="show_calendar_labels">Mostrar etiquetas de calendario</string>
     <string name="show_calendar_labels_desc">Etiquetas de colores sobre el calendario muestran a quién pertenece cada color.</string>
 </resources>

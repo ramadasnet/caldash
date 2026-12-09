@@ -8,6 +8,8 @@ import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.weather.WeatherParser
 import net.ramadas.caldash.data.weather.WeatherSchedule
 import net.ramadas.caldash.data.weather.WeatherSigner
+import net.ramadas.caldash.data.settings.Settings
+import net.ramadas.caldash.system.DoNotDisturb
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
@@ -336,5 +338,78 @@ class LogicTest {
             .build()
         assertEquals("/weather/now?lat=-33.87&lon=151.21", WeatherSigner.pathAndQuery(url))
         assertEquals("/weather/now", WeatherSigner.pathAndQuery("https://example.com/weather/now".toHttpUrl()))
+    }
+
+    @Test
+    fun doNotDisturbWindowWithinOneDay() {
+        val (start, end) = 13 * 60 to 15 * 60
+        assertFalse(DoNotDisturb.isActive(12 * 60 + 59, start, end))
+        assertTrue(DoNotDisturb.isActive(13 * 60, start, end))
+        assertTrue(DoNotDisturb.isActive(14 * 60 + 59, start, end))
+        assertFalse(DoNotDisturb.isActive(15 * 60, start, end))
+    }
+
+    @Test
+    fun doNotDisturbWindowCrossesMidnight() {
+        val (start, end) = 22 * 60 to 7 * 60
+        assertFalse(DoNotDisturb.isActive(21 * 60 + 59, start, end))
+        assertTrue(DoNotDisturb.isActive(22 * 60, start, end))
+        assertTrue(DoNotDisturb.isActive(23 * 60 + 59, start, end))
+        assertTrue(DoNotDisturb.isActive(0, start, end))
+        assertTrue(DoNotDisturb.isActive(6 * 60 + 59, start, end))
+        assertFalse(DoNotDisturb.isActive(7 * 60, start, end))
+        assertFalse(DoNotDisturb.isActive(12 * 60, start, end))
+    }
+
+    @Test
+    fun doNotDisturbSameStartAndEndCoversTheWholeDay() {
+        assertTrue(DoNotDisturb.isActive(0, 8 * 60, 8 * 60))
+        assertTrue(DoNotDisturb.isActive(12 * 60, 8 * 60, 8 * 60))
+    }
+
+    @Test
+    fun doNotDisturbFollowsTheSettingAndLocalTime() {
+        val zone = ZoneId.of("Europe/Lisbon")
+        val night = Instant.parse("2026-12-07T23:30:00Z") // 23:30 in Lisbon (WET, UTC+0)
+        val day = Instant.parse("2026-12-07T10:00:00Z")
+        val on = Settings(dndEnabled = true)
+        assertTrue(DoNotDisturb.isActive(night, zone, on))
+        assertFalse(DoNotDisturb.isActive(day, zone, on))
+        assertFalse(DoNotDisturb.isActive(night, zone, Settings()))
+        val berlin = ZoneId.of("Europe/Berlin")
+        assertTrue(DoNotDisturb.isActive(Instant.parse("2026-12-07T21:30:00Z"), berlin, on)) // 22:30 in Berlin
+    }
+
+    @Test
+    fun nextAlarmSkipsRemindersInQuietHours() {
+        val now = at(14, 0, dec7)
+        val e = listOf(timed(at(16, 0, dec7), at(17, 0, dec7)))
+        val quietAround1555: (Instant) -> Boolean = { !it.isBefore(at(15, 50, dec7)) && it.isBefore(at(16, 0, dec7)) }
+        // Battery saver wakes at 15:59; the 5-minute reminder at 15:55 is quiet, so no alarm for it.
+        assertEquals(at(15, 55, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.BATTERY_SAVER, e, true, listOf(5)))
+        assertEquals(at(15, 59, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.BATTERY_SAVER, e, true, listOf(5), quietAround1555))
+        // A later reminder outside quiet hours is still scheduled.
+        assertEquals(at(15, 45, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, e, true, listOf(5, 15), quietAround1555))
+    }
+
+    @Test
+    fun wakeIsDueOnlyRightAfterAnAwakeWindowStarts() {
+        val e = listOf(event("a", t0, t0 + min(60)))
+        // Smart mode opens its window 30 minutes before the event.
+        assertFalse(ScreenPolicy.wakeDue(t0 - min(31), ScreenMode.SMART, e))
+        assertTrue(ScreenPolicy.wakeDue(t0 - min(30), ScreenMode.SMART, e))
+        assertTrue(ScreenPolicy.wakeDue(t0 - min(29), ScreenMode.SMART, e))
+        // A 5-minute reminder alarm inside the window is not a wake alarm.
+        assertFalse(ScreenPolicy.wakeDue(t0 - min(5), ScreenMode.SMART, e))
+        assertFalse(ScreenPolicy.wakeDue(t0 - min(30), ScreenMode.ALWAYS_ON, e))
+    }
+
+    @Test
+    fun doNotDisturbClearsRealRemindersButKeepsPreview() {
+        val real = ReminderPlanner.Reminder(event("real", t0, t0 + min(60)), 5, t0 - min(5))
+        val preview = ReminderPlanner.Reminder(event("preview-1", t0, t0 + min(60)), 5, t0 - min(5), preview = true)
+        assertTrue(ReminderPlanner.queue(t0 - min(4), listOf(real), emptyList(), quiet = true).isEmpty())
+        assertEquals(listOf(preview), ReminderPlanner.queue(t0 - min(4), listOf(preview), emptyList(), quiet = true))
+        assertTrue(ReminderPlanner.queue(t0, listOf(preview), emptyList(), quiet = true).isEmpty())
     }
 }

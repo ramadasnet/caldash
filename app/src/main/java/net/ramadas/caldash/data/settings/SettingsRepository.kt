@@ -47,8 +47,12 @@ class SettingsRepository(context: Context) {
                 ?.filter { it > 0 }?.distinct()?.sortedDescending() ?: d.reminderMinutes,
             reminderSoundEnabled = this[K.reminderSoundEnabled] ?: d.reminderSoundEnabled,
             reminderSound = enumOr(this[K.reminderSound], d.reminderSound),
+            dndEnabled = this[K.dndEnabled] ?: d.dndEnabled,
+            dndStartMinute = this[K.dndStart]?.takeIf { it in 0 until MINUTES_PER_DAY } ?: d.dndStartMinute,
+            dndEndMinute = this[K.dndEnd]?.takeIf { it in 0 until MINUTES_PER_DAY } ?: d.dndEndMinute,
             animationsEnabled = this[K.animations] ?: d.animationsEnabled,
             fullScreen = this[K.fullScreen] ?: d.fullScreen,
+            autoHideControls = this[K.autoHideControls] ?: d.autoHideControls,
             weatherEnabled = this[K.weather] ?: d.weatherEnabled,
             temperatureUnit = enumOr(this[K.tempUnit], d.temperatureUnit),
             defaultView = enumOr(this[K.defaultView], d.defaultView),
@@ -85,8 +89,12 @@ class SettingsRepository(context: Context) {
         put(K.reminderMinutes, Settings::reminderMinutes) { it.joinToString(",") }
         put(K.reminderSoundEnabled, Settings::reminderSoundEnabled) { it }
         put(K.reminderSound, Settings::reminderSound) { it.name }
+        put(K.dndEnabled, Settings::dndEnabled) { it }
+        put(K.dndStart, Settings::dndStartMinute) { it }
+        put(K.dndEnd, Settings::dndEndMinute) { it }
         put(K.animations, Settings::animationsEnabled) { it }
         put(K.fullScreen, Settings::fullScreen) { it }
+        put(K.autoHideControls, Settings::autoHideControls) { it }
         put(K.weather, Settings::weatherEnabled) { it }
         put(K.tempUnit, Settings::temperatureUnit) { it.name }
         put(K.defaultView, Settings::defaultView) { it.name }
@@ -104,6 +112,10 @@ class SettingsRepository(context: Context) {
         put(K.debugPro, Settings::debugForcePro) { it }
     }
 
+    private companion object {
+        const val MINUTES_PER_DAY = 24 * 60
+    }
+
     private inline fun <reified E : Enum<E>> enumOr(value: String?, default: E): E =
         value?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
 
@@ -119,8 +131,12 @@ class SettingsRepository(context: Context) {
         val reminderMinutes = stringPreferencesKey("reminder_minutes")
         val reminderSoundEnabled = booleanPreferencesKey("reminder_sound_enabled")
         val reminderSound = stringPreferencesKey("reminder_sound")
+        val dndEnabled = booleanPreferencesKey("dnd_enabled")
+        val dndStart = intPreferencesKey("dnd_start_minute")
+        val dndEnd = intPreferencesKey("dnd_end_minute")
         val animations = booleanPreferencesKey("animations")
         val fullScreen = booleanPreferencesKey("full_screen")
+        val autoHideControls = booleanPreferencesKey("auto_hide_controls")
         val weather = booleanPreferencesKey("weather")
         val tempUnit = stringPreferencesKey("temp_unit")
         val defaultView = stringPreferencesKey("default_view")
