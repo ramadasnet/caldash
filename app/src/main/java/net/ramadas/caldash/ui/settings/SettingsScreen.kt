@@ -30,7 +30,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip
@@ -43,6 +45,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -87,12 +91,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import net.ramadas.caldash.data.tasks.GoogleTasksStatus
 import net.ramadas.caldash.data.tasks.TasksState
 import net.ramadas.caldash.ui.components.ColorDot
+import net.ramadas.caldash.ui.components.LocalFormats
 import net.ramadas.caldash.ui.components.Pill
 import net.ramadas.caldash.ui.components.RoundIconButton
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.components.pressable
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.CalendarPalette
+import java.time.LocalTime
 
 /** Activity-bound operations the settings screen can trigger. */
 interface SettingsActions {
@@ -611,8 +617,40 @@ private fun RemindersSection(settings: Settings, env: SettingsEnv, actions: Sett
                 }
             }
         }
+        ToggleRow(stringResource(R.string.dnd), settings.dndEnabled, stringResource(R.string.dnd_desc)) { v -> onUpdate { it.copy(dndEnabled = v) } }
+        if (settings.dndEnabled) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TimeField(stringResource(R.string.dnd_from), settings.dndStartMinute) { m -> onUpdate { it.copy(dndStartMinute = m) } }
+                TimeField(stringResource(R.string.dnd_until), settings.dndEndMinute) { m -> onUpdate { it.copy(dndEndMinute = m) } }
+            }
+        }
         if (!env.notificationPermission) Hint(stringResource(R.string.notification_permission_hint), stringResource(R.string.grant), actions::requestNotificationPermission)
         OutlinedButton(onClick = actions::testReminder) { Text(stringResource(R.string.test_reminder)) }
+    }
+}
+
+/** A labelled time of day (minutes after midnight) that opens a clock picker in the device's 12/24-hour format. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeField(label: String, minuteOfDay: Int, onChange: (Int) -> Unit) {
+    val c = Caldash.colors
+    val formats = LocalFormats.current
+    var picking by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        OutlinedButton(onClick = { picking = true }) { Text(formats.time(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60))) }
+    }
+    if (picking) {
+        val state = rememberTimePickerState(minuteOfDay / 60, minuteOfDay % 60, formats.is24h)
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            title = { Text(label) },
+            text = { TimePicker(state) },
+            confirmButton = {
+                TextButton(onClick = { onChange(state.hour * 60 + state.minute); picking = false }) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
     }
 }
 

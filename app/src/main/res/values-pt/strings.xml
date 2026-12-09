@@ -168,6 +168,10 @@
     <string name="sound_bell">Sino</string>
     <string name="sound_bubble">Bolhas</string>
     <string name="sound_harp">Harpa</string>
+    <string name="dnd">Não incomodar</string>
+    <string name="dnd_desc">Sem janelas de lembrete nem sons durante estas horas.</string>
+    <string name="dnd_from">Das</string>
+    <string name="dnd_until">Até às</string>
     <string name="notification_permission_hint">Permita notificações para receber lembretes enquanto outra app está aberta.</string>
     <string name="test_reminder">Mostrar um lembrete de teste</string>
 

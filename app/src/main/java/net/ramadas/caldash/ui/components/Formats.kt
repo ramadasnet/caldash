@@ -8,6 +8,7 @@ import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAccessor
@@ -34,6 +35,7 @@ class Formats(private val context: Context) {
     val dayMonthLong = best("EEEEdMMMMy")
 
     fun time(i: Instant): String = timeFmt.format(i.atZone(zone))
+    fun time(t: LocalTime): String = timeFmt.format(t)
     fun clock(i: Instant): String = clockFmt.format(i.atZone(zone))
     fun amPm(i: Instant): String? = if (is24h) null else ampmFmt.format(i.atZone(zone))
     fun format(f: DateTimeFormatter, t: TemporalAccessor): String = f.format(t).replaceFirstChar { it.titlecase(locale) }

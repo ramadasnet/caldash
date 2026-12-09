@@ -2,6 +2,7 @@ package net.ramadas.caldash.system
 
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.settings.ScreenMode
+import net.ramadas.caldash.data.settings.Settings
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -111,4 +112,23 @@ object ReminderPlanner {
     private fun expiry(r: Reminder): Instant = minOf(r.shownAt.plus(POPUP_TIMEOUT), r.event.start.plus(POPUP_TIMEOUT))
 
     private fun List<Reminder>.showFirst(now: Instant) = mapIndexed { i, r -> if (i == 0) r.copy(shownAt = now) else r }
+}
+
+/** Quiet hours: no reminder popups or sounds inside the daily window. */
+object DoNotDisturb {
+    /**
+     * Whether [minuteOfDay] (0..1439) falls in the window from [startMinute] (inclusive) to [endMinute] (exclusive).
+     * A window whose end is before its start crosses midnight (22:00–07:00). Equal start and end mean the whole day.
+     */
+    fun isActive(minuteOfDay: Int, startMinute: Int, endMinute: Int): Boolean = when {
+        startMinute == endMinute -> true
+        startMinute < endMinute -> minuteOfDay in startMinute until endMinute
+        else -> minuteOfDay >= startMinute || minuteOfDay < endMinute
+    }
+
+    fun isActive(now: Instant, zone: ZoneId, s: Settings): Boolean {
+        if (!s.dndEnabled) return false
+        val t = now.atZone(zone).toLocalTime()
+        return isActive(t.hour * 60 + t.minute, s.dndStartMinute, s.dndEndMinute)
+    }
 }

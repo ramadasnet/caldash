@@ -168,6 +168,10 @@
     <string name="sound_bell">Campana</string>
     <string name="sound_bubble">Burbujas</string>
     <string name="sound_harp">Arpa</string>
+    <string name="dnd">No molestar</string>
+    <string name="dnd_desc">Sin ventanas de recordatorio ni sonidos durante estas horas.</string>
+    <string name="dnd_from">Desde</string>
+    <string name="dnd_until">Hasta</string>
     <string name="notification_permission_hint">Permite las notificaciones para recibir recordatorios mientras usas otra app.</string>
     <string name="test_reminder">Mostrar un recordatorio de prueba</string>
 

@@ -164,10 +164,13 @@ class DashboardCoordinator(
         if (!awake && wasAwake && activityVisible) waker.turnOff()
 
         // A new reminder replaces the popup on screen; otherwise it closes after ReminderPlanner.POPUP_TIMEOUT.
-        val due = if (s.remindersEnabled) ReminderPlanner.due(now, events, s.reminderMinutes, shown) else emptyList()
-        due.forEach { shown += it.id }
+        // During Do not disturb, reminders that fall due are dropped (no popup, sound, wake-up or notification).
+        val quiet = DoNotDisturb.isActive(now, ZoneId.systemDefault(), s)
+        val fired = if (s.remindersEnabled) ReminderPlanner.due(now, events, s.reminderMinutes, shown) else emptyList()
+        fired.forEach { shown += it.id }
+        val due = if (quiet) emptyList() else fired
         val hadPopup = _reminders.value.isNotEmpty()
-        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due)
+        _reminders.value = if (quiet) emptyList() else ReminderPlanner.queue(now, _reminders.value, due)
         if (hadPopup && _reminders.value.isEmpty()) sounds.stop()
         scheduleExpiry()
         if (due.isNotEmpty()) {

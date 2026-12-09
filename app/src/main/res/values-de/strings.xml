@@ -162,6 +162,10 @@
     <string name="sound_bell">Glocke</string>
     <string name="sound_bubble">Blubbern</string>
     <string name="sound_harp">Harfe</string>
+    <string name="dnd">Nicht stören</string>
+    <string name="dnd_desc">In diesem Zeitraum keine Erinnerungs-Pop-ups und keine Töne.</string>
+    <string name="dnd_from">Von</string>
+    <string name="dnd_until">Bis</string>
     <string name="notification_permission_hint">Erlaube Benachrichtigungen, um Erinnerungen auch zu erhalten, während eine andere App geöffnet ist.</string>
     <string name="test_reminder">Testerinnerung anzeigen</string>
 

@@ -8,6 +8,8 @@ import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.weather.WeatherParser
 import net.ramadas.caldash.data.weather.WeatherSchedule
 import net.ramadas.caldash.data.weather.WeatherSigner
+import net.ramadas.caldash.data.settings.Settings
+import net.ramadas.caldash.system.DoNotDisturb
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
@@ -336,5 +338,45 @@ class LogicTest {
             .build()
         assertEquals("/weather/now?lat=-33.87&lon=151.21", WeatherSigner.pathAndQuery(url))
         assertEquals("/weather/now", WeatherSigner.pathAndQuery("https://example.com/weather/now".toHttpUrl()))
+    }
+
+    @Test
+    fun doNotDisturbWindowWithinOneDay() {
+        val (start, end) = 13 * 60 to 15 * 60
+        assertFalse(DoNotDisturb.isActive(12 * 60 + 59, start, end))
+        assertTrue(DoNotDisturb.isActive(13 * 60, start, end))
+        assertTrue(DoNotDisturb.isActive(14 * 60 + 59, start, end))
+        assertFalse(DoNotDisturb.isActive(15 * 60, start, end))
+    }
+
+    @Test
+    fun doNotDisturbWindowCrossesMidnight() {
+        val (start, end) = 22 * 60 to 7 * 60
+        assertFalse(DoNotDisturb.isActive(21 * 60 + 59, start, end))
+        assertTrue(DoNotDisturb.isActive(22 * 60, start, end))
+        assertTrue(DoNotDisturb.isActive(23 * 60 + 59, start, end))
+        assertTrue(DoNotDisturb.isActive(0, start, end))
+        assertTrue(DoNotDisturb.isActive(6 * 60 + 59, start, end))
+        assertFalse(DoNotDisturb.isActive(7 * 60, start, end))
+        assertFalse(DoNotDisturb.isActive(12 * 60, start, end))
+    }
+
+    @Test
+    fun doNotDisturbSameStartAndEndCoversTheWholeDay() {
+        assertTrue(DoNotDisturb.isActive(0, 8 * 60, 8 * 60))
+        assertTrue(DoNotDisturb.isActive(12 * 60, 8 * 60, 8 * 60))
+    }
+
+    @Test
+    fun doNotDisturbFollowsTheSettingAndLocalTime() {
+        val zone = ZoneId.of("Europe/Lisbon")
+        val night = Instant.parse("2026-12-07T23:30:00Z") // 23:30 in Lisbon (WET, UTC+0)
+        val day = Instant.parse("2026-12-07T10:00:00Z")
+        val on = Settings(dndEnabled = true)
+        assertTrue(DoNotDisturb.isActive(night, zone, on))
+        assertFalse(DoNotDisturb.isActive(day, zone, on))
+        assertFalse(DoNotDisturb.isActive(night, zone, Settings()))
+        val berlin = ZoneId.of("Europe/Berlin")
+        assertTrue(DoNotDisturb.isActive(Instant.parse("2026-12-07T21:30:00Z"), berlin, on)) // 22:30 in Berlin
     }
 }
