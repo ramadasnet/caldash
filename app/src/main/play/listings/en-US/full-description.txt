@@ -1,0 +1,38 @@
+Caldash turns your Android tablet into a family calendar dashboard. Put it on the kitchen counter or hang it on the wall, and everyone can see the day's events and to-dos at a glance.
+
+YOUR CALENDARS, ALL IN ONE PLACE
+Caldash uses the calendars already on your device, such as Google, Exchange or any synced account. Pick which ones to show and give each a colour, so every family member is easy to spot. Optional colour labels next to the date match each colour to a person.
+
+FOUR VIEWS
+• Month: the whole month at a glance
+• Next days: a timeline of the coming days
+• Schedule: a list of everything coming up
+• Per calendar: one column per person or calendar
+When today's events are over, the dashboard moves on to tomorrow.
+
+TASKS AND CHORES
+Show your Google Tasks, or task lists from OpenTasks and Tasks.org, next to your calendar or right inside it as all-day items. Tick tasks off from the dashboard if you allow it, and let Caldash tidy away old completed tasks automatically.
+
+REMINDERS YOU WON'T MISS
+Large, easy-to-read popups tell you when an event is about to start, 60, 30 and 5 minutes before by default. Choose one of five gentle sounds, or keep it silent.
+
+SMART SCREEN CONTROL
+Caldash can wake the screen before your events and turn it off again afterwards, so the dashboard is on when you need it and saves power when you don't. Choose Always on, Smart or Battery saver.
+
+MAKE IT YOURS
+• Four themes: Material, Glass, Starlight and Paper, each with light and dark versions
+• Three font sizes and a compact layout to fit more on screen
+• Turn off animations for older or slower tablets
+• Use Caldash as your home screen, with full-screen mode
+
+WEATHER (PRO)
+See the current weather next to the date and a forecast for each of the next 5 days, right in your calendar views.
+
+SAFE BY DEFAULT
+Caldash is view-only unless you turn on editing, so little hands can't change your schedule. No ads, no tracking, and no account to create.
+
+FREE AND PRO
+The free version shows one calendar and one task list. Caldash PRO is a single one-time purchase with no subscription. It unlocks unlimited calendars and task lists, plus weather. Every install starts with a free 7-day PRO trial.
+
+Available in English, German, Dutch, French, Spanish and Portuguese.
+Requires Android 12 or later. Designed for tablets.

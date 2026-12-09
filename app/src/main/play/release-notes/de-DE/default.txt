@@ -1,0 +1,6 @@
+Erste Version von Caldash, einem Familienkalender und Aufgaben-Dashboard für Tablets.
+
+• Ansichten Monat, Nächste Tage, Terminplan und Pro Kalender
+• Google Tasks und OpenTasks, neben dem Kalender oder darin
+• Erinnerungen 60, 30 und 5 Minuten vor einem Termin
+• Intelligente Bildschirmsteuerung, vier Themen und 7 Tage PRO zum Testen

@@ -1,5 +1,8 @@
 package net.ramadas.caldash.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -60,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -689,13 +693,28 @@ private fun EditingSection(settings: Settings, onUpdate: ((Settings) -> Settings
 @Composable
 private fun AboutSection(settings: Settings, onUpdate: ((Settings) -> Settings) -> Unit) {
     val c = Caldash.colors
+    val context = LocalContext.current
     Section(stringResource(R.string.about)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Caldash ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
             if (BuildConfig.DEBUG) Pill("debug", c.today)
+        }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pressable {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+                } catch (_: ActivityNotFoundException) {
+                    // No browser available to show the policy.
+                }
+            }.padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.privacy_policy), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
         }
         if (BuildConfig.DEBUG) {
             ToggleRow("Simulate PRO (debug builds only)", settings.debugForcePro) { v -> onUpdate { it.copy(debugForcePro = v) } }
         }
     }
 }
+
+private const val PRIVACY_POLICY_URL = "https://caldash.ramadas.net/privacy"

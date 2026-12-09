@@ -190,6 +190,7 @@
     <string name="allow_task_completion_desc">Toque numa tarefa para a marcar como concluída ou não concluída.</string>
 
     <string name="about">Acerca de</string>
+    <string name="privacy_policy">Política de privacidade</string>
     <string name="calendar_not_synced">Ainda não sincronizado neste dispositivo. Selecione-o para iniciar a sincronização.</string>
     <string name="calendar_sync_started">A sincronizar %1$s… Os eventos aparecem assim que chegarem.</string>
     <string name="calendar_sync_failed">Não foi possível ativar a sincronização de %1$s.</string>
