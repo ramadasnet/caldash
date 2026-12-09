@@ -57,7 +57,10 @@ A family calendar dashboard for Android tablets. The design takes inspiration fr
 
 ## Build and run
 
+Open `android/` in Android Studio, or run these commands from the repository root:
+
 ```sh
+cd android
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 ./gradlew :app:installDebug           # build and install on a connected device
 ./gradlew :app:testDebugUnitTest      # unit tests (screen policy, reminders, layout, weather parsing, trial)
@@ -69,7 +72,7 @@ Debug builds have a **Simulate PRO** switch at the bottom of the settings screen
 
 ## Configuration
 
-Keep secrets out of source control. Caldash reads its configuration from `local.properties` (git-ignored), from Gradle properties, or from environment variables:
+Keep secrets out of source control. Caldash reads its configuration from `android/local.properties` (git-ignored), from Gradle properties, or from environment variables. If you configured a checkout before the Android project moved, move your root `local.properties` into `android/`.
 
 ```properties
 caldash.weatherUrl=https://your-weather-service.example
@@ -129,7 +132,7 @@ To turn the screen off, Android needs device admin permission. Turn on **Let Cal
 ## Project layout
 
 ```text
-app/src/main/java/net/ramadas/caldash/
+android/app/src/main/java/net/ramadas/caldash/
   CaldashApp.kt            Manual dependency container (repositories, clock, entitlement, coordinator)
   MainActivity.kt          Permissions, Google consent, billing, device admin, immersive mode, keep-screen-on
   billing/                 Play Billing and the trial/entitlement rules
@@ -143,7 +146,7 @@ app/src/main/java/net/ramadas/caldash/
 
 ## Release and publishing
 
-Google Play uses Play App Signing. Caldash is signed with a PKCS#12 upload key (alias `upload`), and Google re-signs the app with the app signing key. The same lookup as the weather settings applies: `local.properties` (git-ignored), a Gradle property (`-P` or `gradle.properties`), or an environment variable. Dots become underscores, and a capital letter inside a word gains an underscore (`caldash.signing.storeFile` is `CALDASH_SIGNING_STORE_FILE`, `caldash.play.serviceAccountFile` is `CALDASH_PLAY_SERVICE_ACCOUNT_FILE`). The older name without those extra underscores is still accepted.
+Google Play uses Play App Signing. Caldash is signed with a PKCS#12 upload key (alias `upload`), and Google re-signs the app with the app signing key. The same lookup as the weather settings applies: `android/local.properties` (git-ignored), a Gradle property (`-P` or `android/gradle.properties`), or an environment variable. Dots become underscores, and a capital letter inside a word gains an underscore (`caldash.signing.storeFile` is `CALDASH_SIGNING_STORE_FILE`, `caldash.play.serviceAccountFile` is `CALDASH_PLAY_SERVICE_ACCOUNT_FILE`). The older name without those extra underscores is still accepted.
 
 ```properties
 caldash.signing.storeFile=/path/to/upload-key.p12
@@ -155,13 +158,16 @@ caldash.play.serviceAccountFile=/path/to/play-service-account.json
 
 If the four signing properties are absent, `bundleRelease` still assembles an unsigned bundle, so a development machine can build a release without the upload key. Do not commit the keystore or the service-account JSON. `*.p12` and `*.jks` are git-ignored.
 
-[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `app/src/main/play/release-notes/en-GB/default.txt` and `de-DE/default.txt` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
+[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `android/app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `en-GB/default.txt` and `de-DE/default.txt` under `android/app/src/main/play/release-notes/` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
 
 When `caldash.play.serviceAccountFile` is set, `resolutionStrategy` is `AUTO`. Publishing then sets `versionCode` to one higher than the highest code already on any track, so each upload is newer than what Play has. That replaces the git `versionCode` for the upload. Without the service account, `bundleRelease` keeps the git `versionCode` (the first-parent commit count, or `caldash.versionCode`) and does not call Play. The publish workflow checks out full history, because a shallow clone cannot compute that count, and it sets the service-account secret, so a tag publish uses `AUTO`.
 
 R8 minification is on for release. AGP packs `mapping.txt` into the bundle, and Play reads that mapping when the bundle is published. GPP does not upload a separate mapping file for an app bundle.
 
+From the repository root:
+
 ```sh
+cd android
 ./gradlew :app:bundleRelease     # build the AAB (app/build/outputs/bundle/release)
 ./gradlew :app:publishBundle     # upload it; add --track alpha|beta|production to leave internal
 ./gradlew :app:publishListing    # upload the text listing under app/src/main/play

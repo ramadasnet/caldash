@@ -53,6 +53,7 @@ jobs:
           sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Unit tests
+        working-directory: android
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Prepare signing and Play credentials
@@ -68,6 +69,7 @@ jobs:
           test -s "$RUNNER_TEMP/caldash/play-service-account.json"
 
       - name: Publish app bundle
+        working-directory: android
         env:
           CALDASH_SIGNING_STORE_FILE: ${{ runner.temp }}/caldash/upload.p12
           CALDASH_SIGNING_STORE_PASSWORD: ${{ secrets.CALDASH_UPLOAD_STORE_PASSWORD }}
