@@ -16,7 +16,17 @@ struct DashboardView: View {
     @State private var widePanel: CompactPanel = .agenda
     private let ticker = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
-    private enum CompactPanel: Hashable { case calendar, agenda, tasks }
+    private enum CompactPanel: Hashable {
+        case calendar, agenda, tasks
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .calendar: "Month"
+            case .agenda: "Next days"
+            case .tasks: "Tasks"
+            }
+        }
+    }
 
     private var design: DashboardDesign {
         DashboardDesign(theme: dashboard.preferences.theme, scale: dashboard.preferences.textSize.scale,
@@ -288,10 +298,7 @@ struct DashboardView: View {
                     month.frame(maxWidth: .infinity)
                     VStack(spacing: 7) {
                         if dashboard.showTaskPanel {
-                            Picker("Caldash panel", selection: $widePanel) {
-                                Text("Next days").tag(CompactPanel.agenda)
-                                Text("Tasks").tag(CompactPanel.tasks)
-                            }.pickerStyle(.segmented)
+                            panelSwitcher([.agenda, .tasks], selection: $widePanel)
                         }
                         if widePanel == .tasks && dashboard.showTaskPanel { taskPanel }
                         else { timeline(start: dashboard.focus, count: 5) }
@@ -299,11 +306,9 @@ struct DashboardView: View {
                 }
             } else {
                 VStack(spacing: 7) {
-                    Picker("Caldash panel", selection: $compactPanel) {
-                        Text("Month").tag(CompactPanel.calendar)
-                        Text("Next days").tag(CompactPanel.agenda)
-                        if dashboard.showTaskPanel { Text("Tasks").tag(CompactPanel.tasks) }
-                    }.pickerStyle(.segmented)
+                    panelSwitcher(dashboard.showTaskPanel ? [.calendar, .agenda, .tasks] : [.calendar, .agenda],
+                                  selection: $compactPanel,
+                                  fallback: .calendar)
                     if compactPanel == .agenda { timeline(start: dashboard.focus, count: columns) }
                     else if compactPanel == .tasks && dashboard.showTaskPanel { taskPanel }
                     else { month }
@@ -316,6 +321,30 @@ struct DashboardView: View {
         case .perCalendar:
             PerCalendarBoard(dashboard: dashboard) { selection = .entry($0) }
         }
+    }
+
+    private func panelSwitcher(_ panels: [CompactPanel], selection: Binding<CompactPanel>,
+                               fallback: CompactPanel = .agenda) -> some View {
+        let current = panels.contains(selection.wrappedValue) ? selection.wrappedValue : fallback
+        return HStack(spacing: 2) {
+            ForEach(panels, id: \.self) { panel in
+                Button {
+                    selection.wrappedValue = panel
+                } label: {
+                    Text(panel.title)
+                        .font(.subheadline.weight(current == panel ? .semibold : .regular))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(current == panel ? AnyShapeStyle(.background) : AnyShapeStyle(.clear), in: Capsule())
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(current == panel ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(.primary.opacity(0.08), in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Caldash panel")
     }
 
     private var month: some View {
