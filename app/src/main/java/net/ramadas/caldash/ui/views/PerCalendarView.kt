@@ -51,6 +51,7 @@ import java.time.LocalDate
 @Composable
 fun PerCalendarView(
     day: LocalDate,
+    today: LocalDate,
     now: Instant,
     calendars: List<CalendarInfo>,
     events: List<CalendarEvent>,
@@ -65,7 +66,7 @@ fun PerCalendarView(
         Row(rowModifier, horizontalArrangement = Arrangement.spacedBy(12.dp.spaced())) {
             calendars.forEach { cal ->
                 val colModifier = if (fits) Modifier.weight(1f) else Modifier.width(minColumn)
-                CalendarColumn(cal, byCalendar[cal.id].orEmpty(), now, day, onEvent, colModifier.fillMaxHeight())
+                CalendarColumn(cal, byCalendar[cal.id].orEmpty(), now, day, today, onEvent, colModifier.fillMaxHeight())
             }
         }
     }
@@ -77,6 +78,7 @@ private fun CalendarColumn(
     events: List<CalendarEvent>,
     now: Instant,
     day: LocalDate,
+    today: LocalDate,
     onEvent: (CalendarEvent) -> Unit,
     modifier: Modifier,
 ) {
@@ -126,7 +128,7 @@ private fun CalendarColumn(
                     Box(Modifier.width(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color))
                     Spacer(Modifier.width(10.dp.spaced()))
                     Column {
-                        if (e.task != null) TaskMark(e)
+                        if (e.task != null) TaskMark(e, today, onSolid = chip.solid)
                         else Text(f.eventTime(e, day), style = MaterialTheme.typography.labelMedium, color = chip.content.copy(alpha = 0.8f))
                         Text(
                             e.title.ifBlank { stringResource(R.string.untitled_event) },

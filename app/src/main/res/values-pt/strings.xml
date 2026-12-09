@@ -5,6 +5,7 @@
     <string name="view_five_days">Próximos dias</string>
     <string name="view_schedule">Agenda</string>
     <string name="view_per_calendar">Por calendário</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Em breve</string>
     <string name="today">Hoje</string>
     <string name="tomorrow">Amanhã</string>
@@ -20,6 +21,11 @@
         <item quantity="one">+%1$d mais</item>
         <item quantity="many">+%1$d mais</item>
         <item quantity="other">+%1$d mais</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Em atraso há %1$d dia</item>
+        <item quantity="many">Em atraso há %1$d dias</item>
+        <item quantity="other">Em atraso há %1$d dias</item>
     </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d evento</item>
@@ -52,6 +58,8 @@
     <string name="now">Agora</string>
     <string name="min_short">min</string>
     <string name="got_it">Percebi</string>
+    <string name="portrait_notice_title">Melhor na horizontal</string>
+    <string name="portrait_notice_body">O Caldash está otimizado para a orientação horizontal e ecrãs de 7 polegadas ou mais. Rode o dispositivo para uma melhor visualização.</string>
     <string name="starting_now">Começa agora</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">começa daqui a %1$d minuto</item>
@@ -130,6 +138,9 @@
     <string name="density_default">Predefinida</string>
     <string name="density_compact">Compacta</string>
     <string name="density_note">Compacta deixa menos espaço entre os elementos para caber mais no ecrã.</string>
+    <string name="clock_position">Posição do relógio</string>
+    <string name="clock_position_above">Acima da data</string>
+    <string name="clock_position_before">Antes da data</string>
     <string name="animations">Transições e efeitos</string>
     <string name="animations_subtitle">Desative em dispositivos mais antigos e lentos.</string>
     <string name="full_screen">Ecrã inteiro</string>
@@ -212,5 +223,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papel</string>
     <string name="show_calendar_labels">Mostrar etiquetas dos calendários</string>
-    <string name="show_calendar_labels_desc">Etiquetas coloridas por cima do calendário mostram a quem pertence cada cor.</string>
+    <string name="show_calendar_labels_desc">Etiquetas coloridas por cima do calendário mostram a quem pertence cada cor. Toque numa etiqueta para ocultar ou mostrar esse calendário.</string>
 </resources>

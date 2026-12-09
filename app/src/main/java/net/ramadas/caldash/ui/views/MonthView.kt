@@ -98,6 +98,7 @@ fun MonthView(
                         val date = gridStart.plusDays((w * 7 + i).toLong())
                         DayCell(
                             date = date,
+                            today = today,
                             inMonth = YearMonth.from(date) == month,
                             isToday = date == today,
                             isPast = date.isBefore(today),
@@ -119,6 +120,7 @@ fun MonthView(
 @Composable
 private fun DayCell(
     date: LocalDate,
+    today: LocalDate,
     inMonth: Boolean,
     isToday: Boolean,
     isPast: Boolean,
@@ -157,11 +159,10 @@ private fun DayCell(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val density = LocalDensity.current
             // Rows grow with the font size setting, so fewer events fit and "+N more" kicks in sooner.
-            // Default density leaves more room around the cell and between chips; chip height stays
-            // the same so small screens still fit as many events as in Compact.
+            // Default density leaves more room around the cell, between chips and inside each chip.
             val s = Caldash.textScale
             val gap = 2.dp.spaced()
-            val rowHeight = (if (compact) 16.dp else 22.dp) * s + gap
+            val rowHeight = (if (compact) 16.dp else 22.dp) * s + extraRoom(3.dp) + gap
             val headerHeight = 26.dp * s + extraRoom(2.dp)
             val shown = with(density) {
                 // "+N more" is one labelSmall line (11sp, ~16sp tall), so it scales with the font size too.
@@ -202,6 +203,7 @@ private fun DayCell(
                         EventChip(
                             e,
                             compact = true,
+                            today = today,
                             timeLabel = if (!e.allDay && e.startDate == date && !compact) f.time(e.start) else null,
                             onClick = { onEvent(e) },
                             modifier = Modifier.height(rowHeight - gap),

@@ -61,8 +61,10 @@ class SettingsRepository(context: Context) {
             themeStyle = enumOr(this[K.themeStyle], d.themeStyle),
             fontSize = enumOr(this[K.fontSize], d.fontSize),
             density = enumOr(this[K.density], d.density),
+            clockPosition = enumOr(this[K.clockPosition], d.clockPosition),
             showTasksPanel = this[K.showTasks] ?: d.showTasksPanel,
             showCalendarLabels = this[K.calendarLabels] ?: d.showCalendarLabels,
+            hiddenCalendars = this[K.hiddenCalendars] ?: d.hiddenCalendars,
             tasksOnCalendar = this[K.tasksOnCalendar] ?: d.tasksOnCalendar,
             taskHorizonDays = this[K.taskHorizon]?.coerceIn(1, 3650) ?: d.taskHorizonDays,
             autoDeleteCompleted = this[K.autoDelete] ?: d.autoDeleteCompleted,
@@ -103,8 +105,10 @@ class SettingsRepository(context: Context) {
         put(K.themeStyle, Settings::themeStyle) { it.name }
         put(K.fontSize, Settings::fontSize) { it.name }
         put(K.density, Settings::density) { it.name }
+        put(K.clockPosition, Settings::clockPosition) { it.name }
         put(K.showTasks, Settings::showTasksPanel) { it }
         put(K.calendarLabels, Settings::showCalendarLabels) { it }
+        put(K.hiddenCalendars, Settings::hiddenCalendars) { it }
         put(K.tasksOnCalendar, Settings::tasksOnCalendar) { it }
         put(K.taskHorizon, Settings::taskHorizonDays) { it }
         put(K.autoDelete, Settings::autoDeleteCompleted) { it }
@@ -145,8 +149,10 @@ class SettingsRepository(context: Context) {
         val themeStyle = stringPreferencesKey("theme_style")
         val fontSize = stringPreferencesKey("font_size")
         val density = stringPreferencesKey("ui_density")
+        val clockPosition = stringPreferencesKey("clock_position")
         val showTasks = booleanPreferencesKey("show_tasks")
         val calendarLabels = booleanPreferencesKey("show_calendar_labels")
+        val hiddenCalendars = stringSetPreferencesKey("hidden_calendars")
         val tasksOnCalendar = booleanPreferencesKey("tasks_on_calendar")
         val taskHorizon = intPreferencesKey("task_horizon_days")
         val autoDelete = booleanPreferencesKey("auto_delete_completed")

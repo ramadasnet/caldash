@@ -2,7 +2,6 @@ package net.ramadas.caldash.ui.views
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -66,63 +67,69 @@ fun ScheduleView(
             .map { d -> d to events.filter { it.occursOn(d) && (d != today || it.allDay || it.end.isAfter(now)) } }
             .filter { (d, l) -> l.isNotEmpty() || d == startDay }
     }
-    LazyColumn(
-        modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp.spaced()),
-        verticalArrangement = Arrangement.spacedBy(12.dp.spaced()),
-    ) {
-        grouped.forEach { (date, list) ->
-            stickyHeader(key = "h$date") {
-                val solidCanvas = c.glow.isEmpty() && !c.paperGrain
-                Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (solidCanvas) c.canvas else c.surface.copy(alpha = 0.92f), MaterialTheme.shapes.medium)
-                        .padding(start = 16.dp.spaced(), end = 16.dp.spaced(), top = 14.dp.spaced(), bottom = 10.dp.spaced()),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val label = when (date) {
-                        today -> stringResource(R.string.today)
-                        today.plusDays(1) -> stringResource(R.string.tomorrow)
-                        else -> f.format(f.weekdayLong, date)
-                    }
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = when (date) {
-                            today -> c.today
-                            today.plusDays(1) -> c.accent
-                            else -> c.textPrimary
-                        },
-                    )
-                    Spacer(Modifier.width(10.dp.spaced()))
-                    Text(f.format(f.dayMonthFull, date), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
-                    Spacer(Modifier.weight(1f))
-                    forecast[date]?.let { fc ->
-                        WeatherIcon(fc.condition, size = 22.dp)
+    val headerBackground = c.textPrimary.copy(alpha = if (c.isDark) 0.08f else 0.02f).compositeOver(c.surface)
+    Box(modifier.card()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 8.dp.spaced()),
+        ) {
+            grouped.forEachIndexed { index, (date, list) ->
+                stickyHeader(key = "h$date") {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(headerBackground)
+                            .drawBehind {
+                                val stroke = 1.dp.toPx()
+                                if (index > 0) drawLine(c.outline, Offset(0f, 0f), Offset(size.width, 0f), stroke)
+                                drawLine(c.outline, Offset(0f, size.height), Offset(size.width, size.height), stroke)
+                            }
+                            .padding(horizontal = 16.dp.spaced(), vertical = 10.dp.spaced()),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val label = when (date) {
+                            today -> stringResource(R.string.today)
+                            today.plusDays(1) -> stringResource(R.string.tomorrow)
+                            else -> f.format(f.weekdayLong, date)
+                        }
                         Text(
-                            "${f.temperature(fc.max, unit)} / ${f.temperature(fc.min, unit)}",
-                            style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
-                            modifier = Modifier.padding(start = 6.dp),
+                            label,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = when (date) {
+                                today -> c.today
+                                today.plusDays(1) -> c.accent
+                                else -> c.textPrimary
+                            },
+                        )
+                        Spacer(Modifier.width(10.dp.spaced()))
+                        Text(f.format(f.dayMonthFull, date), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+                        Spacer(Modifier.weight(1f))
+                        forecast[date]?.let { fc ->
+                            WeatherIcon(fc.condition, size = 22.dp)
+                            Text(
+                                "${f.temperature(fc.max, unit)} / ${f.temperature(fc.min, unit)}",
+                                style = MaterialTheme.typography.labelMedium, color = c.textSecondary,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
+                }
+                if (list.isEmpty()) {
+                    item(key = "e$date") {
+                        Text(
+                            stringResource(R.string.nothing_planned),
+                            modifier = Modifier.padding(horizontal = 16.dp.spaced(), vertical = 14.dp.spaced()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = c.textSecondary,
                         )
                     }
-                }
-            }
-            if (list.isEmpty()) {
-                item(key = "e$date") {
-                    Text(
-                        stringResource(R.string.nothing_planned),
-                        modifier = Modifier.padding(horizontal = 16.dp.spaced()),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = c.textSecondary,
-                    )
-                }
-            } else {
-                item(key = "c$date") {
-                    Column(Modifier.fillMaxWidth().card().padding(vertical = 4.dp.spaced())) {
-                        list.forEachIndexed { i, e ->
-                            ScheduleRow(e, date, onEvent)
-                            if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + TimeColumn * Caldash.textScale).fillMaxWidth().height(1.dp).background(c.outline))
+                } else {
+                    list.forEachIndexed { i, e ->
+                        item(key = "r$date-${e.key}") {
+                            Column {
+                                ScheduleRow(e, date, today, onEvent)
+                                if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + TimeColumn * Caldash.textScale).fillMaxWidth().height(1.dp).background(c.outline))
+                            }
                         }
                     }
                 }
@@ -132,7 +139,7 @@ fun ScheduleView(
 }
 
 @Composable
-private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEvent) -> Unit) {
+private fun ScheduleRow(e: CalendarEvent, date: LocalDate, today: LocalDate, onEvent: (CalendarEvent) -> Unit) {
     val c = Caldash.colors
     val f = LocalFormats.current
     Row(
@@ -141,7 +148,7 @@ private fun ScheduleRow(e: CalendarEvent, date: LocalDate, onEvent: (CalendarEve
     ) {
         Column(Modifier.width(TimeColumn * Caldash.textScale)) {
             when {
-                e.task != null -> TaskMark(e)
+                e.task != null -> TaskMark(e, today, stackOverdue = true)
                 e.allDay || (e.startDate != date && e.endDate != date) ->
                     Text(stringResource(R.string.all_day), style = MaterialTheme.typography.titleSmall, color = c.textSecondary)
                 e.startDate != e.endDate && date == e.startDate ->

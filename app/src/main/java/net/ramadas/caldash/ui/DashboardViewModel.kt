@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +24,9 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import net.ramadas.caldash.CaldashApp
 import net.ramadas.caldash.billing.Entitlement
 import net.ramadas.caldash.billing.limitedTo
@@ -49,7 +53,7 @@ import java.util.Locale
  * follow midnight and the automatic switch to tomorrow until the user pages away.
  */
 data class NavState(
-    val view: DashboardView = DashboardView.MONTH,
+    val view: DashboardView = DashboardView.CALDASH,
     val monthOffset: Long = 0,
     val fiveDayOffset: Long = 0,
     val perCalendarOffset: Long = 0,
@@ -104,6 +108,9 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val calendarPermission: StateFlow<Boolean> = _calendarPermission.asStateFlow()
 
     private val _tasksRefresh = MutableStateFlow(0)
+    private val googleAccountMutex = Mutex()
+    private val _pendingGoogleAutoSelect = MutableStateFlow<PendingGoogleAutoSelect?>(null)
+    private var nextGoogleAutoSelectId = 0L
 
     init {
         viewModelScope.launch {
@@ -162,7 +169,15 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             combine(config, otChanges, _tasksRefresh) { c, _, _ -> c }.collectLatest { c ->
                 // Refresh at least every 5 minutes so Google Tasks stays current.
                 while (true) {
-                    runCatching { tasksRepo.refresh(c.selected, c.googleAccount) }
+                    val pending = _pendingGoogleAutoSelect.value
+                    val refreshed = try {
+                        tasksRepo.refresh(c.selected, c.googleAccount)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (refreshed != null) maybeSelectSingleGoogleList(c.googleAccount, pending, refreshed)
                     c.autoDeleteDays?.let { days ->
                         delay(CLEANUP_DELAY_MS)
                         val lists = allowedLists(tasksRepo.state.value, c.selected, entitlement.value)
@@ -175,6 +190,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private data class TasksConfig(val selected: Set<String>, val googleAccount: String?, val autoDeleteDays: Int?)
+    private data class PendingGoogleAutoSelect(val id: Long, val account: String)
 
     /** Selected lists that exist, limited by the free tier. */
     private fun allowedLists(state: TasksState, selected: Set<String>, ent: Entitlement): Set<String> =
@@ -186,6 +202,48 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshTasks() = _tasksRefresh.update { it + 1 }
+
+    fun connectGoogleAccount(account: String) {
+        viewModelScope.launch {
+            googleAccountMutex.withLock {
+                if (settings.value?.googleTasksAccount != account) tasksRepo.clearGoogle()
+                var newlyConnected = false
+                settingsRepo.update { s ->
+                    newlyConnected = s.googleTasksAccount != account
+                    if (newlyConnected) {
+                        _pendingGoogleAutoSelect.value = PendingGoogleAutoSelect(++nextGoogleAutoSelectId, account)
+                    }
+                    // List ids belong to one account, so drop Google selections when switching.
+                    val keep = if (!newlyConnected) s.selectedTaskListIds
+                    else s.selectedTaskListIds.filterNot { it.startsWith("g:") }.toSet()
+                    s.copy(googleTasksAccount = account, selectedTaskListIds = keep)
+                }
+                if (!newlyConnected || settings.value?.googleTasksAccount == account) refreshTasks()
+            }
+        }
+    }
+
+    fun disconnectGoogleAccount() {
+        viewModelScope.launch {
+            googleAccountMutex.withLock {
+                _pendingGoogleAutoSelect.value = null
+                tasksRepo.clearGoogle()
+                settingsRepo.update { s ->
+                    s.copy(googleTasksAccount = null, selectedTaskListIds = s.selectedTaskListIds.filterNot { it.startsWith("g:") }.toSet())
+                }
+            }
+        }
+    }
+
+    private suspend fun maybeSelectSingleGoogleList(account: String?, pending: PendingGoogleAutoSelect?, state: TasksState) {
+        if (account == null || pending == null || pending.account != account) return
+        if (_pendingGoogleAutoSelect.value != pending) return
+        val ids = DashboardRules.freshGoogleListIds(state, account) ?: return
+        withContext(NonCancellable) {
+            if (!_pendingGoogleAutoSelect.compareAndSet(pending, null)) return@withContext
+            settingsRepo.update { it.withSingleGoogleListFor(account, ids, entitlement.value.unlocked) }
+        }
+    }
 
     fun setTaskCompleted(task: TaskItem, completed: Boolean) {
         viewModelScope.launch {

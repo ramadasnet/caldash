@@ -3,11 +3,15 @@ package net.ramadas.caldash.ui
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.data.TaskSourceType
+import net.ramadas.caldash.data.tasks.GoogleTasksStatus
+import net.ramadas.caldash.data.tasks.TasksState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 /** Pure rules that decide which day the dashboard treats as "today" and how tasks are shown. */
 object DashboardRules {
@@ -49,6 +53,15 @@ object DashboardRules {
         return tasks.filter { it.due == null || !it.due.isAfter(last) }
             .sortedWith(compareBy<TaskItem>({ it.completed }, { it.due != null }, { it.due }))
     }
+
+    /** Google list ids for [account] once a fresh [GoogleTasksStatus.CONNECTED] refresh succeeds, or null while pending. */
+    fun freshGoogleListIds(state: TasksState, account: String): List<String>? =
+        if (state.google != GoogleTasksStatus.CONNECTED) null
+        else state.availableLists.filter { it.source == TaskSourceType.GOOGLE && it.account == account }.map { it.id }
+
+    /** Whole days since an open task was due, or 0 when it is done, undated or not overdue. */
+    fun overdueDays(task: TaskItem, today: LocalDate): Int =
+        if (task.completed || task.due == null || !task.due.isBefore(today)) 0 else ChronoUnit.DAYS.between(task.due, today).toInt()
 
     /** Date on which a task is drawn in calendar views. */
     fun taskDate(task: TaskItem, focusDay: LocalDate, zone: ZoneId): LocalDate = when {

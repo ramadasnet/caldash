@@ -5,6 +5,7 @@
     <string name="view_five_days">Nächste Tage</string>
     <string name="view_schedule">Terminliste</string>
     <string name="view_per_calendar">Pro Kalender</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Demnächst</string>
     <string name="today">Heute</string>
     <string name="tomorrow">Morgen</string>
@@ -19,6 +20,10 @@
     <plurals name="more_events">
         <item quantity="one">+%1$d weiterer</item>
         <item quantity="other">+%1$d weitere</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Seit %1$d Tag überfällig</item>
+        <item quantity="other">Seit %1$d Tagen überfällig</item>
     </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d Termin</item>
@@ -50,6 +55,8 @@
     <string name="now">Jetzt</string>
     <string name="min_short">Min.</string>
     <string name="got_it">Verstanden</string>
+    <string name="portrait_notice_title">Am besten im Querformat</string>
+    <string name="portrait_notice_body">Caldash ist für das Querformat und Bildschirme ab 7 Zoll optimiert. Drehe dein Gerät für die beste Ansicht.</string>
     <string name="starting_now">Beginnt jetzt</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">beginnt in %1$d Minute</item>
@@ -125,6 +132,9 @@
     <string name="density_default">Standard</string>
     <string name="density_compact">Kompakt</string>
     <string name="density_note">Kompakt verwendet weniger Abstand zwischen den Elementen, damit mehr auf den Bildschirm passt.</string>
+    <string name="clock_position">Position der Uhr</string>
+    <string name="clock_position_above">Über dem Datum</string>
+    <string name="clock_position_before">Vor dem Datum</string>
     <string name="animations">Übergänge und Effekte</string>
     <string name="animations_subtitle">Für ältere, langsamere Geräte deaktivieren.</string>
     <string name="full_screen">Vollbild</string>
@@ -206,5 +216,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Kalenderlabels anzeigen</string>
-    <string name="show_calendar_labels_desc">Farbige Namensschilder über dem Kalender zeigen, welche Farbe zu wem gehört.</string>
+    <string name="show_calendar_labels_desc">Farbige Namensschilder über dem Kalender zeigen, welche Farbe zu wem gehört. Tippe auf ein Schild, um diesen Kalender ein- oder auszublenden.</string>
 </resources>

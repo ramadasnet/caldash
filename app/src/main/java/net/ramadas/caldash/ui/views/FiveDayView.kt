@@ -135,7 +135,7 @@ fun FiveDayView(
                         Modifier.weight(1f).padding(horizontal = 3.dp.spaced()).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(3.dp.spaced()),
                     ) {
-                        allDay[d].orEmpty().forEach { e -> EventChip(e, compact = true, onClick = { onEvent(e) }) }
+                        allDay[d].orEmpty().forEach { e -> EventChip(e, compact = true, today = today, onClick = { onEvent(e) }) }
                     }
                 }
             }

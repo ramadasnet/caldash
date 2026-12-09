@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,12 +49,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,12 +79,63 @@ import net.ramadas.caldash.ui.theme.motionOf
 import dev.chrisbanes.haze.HazeInput
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
-fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true, weather: Weather? = null, unit: TemperatureUnit = TemperatureUnit.CELSIUS) {
+fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true, inline: Boolean = false, weather: Weather? = null, unit: TemperatureUnit = TemperatureUnit.CELSIUS) {
     val c = Caldash.colors
     val f = LocalFormats.current
     val animate = Caldash.animate
+    val dateAndWeather: @Composable RowScope.() -> Unit = {
+        Text(
+            f.format(f.fullDate, LocalDate.now()),
+            style = MaterialTheme.typography.titleMedium,
+            color = c.textSecondary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (weather != null) {
+            Spacer(Modifier.width(12.dp))
+            CurrentWeather(weather, unit, iconSize = 24.dp, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+    if (inline) {
+        val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val clockWidth = remember(f, style, density) {
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            val labels = (0..23).map { hour ->
+                val at = today.atTime(hour, 0).atZone(zone).toInstant()
+                listOfNotNull(f.clock(at), f.amPm(at)).joinToString(" ")
+            }
+            val candidates = labels.flatMap { label ->
+                listOf(label) + ('0'..'9').map { digit -> label.map { if (it.isDigit()) digit else it }.joinToString("") }
+            }.distinct()
+            val width = candidates.maxOf { measurer.measure(it, style = style, maxLines = 1, softWrap = false).size.width }
+            with(density) { width.toDp() }
+        }
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(clockWidth)) {
+                AnimatedContent(
+                    listOfNotNull(f.clock(now), f.amPm(now)).joinToString(" "),
+                    transitionSpec = {
+                        (slideInVertically(motionOf(animate, 300)) { it / 2 } + fadeIn(motionOf(animate, 300))) togetherWith
+                            (slideOutVertically(motionOf(animate, 300)) { -it / 2 } + fadeOut(motionOf(animate, 200)))
+                    },
+                    label = "clock",
+                ) { t ->
+                    Text(t, style = style, color = c.textPrimary, maxLines = 1, softWrap = false)
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            dateAndWeather()
+        }
+        return
+    }
     Column(modifier) {
         Row(verticalAlignment = Alignment.Bottom) {
             AnimatedContent(
@@ -90,19 +153,7 @@ fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = tru
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                f.format(f.fullDate, LocalDate.now()),
-                style = MaterialTheme.typography.titleMedium,
-                color = c.textSecondary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (weather != null) {
-                Spacer(Modifier.width(12.dp))
-                CurrentWeather(weather, unit, iconSize = 24.dp, style = MaterialTheme.typography.titleMedium)
-            }
+            dateAndWeather()
         }
     }
 }
@@ -127,6 +178,7 @@ fun DayWeather(forecast: DailyForecast, unit: TemperatureUnit, modifier: Modifie
         Text(
             "${f.temperature(forecast.max, unit)} / ${f.temperature(forecast.min, unit)}",
             style = MaterialTheme.typography.labelLarge, color = c.textPrimary,
+            maxLines = 1, softWrap = false,
             modifier = Modifier.padding(start = 6.dp),
         )
     }
@@ -135,6 +187,7 @@ fun DayWeather(forecast: DailyForecast, unit: TemperatureUnit, modifier: Modifie
 data class ViewTab(val view: DashboardView, val icon: ImageVector, val label: Int)
 
 val ViewTabs = listOf(
+    ViewTab(DashboardView.CALDASH, CaldashIcons.Caldash, R.string.view_caldash),
     ViewTab(DashboardView.MONTH, CaldashIcons.Month, R.string.view_month),
     ViewTab(DashboardView.FIVE_DAYS, CaldashIcons.FiveDays, R.string.view_five_days),
     ViewTab(DashboardView.SCHEDULE, CaldashIcons.Schedule, R.string.view_schedule),
@@ -227,6 +280,24 @@ fun RoundIconButton(icon: ImageVector, contentDescription: String?, onClick: () 
     }
 }
 
+/**
+ * Maximum width available for [PeriodBar]'s trailing slot after reserving navigation controls.
+ * When [trailingYields] is true (e.g. scrollable calendar labels), the title keeps its full width
+ * first and trailing receives only what remains; otherwise trailing is capped so the title keeps
+ * at least [minTitleWidth].
+ */
+internal fun periodBarTrailingBudget(
+    totalWidth: Int,
+    navWidth: Int,
+    titleWidth: Int,
+    trailingYields: Boolean,
+    minTitleWidth: Int = 0,
+): Int {
+    val afterNav = (totalWidth - navWidth).coerceAtLeast(0)
+    return if (trailingYields) (afterNav - titleWidth).coerceAtLeast(0)
+    else (afterNav - minOf(afterNav, minTitleWidth)).coerceAtLeast(0)
+}
+
 /** Period title with previous / today / next controls. */
 @Composable
 fun PeriodBar(
@@ -236,6 +307,7 @@ fun PeriodBar(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     showNavigation: Boolean = true,
+    trailingYields: Boolean = true,
     trailing: @Composable () -> Unit = {},
 ) {
     val c = Caldash.colors
@@ -243,37 +315,90 @@ fun PeriodBar(
     val todaySource = remember { MutableInteractionSource() }
     val glass = LocalGlassBackdrop.current != null
     // Fixed height so every view's title sits at exactly the same position.
-    Row(modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(
-            title,
-            transitionSpec = { fadeIn(motionOf(animate, 250)) togetherWith fadeOut(motionOf(animate, 150)) },
-            label = "period",
-            modifier = Modifier.weight(1f),
-        ) { t -> Text(t, style = MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1) }
-        trailing()
-        if (!showNavigation) return@Row
-        Spacer(Modifier.width(8.dp))
-        RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous), onPrev)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            stringResource(R.string.today),
-            modifier = Modifier.height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted, todaySource)
-                .pressableWithSource(todaySource, scaleOnPress = !glass, onClick = onToday)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = c.textPrimary,
-        )
-        Spacer(Modifier.width(8.dp))
-        RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next), onNext)
+    Layout(
+        content = {
+            Box {
+                AnimatedContent(
+                    title,
+                    transitionSpec = { fadeIn(motionOf(animate, 250)) togetherWith fadeOut(motionOf(animate, 150)) },
+                    label = "period",
+                ) { t ->
+                    Text(
+                        t,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = c.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box { trailing() }
+            if (showNavigation) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(8.dp))
+                    RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous), onPrev)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.today),
+                        modifier = Modifier.height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted, todaySource)
+                            .pressableWithSource(todaySource, scaleOnPress = !glass, onClick = onToday)
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.textPrimary,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next), onNext)
+                }
+            }
+        },
+        modifier = modifier.fillMaxWidth().height(44.dp),
+    ) { measurables, constraints ->
+        val totalWidth = constraints.maxWidth
+        val height = constraints.maxHeight
+        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val navPlaceable = measurables.getOrNull(2)?.measure(childConstraints)
+        val navWidth = navPlaceable?.width ?: 0
+        val afterNav = (totalWidth - navWidth).coerceAtLeast(0)
+        val titlePlaceable: Placeable
+        val trailingPlaceable: Placeable
+        if (trailingYields) {
+            titlePlaceable = measurables[0].measure(childConstraints.copy(maxWidth = afterNav))
+            val trailingMax = periodBarTrailingBudget(totalWidth, navWidth, titlePlaceable.width, trailingYields = true)
+            trailingPlaceable = measurables[1].measure(childConstraints.copy(maxWidth = trailingMax))
+        } else {
+            val trailingMax = periodBarTrailingBudget(totalWidth, navWidth, titleWidth = 0, trailingYields = false, minTitleWidth = 120.dp.roundToPx())
+            trailingPlaceable = measurables[1].measure(childConstraints.copy(maxWidth = trailingMax))
+            val titleMax = (afterNav - trailingPlaceable.width).coerceAtLeast(0)
+            titlePlaceable = measurables[0].measure(childConstraints.copy(maxWidth = titleMax))
+        }
+        layout(totalWidth, height) {
+            titlePlaceable.placeRelative(0, (height - titlePlaceable.height) / 2)
+            if (trailingPlaceable.width > 0) {
+                trailingPlaceable.placeRelative(totalWidth - navWidth - trailingPlaceable.width, (height - trailingPlaceable.height) / 2)
+            }
+            navPlaceable?.placeRelative(totalWidth - navWidth, (height - navPlaceable.height) / 2)
+        }
     }
 }
 
 /** Coloured name tags that tell which colour belongs to which calendar. */
 @Composable
-fun CalendarLabels(calendars: List<net.ramadas.caldash.data.CalendarInfo>, maxWidth: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+fun CalendarLabels(
+    calendars: List<net.ramadas.caldash.data.CalendarInfo>,
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = Dp.Unspecified,
+    isHidden: (net.ramadas.caldash.data.CalendarInfo) -> Boolean = { false },
+    onToggle: (net.ramadas.caldash.data.CalendarInfo) -> Unit = {},
+) {
+    if (calendars.isEmpty()) return
     val c = Caldash.colors
     Row(
-        modifier.widthIn(max = maxWidth).horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 16.dp),
+        modifier
+            .then(if (maxWidth != Dp.Unspecified) Modifier.widthIn(max = maxWidth) else Modifier)
+            .padding(start = 12.dp, end = 16.dp)
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -281,13 +406,20 @@ fun CalendarLabels(calendars: List<net.ramadas.caldash.data.CalendarInfo>, maxWi
             // Same treatment as event chips in the active style, so labels match what they explain.
             val chip = c.chip(androidx.compose.ui.graphics.Color(cal.color))
             val shape = RoundedCornerShape(50)
+            val hidden = isHidden(cal)
             Text(
                 cal.name,
-                modifier = Modifier.clip(shape).background(chip.background)
+                modifier = Modifier.clip(shape).alpha(if (hidden) 0.45f else 1f).background(chip.background)
                     .then(if (chip.border != null) Modifier.border(1.dp, chip.border, shape) else Modifier)
+                    .semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(!hidden)
+                    }
+                    .pressable { onToggle(cal) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = chip.content,
+                textDecoration = if (hidden) TextDecoration.LineThrough else null,
                 maxLines = 1,
             )
         }

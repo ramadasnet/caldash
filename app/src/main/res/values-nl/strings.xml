@@ -5,6 +5,7 @@
     <string name="view_five_days">Komende dagen</string>
     <string name="view_schedule">Planning</string>
     <string name="view_per_calendar">Per agenda</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Binnenkort</string>
     <string name="today">Vandaag</string>
     <string name="tomorrow">Morgen</string>
@@ -19,6 +20,10 @@
     <plurals name="more_events">
         <item quantity="one">+%1$d meer</item>
         <item quantity="other">+%1$d meer</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">%1$d dag te laat</item>
+        <item quantity="other">%1$d dagen te laat</item>
     </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d afspraak</item>
@@ -50,6 +55,8 @@
     <string name="now">Nu</string>
     <string name="min_short">min</string>
     <string name="got_it">Begrepen</string>
+    <string name="portrait_notice_title">Het beste in liggende stand</string>
+    <string name="portrait_notice_body">Caldash is geoptimaliseerd voor liggende stand en schermen van 7 inch of groter. Draai je apparaat voor de beste weergave.</string>
     <string name="starting_now">Begint nu</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">begint over %1$d minuut</item>
@@ -125,6 +132,9 @@
     <string name="density_default">Standaard</string>
     <string name="density_compact">Compact</string>
     <string name="density_note">Compact gebruikt minder ruimte tussen onderdelen, zodat er meer op het scherm past.</string>
+    <string name="clock_position">Positie van de klok</string>
+    <string name="clock_position_above">Boven de datum</string>
+    <string name="clock_position_before">Voor de datum</string>
     <string name="animations">Overgangen en effecten</string>
     <string name="animations_subtitle">Zet uit op oudere, tragere apparaten.</string>
     <string name="full_screen">Volledig scherm</string>
@@ -206,5 +216,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Agendalabels tonen</string>
-    <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort.</string>
+    <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort. Tik op een label om die agenda te verbergen of te tonen.</string>
 </resources>

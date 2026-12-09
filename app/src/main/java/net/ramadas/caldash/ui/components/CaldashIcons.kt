@@ -20,8 +20,8 @@ object CaldashIcons {
         lineTo(l, t + rad); arcTo(rad, rad, 0f, false, true, l + rad, t); close()
     }
 
-    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
-        moveTo(cx - r, cy); arcTo(r, r, 0f, true, true, cx + r, cy); arcTo(r, r, 0f, true, true, cx - r, cy); close()
+    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float, reverse: Boolean = false) {
+        moveTo(cx - r, cy); arcTo(r, r, 0f, true, !reverse, cx + r, cy); arcTo(r, r, 0f, true, !reverse, cx - r, cy); close()
     }
 
     val Month: ImageVector = icon("Month") {
@@ -55,12 +55,28 @@ object CaldashIcons {
         }
     }
 
+    val Caldash: ImageVector = icon("Caldash") {
+        roundRect(2.5f, 4f, 13f, 6.8f, 1.2f)
+        for (row in 0..2) for (col in 0..2) {
+            val l = 2.5f + col * 3.7f; val t = 8.3f + row * 4f
+            roundRect(l, t, l + 2.8f, t + 3f, 0.7f)
+        }
+        roundRect(15f, 4f, 21.5f, 20.3f, 1.5f)
+    }
+
     val Tasks: ImageVector = icon("Tasks") {
         for (i in 0..2) {
             val t = 4f + i * 6f
             roundRect(3f, t, 8f, t + 5f, 1.2f)
             roundRect(10f, t + 1.5f, 21f, t + 3.5f, 1f)
         }
+    }
+
+    val Overdue: ImageVector = icon("Overdue") {
+        circle(12f, 12f, 9f)
+        circle(12f, 12f, 7f, reverse = true)
+        roundRect(11.2f, 7.2f, 12.8f, 12.8f, 0.8f)
+        roundRect(11.2f, 11.2f, 16f, 12.8f, 0.8f)
     }
 
     val Apps: ImageVector = icon("Apps") {

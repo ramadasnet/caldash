@@ -13,14 +13,22 @@ import net.ramadas.caldash.system.DoNotDisturb
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.system.ScreenPolicy
 import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.data.TaskListInfo
+import net.ramadas.caldash.data.TaskSourceType
+import net.ramadas.caldash.data.settings.ThemeStyle
+import net.ramadas.caldash.data.tasks.GoogleTasksStatus
 import net.ramadas.caldash.data.tasks.TaskCleanup
 import net.ramadas.caldash.data.tasks.TasksState
 import net.ramadas.caldash.ui.DashboardRules
+import net.ramadas.caldash.ui.components.periodBarTrailingBudget
 import net.ramadas.caldash.ui.views.TimelineLayout
 import androidx.compose.ui.graphics.Color
+import net.ramadas.caldash.ui.theme.caldashColors
+import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.contrast
 import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
+import net.ramadas.caldash.ui.theme.overdueBadge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -200,6 +208,17 @@ class LogicTest {
     }
 
     @Test
+    fun holidayCalendarsAreDetectedAndSortLast() {
+        listOf("Holidays in Germany", "Feiertage in Deutschland", "Jours fériés en France", "Feriados em Portugal", "Días festivos")
+            .forEach { assertTrue(CalendarRepository.isHolidayCalendar(it)) }
+        listOf("Family", "Work").forEach { assertFalse(CalendarRepository.isHolidayCalendar(it)) }
+        assertEquals(
+            listOf("Anna", "Family", "Holidays"),
+            listOf("Holidays", "Anna", "Family").sortedBy { CalendarRepository.isHolidayCalendar(it) },
+        )
+    }
+
+    @Test
     fun weatherParsesMultiweatherResponses() {
         val now = """{"provider":"openmeteo","latitude":52.37,"longitude":4.9,"condition":"heavy-rain","isDay":false,
             "temperature":8.4,"feelsLike":5.7,"cloudCover":100,"precipitationProbability":null,"aqi":2}"""
@@ -274,6 +293,72 @@ class LogicTest {
         key = id, listId = "l", listTitle = "House", rawId = id, title = id, notes = null,
         due = due, completed = done, completedAt = completedAt, color = null,
     )
+
+    @Test
+    fun newlyConnectedSingleGoogleListIsSelected() {
+        val existing = Settings(selectedTaskListIds = setOf("ot:x"))
+        assertEquals(setOf("ot:x", "g:1"), existing.withSingleGoogleList(listOf("g:1"), unlocked = true).selectedTaskListIds)
+        assertEquals(existing, existing.withSingleGoogleList(listOf("g:1", "g:2"), unlocked = true))
+        assertEquals(existing, existing.withSingleGoogleList(listOf("g:1"), unlocked = false))
+        assertEquals(setOf("g:1"), Settings().withSingleGoogleList(listOf("g:1"), unlocked = false).selectedTaskListIds)
+    }
+
+    @Test
+    fun singleGoogleListSelectionIgnoresStaleAccountAndUnconnectedStates() {
+        val listA = TaskListInfo("g:a1", "My Tasks", "a@example.com", TaskSourceType.GOOGLE, null)
+        val listB = TaskListInfo("g:b1", "My Tasks", "b@example.com", TaskSourceType.GOOGLE, null)
+        val openList = TaskListInfo("ot:1", "Local", "", TaskSourceType.OPEN_TASKS, null)
+        val connected = TasksState(availableLists = listOf(listA, listB, openList), google = GoogleTasksStatus.CONNECTED)
+        val errored = connected.copy(google = GoogleTasksStatus.ERROR)
+
+        assertNull(DashboardRules.freshGoogleListIds(errored, "a@example.com"))
+        assertEquals(listOf("g:a1"), DashboardRules.freshGoogleListIds(connected, "a@example.com"))
+
+        // Stale refresh for account A must not write after disconnect or switch to account B.
+        val disconnected = Settings(googleTasksAccount = null)
+        assertEquals(disconnected, disconnected.withSingleGoogleListFor("a@example.com", listOf("g:a1"), unlocked = false))
+        val switchedToB = Settings(googleTasksAccount = "b@example.com")
+        assertEquals(switchedToB, switchedToB.withSingleGoogleListFor("a@example.com", listOf("g:a1"), unlocked = false))
+        assertEquals(setOf("g:b1"), switchedToB.withSingleGoogleListFor("b@example.com", listOf("g:b1"), unlocked = false).selectedTaskListIds)
+    }
+
+    @Test
+    fun periodBarTrailingYieldsToTitleAndNavigationControls() {
+        // Caldash body (~700px) with 220px nav and 240px title leaves 240px for calendar labels.
+        assertEquals(240, periodBarTrailingBudget(totalWidth = 700, navWidth = 220, titleWidth = 240, trailingYields = true))
+        // When title and navigation fill the bar, trailing collapses instead of pushing controls off screen.
+        assertEquals(0, periodBarTrailingBudget(totalWidth = 420, navWidth = 220, titleWidth = 240, trailingYields = true))
+        // Non-yielding trailing (day weather) still reserves minimum width for the title.
+        assertEquals(360, periodBarTrailingBudget(totalWidth = 700, navWidth = 220, titleWidth = 0, trailingYields = false, minTitleWidth = 120))
+        assertEquals(0, periodBarTrailingBudget(totalWidth = 300, navWidth = 220, titleWidth = 0, trailingYields = false, minTitleWidth = 120))
+    }
+
+    @Test
+    fun overdueBadgeMaintainsContrastOnSolidChipsAcrossThemes() {
+        ThemeStyle.entries.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                val colors = caldashColors(style, dark)
+                val badge = colors.overdueBadge(onSolid = true)
+                assertTrue(
+                    "Low contrast for $style dark=$dark",
+                    contrast(badge.content, badge.background) >= 4.5f,
+                )
+            }
+        }
+        // Starlight always renders solid chips; Material tinted task chips stay non-solid.
+        assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = false).chip(Color(0xFF7C5CFC)).solid)
+        assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = true).chip(Color(0xFFA28BFF)).solid)
+        assertFalse(caldashColors(ThemeStyle.MATERIAL, dark = false).chip(Color(0xFF2F6F73)).solid)
+    }
+
+    @Test
+    fun overdueTasksCountWholeDays() {
+        assertEquals(1, DashboardRules.overdueDays(task("y", dec7.minusDays(1)), dec7))
+        assertEquals(5, DashboardRules.overdueDays(task("o", dec7.minusDays(5)), dec7))
+        assertEquals(0, DashboardRules.overdueDays(task("t", dec7), dec7))
+        assertEquals(0, DashboardRules.overdueDays(task("d", dec7.minusDays(5), done = true), dec7))
+        assertEquals(0, DashboardRules.overdueDays(task("u", null), dec7))
+    }
 
     @Test
     fun tasksBeyondHorizonAreHiddenAndUndatedComeFirst() {

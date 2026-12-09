@@ -63,7 +63,7 @@ class CalendarRepository(private val context: Context) {
                 }
             }
         }
-        result
+        result.sortedBy { isHolidayCalendar(it.name) }
     }
 
     fun hasWritePermission(): Boolean =
@@ -161,6 +161,10 @@ class CalendarRepository(private val context: Context) {
 
     companion object {
         const val DEFAULT_COLOR = 0xFF2F6F73.toInt()
+        private val HOLIDAY_WORDS = listOf("holiday", "feiertag", "feestdag", "férié", "ferie", "festivo", "festività", "feriado")
+
+        /** Holiday calendars (by name, in the supported languages) are listed after all other calendars. */
+        fun isHolidayCalendar(name: String): Boolean = name.lowercase().let { n -> HOLIDAY_WORDS.any { it in n } }
 
         /**
          * All-day instants are stored at UTC midnight; timed events use the device zone.

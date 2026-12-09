@@ -5,6 +5,7 @@
     <string name="view_five_days">Jours à venir</string>
     <string name="view_schedule">Planning</string>
     <string name="view_per_calendar">Par agenda</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">À venir</string>
     <string name="today">Aujourd\'hui</string>
     <string name="tomorrow">Demain</string>
@@ -20,6 +21,11 @@
         <item quantity="one">+%1$d autre</item>
         <item quantity="many">+%1$d autres</item>
         <item quantity="other">+%1$d autres</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">En retard de %1$d jour</item>
+        <item quantity="many">En retard de %1$d jours</item>
+        <item quantity="other">En retard de %1$d jours</item>
     </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d événement</item>
@@ -52,6 +58,8 @@
     <string name="now">Maintenant</string>
     <string name="min_short">min</string>
     <string name="got_it">Compris</string>
+    <string name="portrait_notice_title">Idéal en mode paysage</string>
+    <string name="portrait_notice_body">Caldash est optimisé pour le mode paysage et les écrans de 7 pouces ou plus. Faites pivoter votre appareil pour un meilleur affichage.</string>
     <string name="starting_now">Commence maintenant</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">commence dans %1$d minute</item>
@@ -130,6 +138,9 @@
     <string name="density_default">Par défaut</string>
     <string name="density_compact">Compacte</string>
     <string name="density_note">Compacte réduit l\'espace entre les éléments pour en afficher davantage à l\'écran.</string>
+    <string name="clock_position">Position de l\'horloge</string>
+    <string name="clock_position_above">Au-dessus de la date</string>
+    <string name="clock_position_before">Avant la date</string>
     <string name="animations">Transitions et effets</string>
     <string name="animations_subtitle">À désactiver sur les appareils plus anciens ou plus lents.</string>
     <string name="full_screen">Plein écran</string>
@@ -212,5 +223,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Afficher les étiquettes des agendas</string>
-    <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur.</string>
+    <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur. Touchez une étiquette pour masquer ou afficher cet agenda.</string>
 </resources>

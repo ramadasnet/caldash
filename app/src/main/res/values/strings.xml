@@ -7,6 +7,7 @@
     <string name="view_five_days">Next days</string>
     <string name="view_schedule">Schedule</string>
     <string name="view_per_calendar">Per calendar</string>
+    <string name="view_caldash">Caldash</string>
     <string name="upcoming">Upcoming</string>
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
@@ -21,6 +22,10 @@
     <plurals name="more_events">
         <item quantity="one">+%1$d more</item>
         <item quantity="other">+%1$d more</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Overdue by %1$d day</item>
+        <item quantity="other">Overdue by %1$d days</item>
     </plurals>
     <plurals name="event_count">
         <item quantity="one">%1$d event</item>
@@ -52,6 +57,8 @@
     <string name="now">Now</string>
     <string name="min_short">min</string>
     <string name="got_it">Got it</string>
+    <string name="portrait_notice_title">Best in landscape</string>
+    <string name="portrait_notice_body">Caldash is optimised for landscape and for screens of 7 inches or larger. Rotate your device for the best view.</string>
     <string name="starting_now">Starting now</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">starts in %1$d minute</item>
@@ -127,6 +134,9 @@
     <string name="density_default">Default</string>
     <string name="density_compact">Compact</string>
     <string name="density_note">Compact uses less space between items, so more fits on the screen.</string>
+    <string name="clock_position">Clock position</string>
+    <string name="clock_position_above">Above date</string>
+    <string name="clock_position_before">Before date</string>
     <string name="animations">Transitions and effects</string>
     <string name="animations_subtitle">Turn off for older, slower devices.</string>
     <string name="full_screen">Full screen</string>
@@ -208,5 +218,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Paper</string>
     <string name="show_calendar_labels">Show calendar labels</string>
-    <string name="show_calendar_labels_desc">Coloured name tags above the calendar make it easy to tell which colour belongs to whom.</string>
+    <string name="show_calendar_labels_desc">Coloured name tags above the calendar show which colour belongs to whom. Tap a tag to hide or show that calendar.</string>
 </resources>

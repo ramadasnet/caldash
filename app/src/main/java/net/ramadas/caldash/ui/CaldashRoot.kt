@@ -1,5 +1,6 @@
 package net.ramadas.caldash.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,9 +43,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -56,10 +59,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.data.settings.ClockPosition
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.Settings
 import net.ramadas.caldash.ui.components.AppsDrawer
 import net.ramadas.caldash.ui.components.CaldashIcons
+import net.ramadas.caldash.ui.components.CaldashPanel
 import net.ramadas.caldash.ui.components.CalendarLabels
 import net.ramadas.caldash.ui.components.ClockBlock
 import net.ramadas.caldash.ui.components.DateFirstClock
@@ -69,6 +74,7 @@ import net.ramadas.caldash.ui.components.LocalFormats
 import net.ramadas.caldash.ui.components.LocalGlassBackdrop
 import net.ramadas.caldash.ui.components.Overlay
 import net.ramadas.caldash.ui.components.PeriodBar
+import net.ramadas.caldash.ui.components.PortraitNotice
 import net.ramadas.caldash.ui.components.ReminderPopup
 import net.ramadas.caldash.ui.components.RoundIconButton
 import net.ramadas.caldash.ui.components.SettingsButton
@@ -122,6 +128,9 @@ fun CaldashRoot(
     var viewMenuOpen by remember { mutableStateOf(false) }
     val calendarPermission by vm.calendarPermission.collectAsStateWithLifecycle()
     val price by vm.proPrice.collectAsStateWithLifecycle()
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    var portraitNoticeDismissed by rememberSaveable { mutableStateOf(false) }
+    val portraitNoticeVisible = portrait && !portraitNoticeDismissed
 
     val today = remember(now) { LocalDate.now() }
     val focusDay by vm.focusDay.collectAsStateWithLifecycle()
@@ -146,6 +155,16 @@ fun CaldashRoot(
         if (taskLists.isEmpty()) events
         else (events + DashboardRules.tasksAsEvents(tasks, focusDay, ZoneId.systemDefault(), taskLists))
             .sortedWith(compareBy({ it.startDate }, { !it.allDay }, { it.task != null }, { it.start }, { it.title }))
+    }
+    val labelKeys = remember(taskLists) { taskLists.entries.associate { (listId, cal) -> cal.id to listId } }
+    val labelKey = remember(labelKeys) { { id: Long -> labelKeys[id] ?: id.toString() } }
+    val shownEntries = remember(entries, settings.hiddenCalendars, labelKey) {
+        if (settings.hiddenCalendars.isEmpty()) entries else entries.filter { labelKey(it.calendarId) !in settings.hiddenCalendars }
+    }
+    val isCalendarHidden: (net.ramadas.caldash.data.CalendarInfo) -> Boolean = { labelKey(it.id) in settings.hiddenCalendars }
+    val toggleCalendarLabel: (net.ramadas.caldash.data.CalendarInfo) -> Unit = { cal ->
+        val key = labelKey(cal.id)
+        vm.updateSettings { s -> s.copy(hiddenCalendars = if (key in s.hiddenCalendars) s.hiddenCalendars - key else s.hiddenCalendars + key) }
     }
     val onEntry: (CalendarEvent) -> Unit = { e -> e.task?.let { vm.openTask(it) } ?: vm.openEvent(e) }
 
@@ -180,7 +199,7 @@ fun CaldashRoot(
             val systemInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).union(WindowInsets.ime)
             val contentInsets = if (settings.fullScreen) systemInsets else systemInsets.union(WindowInsets.statusBars)
             val glassBackdrop = LocalGlassBackdrop.current
-            val blurBody = nav.dayDetails != null || nav.selectedEvent != null || nav.selectedTask != null || nav.showApps || nav.showUpgrade || reminders.isNotEmpty() || viewMenuOpen
+            val blurBody = nav.dayDetails != null || nav.selectedEvent != null || nav.selectedTask != null || nav.showApps || portraitNoticeVisible || nav.showUpgrade || reminders.isNotEmpty() || viewMenuOpen
             val bodySource = if (glassBackdrop != null && blurBody) Modifier.hazeSource(glassBackdrop, zIndex = 1f) else Modifier
             BoxWithConstraints(Modifier.fillMaxSize().then(bodySource).windowInsetsPadding(contentInsets).padding(start = 20.dp.spaced(), end = 20.dp.spaced(), bottom = 20.dp.spaced(), top = 12.dp.spaced())) {
                 val width = maxWidth
@@ -191,7 +210,11 @@ fun CaldashRoot(
                 // the view button, period bar, header buttons and popups keep the standard size.
                 val textScale = settings.fontSize.scale
                 val clock: @Composable (Boolean) -> Unit = { large ->
-                    ScaledText(textScale) { if (palette.skylightLayout) DateFirstClock(now, weather = weather, unit = settings.temperatureUnit) else ClockBlock(now, large = large, weather = weather, unit = settings.temperatureUnit) }
+                    ScaledText(textScale) {
+                        if (settings.clockPosition == ClockPosition.BEFORE_DATE) ClockBlock(now, inline = true, weather = weather, unit = settings.temperatureUnit)
+                        else if (palette.skylightLayout) DateFirstClock(now, weather = weather, unit = settings.temperatureUnit)
+                        else ClockBlock(now, large = large, weather = weather, unit = settings.temperatureUnit)
+                    }
                 }
                 Column(Modifier.fillMaxSize()) {
                     // Header
@@ -216,17 +239,29 @@ fun CaldashRoot(
                                     stringResource(R.string.choose_calendars_title), stringResource(R.string.choose_calendars_body),
                                     stringResource(R.string.open_settings), { vm.openSettings(true) },
                                 )
-                                else -> MainContent(vm, nav, entries, columns, forecast, settings, today, focusDay, now, narrow, onEntry)
+                                else -> MainContent(vm, nav, entries, shownEntries, columns, forecast, settings, today, focusDay, now, narrow, onEntry, isCalendarHidden, toggleCalendarLabel)
                             }
                         }
                     }
+                    val calendarsReady = calendarPermission && (!data.loaded || data.visibleCalendars.isNotEmpty())
+                    val showCaldash = nav.view == DashboardView.CALDASH && calendarsReady
+                    val showSidePanel = showTasks || showCaldash
+                    var panelIsCaldash by remember { mutableStateOf(showCaldash) }
+                    if (showSidePanel) panelIsCaldash = showCaldash
                     if (landscape) {
                         Row(Modifier.fillMaxSize()) {
                             body(Modifier.weight(1f).fillMaxHeight())
-                            AnimatedVisibility(showTasks, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
+                            AnimatedVisibility(showSidePanel, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
                                 Row {
                                     Spacer(Modifier.width(16.dp.spaced()))
-                                    ScaledText(textScale) {
+                                    if (panelIsCaldash) CaldashPanel(
+                                        today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
+                                        tasks, settings.allowTaskCompletion, vm::openTask,
+                                        { vm.setTaskCompleted(it, !it.completed) },
+                                        showTasksTab = showTasks,
+                                        textScale = textScale,
+                                        modifier = Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
+                                    ) else ScaledText(textScale) {
                                         TasksPanel(
                                             tasks, today, settings.allowTaskCompletion, vm::openTask,
                                             { vm.setTaskCompleted(it, !it.completed) },
@@ -239,9 +274,16 @@ fun CaldashRoot(
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             body(Modifier.weight(1f).fillMaxWidth())
-                            if (showTasks) {
+                            if (showSidePanel) {
                                 Spacer(Modifier.height(16.dp.spaced()))
-                                ScaledText(textScale) {
+                                if (showCaldash) CaldashPanel(
+                                    today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
+                                    tasks, settings.allowTaskCompletion, vm::openTask,
+                                    { vm.setTaskCompleted(it, !it.completed) },
+                                    showTasksTab = showTasks,
+                                    textScale = textScale,
+                                    modifier = Modifier.fillMaxWidth().height(260.dp),
+                                ) else ScaledText(textScale) {
                                     TasksPanel(
                                         tasks, today, settings.allowTaskCompletion, vm::openTask,
                                         { vm.setTaskCompleted(it, !it.completed) },
@@ -258,7 +300,7 @@ fun CaldashRoot(
         // Overlays (lowest to highest priority)
         Overlay(nav.dayDetails != null, { vm.openDay(null) }) {
             nav.dayDetails?.let { d ->
-                DayDetails(d, today, entries.filter { it.occursOn(d) }, { vm.openDay(null); onEntry(it) }, { vm.openDay(null) })
+                DayDetails(d, today, shownEntries.filter { it.occursOn(d) }, { vm.openDay(null); onEntry(it) }, { vm.openDay(null) })
             }
         }
         Overlay(nav.selectedEvent != null, { vm.openEvent(null) }) {
@@ -271,6 +313,9 @@ fun CaldashRoot(
             }
         }
         Overlay(nav.showApps, { vm.openApps(false) }) { AppsDrawer { vm.openApps(false) } }
+        Overlay(portraitNoticeVisible, { portraitNoticeDismissed = true }) {
+            PortraitNotice { portraitNoticeDismissed = true }
+        }
 
         AnimatedVisibility(
             nav.showSettings,
@@ -309,7 +354,7 @@ private const val CONTROLS_AUTO_HIDE_MS = 5_000L
  */
 @Composable
 private fun AutoHide(visible: Boolean, content: @Composable () -> Unit) {
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, motion(250), label = "controls")
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, motion(400), label = "controls")
     val blockTouches = if (!visible) Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
@@ -332,6 +377,7 @@ private fun MainContent(
     vm: DashboardViewModel,
     nav: NavState,
     events: List<CalendarEvent>,
+    shownEvents: List<CalendarEvent>,
     calendars: List<net.ramadas.caldash.data.CalendarInfo>,
     forecast: Map<LocalDate, net.ramadas.caldash.data.DailyForecast>,
     settings: Settings,
@@ -340,6 +386,8 @@ private fun MainContent(
     now: java.time.Instant,
     narrow: Boolean,
     onEntry: (CalendarEvent) -> Unit,
+    isHidden: (net.ramadas.caldash.data.CalendarInfo) -> Boolean,
+    onToggle: (net.ramadas.caldash.data.CalendarInfo) -> Unit,
 ) {
     val f = LocalFormats.current
     val days = if (narrow) 3 else 5
@@ -348,10 +396,10 @@ private fun MainContent(
     val perDay = focusDay.plusDays(nav.perCalendarOffset)
     // Period bar (same component for every view, so titles line up exactly)
     val labels: @Composable () -> Unit = {
-        if (settings.showCalendarLabels) CalendarLabels(calendars, if (narrow) 260.dp else 720.dp)
+        if (settings.showCalendarLabels) CalendarLabels(calendars, isHidden = isHidden, onToggle = onToggle)
     }
     when (nav.view) {
-        DashboardView.MONTH -> PeriodBar(f.format(f.monthYear, month), { vm.shiftMonth(-1) }, vm::goToday, { vm.shiftMonth(1) }, trailing = labels)
+        DashboardView.MONTH, DashboardView.CALDASH -> PeriodBar(f.format(f.monthYear, month), { vm.shiftMonth(-1) }, vm::goToday, { vm.shiftMonth(1) }, trailing = labels)
         DashboardView.FIVE_DAYS -> PeriodBar(
             "${f.format(f.dayMonth, fiveStart)} – ${f.format(f.dayMonth, fiveStart.plusDays(days - 1L))}",
             { vm.shiftFiveDays(-1, days) }, vm::goToday, { vm.shiftFiveDays(1, days) }, trailing = labels,
@@ -360,6 +408,7 @@ private fun MainContent(
         DashboardView.SCHEDULE -> PeriodBar(stringResource(R.string.upcoming), {}, {}, {}, showNavigation = false)
         DashboardView.PER_CALENDAR -> PeriodBar(
             f.relativeDay(perDay, today), { vm.shiftPerCalendarDay(-1) }, vm::goToday, { vm.shiftPerCalendarDay(1) },
+            trailingYields = false,
             trailing = { forecast[perDay]?.let { DayWeather(it, settings.temperatureUnit) } },
         )
     }
@@ -368,14 +417,14 @@ private fun MainContent(
     val swipe = remember { mutableFloatStateOf(0f) }
     val shift: (Long) -> Unit = { d ->
         when (nav.view) {
-            DashboardView.MONTH -> vm.shiftMonth(d)
+            DashboardView.MONTH, DashboardView.CALDASH -> vm.shiftMonth(d)
             DashboardView.FIVE_DAYS -> vm.shiftFiveDays(d, days)
             DashboardView.PER_CALENDAR -> vm.shiftPerCalendarDay(d)
             DashboardView.SCHEDULE -> Unit
         }
     }
     val pageKey: Comparable<*> = when (nav.view) {
-        DashboardView.MONTH -> month
+        DashboardView.MONTH, DashboardView.CALDASH -> month
         DashboardView.FIVE_DAYS -> fiveStart
         DashboardView.PER_CALENDAR -> perDay
         DashboardView.SCHEDULE -> focusDay
@@ -412,10 +461,10 @@ private fun MainContent(
         // Render from the transition's own key so outgoing pages keep their dates while animating.
         ScaledText(settings.fontSize.scale) {
             when (view) {
-                DashboardView.MONTH -> MonthView(key as YearMonth, today, events, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
-                DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, events, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
+                DashboardView.MONTH, DashboardView.CALDASH -> MonthView(key as YearMonth, today, shownEvents, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
+                DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, shownEvents, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
                 DashboardView.SCHEDULE -> ScheduleView(today, key as LocalDate, now, DashboardViewModel.SCHEDULE_DAYS, events, forecast, settings.temperatureUnit, onEntry, Modifier.fillMaxSize())
-                DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, now, calendars, events, onEntry, Modifier.fillMaxSize())
+                DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, today, now, calendars, events, onEntry, Modifier.fillMaxSize())
             }
         }
     }
