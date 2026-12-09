@@ -40,6 +40,9 @@ struct DashboardView: View {
     private var alertPlan: AlertPlan {
         AlertPlan(events: dashboard.agenda.events, preferences: dashboard.preferences)
     }
+    private var visibleCompactPanel: CompactPanel {
+        compactPanel == .tasks && !dashboard.showTaskPanel ? .calendar : compactPanel
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -55,7 +58,7 @@ struct DashboardView: View {
                         .frame(maxHeight: .infinity)
                         .simultaneousGesture(DragGesture(minimumDistance: 52).onEnded { value in
                             guard dashboard.page != .schedule,
-                                  !(dashboard.page == .caldash && !wide && compactPanel != .calendar),
+                                  !(dashboard.page == .caldash && !wide && visibleCompactPanel != .calendar),
                                   abs(value.translation.width) > abs(value.translation.height) * 1.75 else { return }
                             dashboard.shift(value.translation.width < 0 ? 1 : -1, columns: columns)
                         }, including: dashboard.page == .perCalendar ? .subviews : .all)
@@ -311,9 +314,11 @@ struct DashboardView: View {
                     panelSwitcher(dashboard.showTaskPanel ? [.calendar, .agenda, .tasks] : [.calendar, .agenda],
                                   selection: $compactPanel,
                                   fallback: .calendar)
-                    if compactPanel == .agenda { timeline(start: dashboard.focus, count: columns) }
-                    else if compactPanel == .tasks && dashboard.showTaskPanel { taskPanel }
-                    else { month }
+                    switch visibleCompactPanel {
+                    case .calendar: month
+                    case .agenda: timeline(start: dashboard.focus, count: columns)
+                    case .tasks: taskPanel
+                    }
                 }
             }
         case .month: month
