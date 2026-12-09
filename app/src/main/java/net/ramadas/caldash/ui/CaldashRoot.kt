@@ -243,14 +243,18 @@ fun CaldashRoot(
                             }
                         }
                     }
+                    val showCaldash = nav.view == DashboardView.CALDASH
+                    val showSidePanel = showTasks || showCaldash
+                    var panelIsCaldash by remember { mutableStateOf(showCaldash) }
+                    if (showSidePanel) panelIsCaldash = showCaldash
                     if (landscape) {
                         Row(Modifier.fillMaxSize()) {
                             body(Modifier.weight(1f).fillMaxHeight())
-                            AnimatedVisibility(showTasks || nav.view == DashboardView.CALDASH, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
+                            AnimatedVisibility(showSidePanel, enter = fadeIn(motion()) + slideInHorizontally(motion()) { it }, exit = fadeOut(motion()) + slideOutHorizontally(motion()) { it }) {
                                 Row {
                                     Spacer(Modifier.width(16.dp.spaced()))
                                     ScaledText(textScale) {
-                                        if (nav.view == DashboardView.CALDASH) CaldashPanel(
+                                        if (panelIsCaldash) CaldashPanel(
                                             today, focusDay, now, shownEntries, forecast, settings.temperatureUnit, onEntry,
                                             tasks, settings.allowTaskCompletion, vm::openTask,
                                             { vm.setTaskCompleted(it, !it.completed) },
