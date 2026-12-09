@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,12 +49,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,12 +77,63 @@ import net.ramadas.caldash.ui.theme.motionOf
 import dev.chrisbanes.haze.HazeInput
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
-fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true, weather: Weather? = null, unit: TemperatureUnit = TemperatureUnit.CELSIUS) {
+fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true, inline: Boolean = false, weather: Weather? = null, unit: TemperatureUnit = TemperatureUnit.CELSIUS) {
     val c = Caldash.colors
     val f = LocalFormats.current
     val animate = Caldash.animate
+    val dateAndWeather: @Composable RowScope.() -> Unit = {
+        Text(
+            f.format(f.fullDate, LocalDate.now()),
+            style = MaterialTheme.typography.titleMedium,
+            color = c.textSecondary,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (weather != null) {
+            Spacer(Modifier.width(12.dp))
+            CurrentWeather(weather, unit, iconSize = 24.dp, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+    if (inline) {
+        val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val clockWidth = remember(f, style, density) {
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            val labels = (0..23).map { hour ->
+                val at = today.atTime(hour, 0).atZone(zone).toInstant()
+                listOfNotNull(f.clock(at), f.amPm(at)).joinToString(" ")
+            }
+            val candidates = labels.flatMap { label ->
+                listOf(label) + ('0'..'9').map { digit -> label.map { if (it.isDigit()) digit else it }.joinToString("") }
+            }.distinct()
+            val width = candidates.maxOf { measurer.measure(it, style = style, maxLines = 1, softWrap = false).size.width }
+            with(density) { width.toDp() }
+        }
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(clockWidth)) {
+                AnimatedContent(
+                    listOfNotNull(f.clock(now), f.amPm(now)).joinToString(" "),
+                    transitionSpec = {
+                        (slideInVertically(motionOf(animate, 300)) { it / 2 } + fadeIn(motionOf(animate, 300))) togetherWith
+                            (slideOutVertically(motionOf(animate, 300)) { -it / 2 } + fadeOut(motionOf(animate, 200)))
+                    },
+                    label = "clock",
+                ) { t ->
+                    Text(t, style = style, color = c.textPrimary, maxLines = 1, softWrap = false)
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            dateAndWeather()
+        }
+        return
+    }
     Column(modifier) {
         Row(verticalAlignment = Alignment.Bottom) {
             AnimatedContent(
@@ -90,19 +151,7 @@ fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = tru
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                f.format(f.fullDate, LocalDate.now()),
-                style = MaterialTheme.typography.titleMedium,
-                color = c.textSecondary,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (weather != null) {
-                Spacer(Modifier.width(12.dp))
-                CurrentWeather(weather, unit, iconSize = 24.dp, style = MaterialTheme.typography.titleMedium)
-            }
+            dateAndWeather()
         }
     }
 }
@@ -270,7 +319,13 @@ fun PeriodBar(
 
 /** Coloured name tags that tell which colour belongs to which calendar. */
 @Composable
-fun CalendarLabels(calendars: List<net.ramadas.caldash.data.CalendarInfo>, maxWidth: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+fun CalendarLabels(
+    calendars: List<net.ramadas.caldash.data.CalendarInfo>,
+    maxWidth: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    isHidden: (net.ramadas.caldash.data.CalendarInfo) -> Boolean = { false },
+    onToggle: (net.ramadas.caldash.data.CalendarInfo) -> Unit = {},
+) {
     val c = Caldash.colors
     Row(
         modifier.widthIn(max = maxWidth).horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 16.dp),
@@ -281,13 +336,20 @@ fun CalendarLabels(calendars: List<net.ramadas.caldash.data.CalendarInfo>, maxWi
             // Same treatment as event chips in the active style, so labels match what they explain.
             val chip = c.chip(androidx.compose.ui.graphics.Color(cal.color))
             val shape = RoundedCornerShape(50)
+            val hidden = isHidden(cal)
             Text(
                 cal.name,
-                modifier = Modifier.clip(shape).background(chip.background)
+                modifier = Modifier.clip(shape).alpha(if (hidden) 0.45f else 1f).background(chip.background)
                     .then(if (chip.border != null) Modifier.border(1.dp, chip.border, shape) else Modifier)
+                    .semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(!hidden)
+                    }
+                    .pressable { onToggle(cal) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = chip.content,
+                textDecoration = if (hidden) TextDecoration.LineThrough else null,
                 maxLines = 1,
             )
         }

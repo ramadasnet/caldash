@@ -127,6 +127,9 @@
     <string name="density_default">Default</string>
     <string name="density_compact">Compact</string>
     <string name="density_note">Compact uses less space between items, so more fits on the screen.</string>
+    <string name="clock_position">Clock position</string>
+    <string name="clock_position_above">Above date</string>
+    <string name="clock_position_before">Before date</string>
     <string name="animations">Transitions and effects</string>
     <string name="animations_subtitle">Turn off for older, slower devices.</string>
     <string name="full_screen">Full screen</string>
@@ -208,5 +211,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Paper</string>
     <string name="show_calendar_labels">Show calendar labels</string>
-    <string name="show_calendar_labels_desc">Coloured name tags above the calendar make it easy to tell which colour belongs to whom.</string>
+    <string name="show_calendar_labels_desc">Coloured name tags above the calendar show which colour belongs to whom. Tap a tag to hide or show that calendar.</string>
 </resources>

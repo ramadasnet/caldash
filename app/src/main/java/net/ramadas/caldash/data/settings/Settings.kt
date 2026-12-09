@@ -16,6 +16,9 @@ enum class FontSize(val scale: Float) { SMALL(0.85f), DEFAULT(1f), LARGE(1.2f) }
 /** Spacing of the dashboard: [spacing] multiplies paddings and gaps. Compact is the tight original layout. */
 enum class LayoutDensity(val spacing: Float) { DEFAULT(1.5f), COMPACT(1f) }
 
+/** Where the clock sits relative to the date. */
+enum class ClockPosition { ABOVE_DATE, BEFORE_DATE }
+
 enum class ReminderSound(val resName: String) {
     CHIME("sound_chime"), MARIMBA("sound_marimba"), BELL("sound_bell"), BUBBLE("sound_bubble"), HARP("sound_harp")
 }
@@ -47,8 +50,11 @@ data class Settings(
     val themeStyle: ThemeStyle = ThemeStyle.MATERIAL,
     val fontSize: FontSize = FontSize.DEFAULT,
     val density: LayoutDensity = LayoutDensity.DEFAULT,
+    val clockPosition: ClockPosition = ClockPosition.ABOVE_DATE,
     val showTasksPanel: Boolean = true,
     val showCalendarLabels: Boolean = false,
+    /** Calendars hidden by tapping their label. Keys are calendar ids, or task list ids for tasks on the calendar. */
+    val hiddenCalendars: Set<String> = emptySet(),
     val tasksOnCalendar: Boolean = false,
     /** Tasks due more than this many days ahead are hidden. */
     val taskHorizonDays: Int = DEFAULT_TASK_HORIZON,
@@ -62,6 +68,11 @@ data class Settings(
     fun withReminder(minutes: Int): Settings =
         if (minutes !in 1..MAX_REMINDER_MINUTES || minutes in reminderMinutes || reminderMinutes.size >= MAX_REMINDERS) this
         else copy(reminderMinutes = (reminderMinutes + minutes).sortedDescending())
+
+    /** Selects the only list of a newly connected Google account. Free users keep an existing selection. */
+    fun withSingleGoogleList(googleListIds: List<String>, unlocked: Boolean): Settings =
+        if (googleListIds.size != 1 || (!unlocked && selectedTaskListIds.isNotEmpty())) this
+        else copy(selectedTaskListIds = selectedTaskListIds + googleListIds.single())
 
     companion object {
         val DEFAULT_REMINDERS = listOf(60, 30, 5)

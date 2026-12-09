@@ -130,6 +130,9 @@
     <string name="density_default">Predeterminada</string>
     <string name="density_compact">Compacta</string>
     <string name="density_note">Compacta deja menos espacio entre los elementos para que quepa más en la pantalla.</string>
+    <string name="clock_position">Posición del reloj</string>
+    <string name="clock_position_above">Encima de la fecha</string>
+    <string name="clock_position_before">Antes de la fecha</string>
     <string name="animations">Transiciones y efectos</string>
     <string name="animations_subtitle">Desactívalo en dispositivos más antiguos o lentos.</string>
     <string name="full_screen">Pantalla completa</string>
@@ -212,5 +215,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papel</string>
     <string name="show_calendar_labels">Mostrar etiquetas de calendario</string>
-    <string name="show_calendar_labels_desc">Etiquetas de colores sobre el calendario muestran a quién pertenece cada color.</string>
+    <string name="show_calendar_labels_desc">Las etiquetas de colores sobre el calendario muestran a quién pertenece cada color. Toca una etiqueta para ocultar o mostrar ese calendario.</string>
 </resources>

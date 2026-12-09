@@ -276,6 +276,15 @@ class LogicTest {
     )
 
     @Test
+    fun newlyConnectedSingleGoogleListIsSelected() {
+        val existing = Settings(selectedTaskListIds = setOf("ot:x"))
+        assertEquals(setOf("ot:x", "g:1"), existing.withSingleGoogleList(listOf("g:1"), unlocked = true).selectedTaskListIds)
+        assertEquals(existing, existing.withSingleGoogleList(listOf("g:1", "g:2"), unlocked = true))
+        assertEquals(existing, existing.withSingleGoogleList(listOf("g:1"), unlocked = false))
+        assertEquals(setOf("g:1"), Settings().withSingleGoogleList(listOf("g:1"), unlocked = false).selectedTaskListIds)
+    }
+
+    @Test
     fun tasksBeyondHorizonAreHiddenAndUndatedComeFirst() {
         val tasks = listOf(
             task("far", dec7.plusDays(31)), task("soon", dec7.plusDays(2)), task("undated", null),

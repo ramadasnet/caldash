@@ -23,15 +23,18 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import net.ramadas.caldash.CaldashApp
 import net.ramadas.caldash.billing.Entitlement
 import net.ramadas.caldash.billing.limitedTo
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.data.TaskSourceType
 import net.ramadas.caldash.data.Weather
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.Settings
+import net.ramadas.caldash.data.tasks.GoogleTasksStatus
 import net.ramadas.caldash.data.tasks.TasksState
 import java.time.DayOfWeek
 import net.ramadas.caldash.data.weather.WeatherSchedule
@@ -187,6 +190,18 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshTasks() = _tasksRefresh.update { it + 1 }
 
+    fun selectSingleGoogleList(account: String) {
+        viewModelScope.launch {
+            val state = withTimeoutOrNull(GOOGLE_LIST_TIMEOUT_MS) {
+                tasksRepo.state.first { s ->
+                    s.google == GoogleTasksStatus.CONNECTED && s.availableLists.any { it.source == TaskSourceType.GOOGLE && it.account == account }
+                }
+            } ?: return@launch
+            val ids = state.availableLists.filter { it.source == TaskSourceType.GOOGLE }.map { it.id }
+            updateSettings { it.withSingleGoogleList(ids, entitlement.value.unlocked) }
+        }
+    }
+
     fun setTaskCompleted(task: TaskItem, completed: Boolean) {
         viewModelScope.launch {
             tasksRepo.setCompleted(task, completed)
@@ -283,6 +298,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val SCHEDULE_DAYS = 45
         private const val CLEANUP_DELAY_MS = 5_000L
+        private const val GOOGLE_LIST_TIMEOUT_MS = 60_000L
 
         fun firstDayOfWeek(): DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 

@@ -213,6 +213,7 @@ class MainActivity : ComponentActivity() {
                     s.copy(googleTasksAccount = account, selectedTaskListIds = keep)
                 }
                 vm.refreshTasks()
+                vm.selectSingleGoogleList(account)
             }
             is GoogleTasksAuth.Result.NeedsUserConsent ->
                 googleConsent.launch(IntentSenderRequest.Builder(result.pendingIntent.intentSender).build())

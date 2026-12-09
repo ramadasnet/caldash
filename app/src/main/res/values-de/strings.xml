@@ -125,6 +125,9 @@
     <string name="density_default">Standard</string>
     <string name="density_compact">Kompakt</string>
     <string name="density_note">Kompakt verwendet weniger Abstand zwischen den Elementen, damit mehr auf den Bildschirm passt.</string>
+    <string name="clock_position">Position der Uhr</string>
+    <string name="clock_position_above">Über dem Datum</string>
+    <string name="clock_position_before">Vor dem Datum</string>
     <string name="animations">Übergänge und Effekte</string>
     <string name="animations_subtitle">Für ältere, langsamere Geräte deaktivieren.</string>
     <string name="full_screen">Vollbild</string>
@@ -206,5 +209,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Kalenderlabels anzeigen</string>
-    <string name="show_calendar_labels_desc">Farbige Namensschilder über dem Kalender zeigen, welche Farbe zu wem gehört.</string>
+    <string name="show_calendar_labels_desc">Farbige Namensschilder über dem Kalender zeigen, welche Farbe zu wem gehört. Tippe auf ein Schild, um diesen Kalender ein- oder auszublenden.</string>
 </resources>

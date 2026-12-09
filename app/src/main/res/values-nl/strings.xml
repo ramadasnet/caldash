@@ -125,6 +125,9 @@
     <string name="density_default">Standaard</string>
     <string name="density_compact">Compact</string>
     <string name="density_note">Compact gebruikt minder ruimte tussen onderdelen, zodat er meer op het scherm past.</string>
+    <string name="clock_position">Positie van de klok</string>
+    <string name="clock_position_above">Boven de datum</string>
+    <string name="clock_position_before">Voor de datum</string>
     <string name="animations">Overgangen en effecten</string>
     <string name="animations_subtitle">Zet uit op oudere, tragere apparaten.</string>
     <string name="full_screen">Volledig scherm</string>
@@ -206,5 +209,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Agendalabels tonen</string>
-    <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort.</string>
+    <string name="show_calendar_labels_desc">Gekleurde naamlabels boven de agenda laten zien welke kleur bij wie hoort. Tik op een label om die agenda te verbergen of te tonen.</string>
 </resources>

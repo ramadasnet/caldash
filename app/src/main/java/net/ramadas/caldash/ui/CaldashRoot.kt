@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.data.settings.ClockPosition
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.Settings
 import net.ramadas.caldash.ui.components.AppsDrawer
@@ -147,6 +148,16 @@ fun CaldashRoot(
         else (events + DashboardRules.tasksAsEvents(tasks, focusDay, ZoneId.systemDefault(), taskLists))
             .sortedWith(compareBy({ it.startDate }, { !it.allDay }, { it.task != null }, { it.start }, { it.title }))
     }
+    val labelKeys = remember(taskLists) { taskLists.entries.associate { (listId, cal) -> cal.id to listId } }
+    val labelKey = remember(labelKeys) { { id: Long -> labelKeys[id] ?: id.toString() } }
+    val shownEntries = remember(entries, settings.hiddenCalendars, labelKey) {
+        if (settings.hiddenCalendars.isEmpty()) entries else entries.filter { labelKey(it.calendarId) !in settings.hiddenCalendars }
+    }
+    val isCalendarHidden: (net.ramadas.caldash.data.CalendarInfo) -> Boolean = { labelKey(it.id) in settings.hiddenCalendars }
+    val toggleCalendarLabel: (net.ramadas.caldash.data.CalendarInfo) -> Unit = { cal ->
+        val key = labelKey(cal.id)
+        vm.updateSettings { s -> s.copy(hiddenCalendars = if (key in s.hiddenCalendars) s.hiddenCalendars - key else s.hiddenCalendars + key) }
+    }
     val onEntry: (CalendarEvent) -> Unit = { e -> e.task?.let { vm.openTask(it) } ?: vm.openEvent(e) }
 
     // "Auto-hide buttons": the header buttons hide after CONTROLS_AUTO_HIDE_MS without a touch; any touch shows them again.
@@ -191,7 +202,11 @@ fun CaldashRoot(
                 // the view button, period bar, header buttons and popups keep the standard size.
                 val textScale = settings.fontSize.scale
                 val clock: @Composable (Boolean) -> Unit = { large ->
-                    ScaledText(textScale) { if (palette.skylightLayout) DateFirstClock(now, weather = weather, unit = settings.temperatureUnit) else ClockBlock(now, large = large, weather = weather, unit = settings.temperatureUnit) }
+                    ScaledText(textScale) {
+                        if (settings.clockPosition == ClockPosition.BEFORE_DATE) ClockBlock(now, inline = true, weather = weather, unit = settings.temperatureUnit)
+                        else if (palette.skylightLayout) DateFirstClock(now, weather = weather, unit = settings.temperatureUnit)
+                        else ClockBlock(now, large = large, weather = weather, unit = settings.temperatureUnit)
+                    }
                 }
                 Column(Modifier.fillMaxSize()) {
                     // Header
@@ -216,7 +231,7 @@ fun CaldashRoot(
                                     stringResource(R.string.choose_calendars_title), stringResource(R.string.choose_calendars_body),
                                     stringResource(R.string.open_settings), { vm.openSettings(true) },
                                 )
-                                else -> MainContent(vm, nav, entries, columns, forecast, settings, today, focusDay, now, narrow, onEntry)
+                                else -> MainContent(vm, nav, entries, shownEntries, columns, forecast, settings, today, focusDay, now, narrow, onEntry, isCalendarHidden, toggleCalendarLabel)
                             }
                         }
                     }
@@ -258,7 +273,7 @@ fun CaldashRoot(
         // Overlays (lowest to highest priority)
         Overlay(nav.dayDetails != null, { vm.openDay(null) }) {
             nav.dayDetails?.let { d ->
-                DayDetails(d, today, entries.filter { it.occursOn(d) }, { vm.openDay(null); onEntry(it) }, { vm.openDay(null) })
+                DayDetails(d, today, shownEntries.filter { it.occursOn(d) }, { vm.openDay(null); onEntry(it) }, { vm.openDay(null) })
             }
         }
         Overlay(nav.selectedEvent != null, { vm.openEvent(null) }) {
@@ -309,7 +324,7 @@ private const val CONTROLS_AUTO_HIDE_MS = 5_000L
  */
 @Composable
 private fun AutoHide(visible: Boolean, content: @Composable () -> Unit) {
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, motion(250), label = "controls")
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, motion(400), label = "controls")
     val blockTouches = if (!visible) Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
@@ -332,6 +347,7 @@ private fun MainContent(
     vm: DashboardViewModel,
     nav: NavState,
     events: List<CalendarEvent>,
+    shownEvents: List<CalendarEvent>,
     calendars: List<net.ramadas.caldash.data.CalendarInfo>,
     forecast: Map<LocalDate, net.ramadas.caldash.data.DailyForecast>,
     settings: Settings,
@@ -340,6 +356,8 @@ private fun MainContent(
     now: java.time.Instant,
     narrow: Boolean,
     onEntry: (CalendarEvent) -> Unit,
+    isHidden: (net.ramadas.caldash.data.CalendarInfo) -> Boolean,
+    onToggle: (net.ramadas.caldash.data.CalendarInfo) -> Unit,
 ) {
     val f = LocalFormats.current
     val days = if (narrow) 3 else 5
@@ -348,7 +366,7 @@ private fun MainContent(
     val perDay = focusDay.plusDays(nav.perCalendarOffset)
     // Period bar (same component for every view, so titles line up exactly)
     val labels: @Composable () -> Unit = {
-        if (settings.showCalendarLabels) CalendarLabels(calendars, if (narrow) 260.dp else 720.dp)
+        if (settings.showCalendarLabels) CalendarLabels(calendars, if (narrow) 260.dp else 720.dp, isHidden = isHidden, onToggle = onToggle)
     }
     when (nav.view) {
         DashboardView.MONTH -> PeriodBar(f.format(f.monthYear, month), { vm.shiftMonth(-1) }, vm::goToday, { vm.shiftMonth(1) }, trailing = labels)
@@ -412,8 +430,8 @@ private fun MainContent(
         // Render from the transition's own key so outgoing pages keep their dates while animating.
         ScaledText(settings.fontSize.scale) {
             when (view) {
-                DashboardView.MONTH -> MonthView(key as YearMonth, today, events, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
-                DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, events, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
+                DashboardView.MONTH -> MonthView(key as YearMonth, today, shownEvents, forecast, settings.temperatureUnit, narrow, onEntry, vm::openDay, Modifier.fillMaxSize())
+                DashboardView.FIVE_DAYS -> FiveDayView(key as LocalDate, today, now, shownEvents, forecast, settings.temperatureUnit, days, onEntry, Modifier.fillMaxSize())
                 DashboardView.SCHEDULE -> ScheduleView(today, key as LocalDate, now, DashboardViewModel.SCHEDULE_DAYS, events, forecast, settings.temperatureUnit, onEntry, Modifier.fillMaxSize())
                 DashboardView.PER_CALENDAR -> PerCalendarView(key as LocalDate, now, calendars, events, onEntry, Modifier.fillMaxSize())
             }

@@ -130,6 +130,9 @@
     <string name="density_default">Par défaut</string>
     <string name="density_compact">Compacte</string>
     <string name="density_note">Compacte réduit l\'espace entre les éléments pour en afficher davantage à l\'écran.</string>
+    <string name="clock_position">Position de l\'horloge</string>
+    <string name="clock_position_above">Au-dessus de la date</string>
+    <string name="clock_position_before">Avant la date</string>
     <string name="animations">Transitions et effets</string>
     <string name="animations_subtitle">À désactiver sur les appareils plus anciens ou plus lents.</string>
     <string name="full_screen">Plein écran</string>
@@ -212,5 +215,5 @@
     <string name="style_starlight">Starlight</string>
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Afficher les étiquettes des agendas</string>
-    <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur.</string>
+    <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur. Touchez une étiquette pour masquer ou afficher cet agenda.</string>
 </resources>

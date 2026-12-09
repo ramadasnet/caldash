@@ -83,6 +83,7 @@ import net.ramadas.caldash.billing.Entitlement
 import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.TaskListInfo
 import net.ramadas.caldash.data.TaskSourceType
+import net.ramadas.caldash.data.settings.ClockPosition
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.FontSize
 import net.ramadas.caldash.data.settings.LayoutDensity
@@ -512,6 +513,14 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
             settings.density,
         ) { v -> onUpdate { it.copy(density = v) } }
         Text(stringResource(R.string.density_note), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+        Text(stringResource(R.string.clock_position), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        ChoiceRow(
+            listOf(
+                ClockPosition.ABOVE_DATE to stringResource(R.string.clock_position_above),
+                ClockPosition.BEFORE_DATE to stringResource(R.string.clock_position_before),
+            ),
+            settings.clockPosition,
+        ) { v -> onUpdate { it.copy(clockPosition = v) } }
         ToggleRow(stringResource(R.string.animations), settings.animationsEnabled, stringResource(R.string.animations_subtitle)) { v -> onUpdate { it.copy(animationsEnabled = v) } }
         ToggleRow(stringResource(R.string.full_screen), settings.fullScreen, stringResource(R.string.full_screen_subtitle)) { v -> onUpdate { it.copy(fullScreen = v) } }
         ToggleRow(stringResource(R.string.auto_hide_controls), settings.autoHideControls, stringResource(R.string.auto_hide_controls_desc)) { v ->
@@ -519,7 +528,7 @@ private fun DisplaySection(settings: Settings, onUpdate: ((Settings) -> Settings
         }
         ToggleRow(stringResource(R.string.show_tasks_panel), settings.showTasksPanel) { v -> onUpdate { it.copy(showTasksPanel = v) } }
         ToggleRow(stringResource(R.string.show_calendar_labels), settings.showCalendarLabels, stringResource(R.string.show_calendar_labels_desc)) { v ->
-            onUpdate { it.copy(showCalendarLabels = v) }
+            onUpdate { it.copy(showCalendarLabels = v, hiddenCalendars = emptySet()) }
         }
     }
 }
