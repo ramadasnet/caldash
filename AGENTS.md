@@ -4,6 +4,7 @@
 - Editing files: prefer using the harness edit tool, if there's one available.
 - Grep: prefer grep / find_file_by_name / read tools over `grep|find|cat|sed` in exec.
 - The Android Gradle project is in `android/`. Open that directory in Android Studio and run its Gradle wrapper from there.
+- The universal SwiftUI app is in `ios/`. Generate its Xcode project with `xcodegen generate` in that directory; see `ios/README.md` for simulator and Linux test commands.
 
 # Code Style
 

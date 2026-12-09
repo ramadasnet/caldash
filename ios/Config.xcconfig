@@ -1,0 +1,4 @@
+CALDASH_WEATHER_URL =
+CALDASH_WEATHER_CLIENT_ID =
+CALDASH_WEATHER_KEY =
+#include? "Weather.local.xcconfig"

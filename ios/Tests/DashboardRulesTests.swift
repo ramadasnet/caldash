@@ -1,0 +1,96 @@
+import Foundation
+import XCTest
+@testable import Caldash
+
+final class DashboardRulesTests: XCTestCase {
+    private var calendar: Calendar {
+        var result = Calendar(identifier: .gregorian)
+        result.timeZone = TimeZone(secondsFromGMT: 0)!
+        result.firstWeekday = 2
+        return result
+    }
+
+    func testMonthGridStartsOnConfiguredWeekdayAndHasSixWeeks() {
+        let days = calendar.monthGrid(date(14))
+        XCTAssertEqual(days.count, 42)
+        XCTAssertEqual(calendar.component(.weekday, from: days[0]), 2)
+        XCTAssertTrue(days.contains(date(1)))
+    }
+
+    func testFocusUsesLastTimedEventAndIgnoresReminders() {
+        let timed = event("concert", start: date(14, 18), end: date(14, 20))
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 19), events: [timed], calendar: calendar), date(14))
+        let task = reminder("todo")
+        let taskEntry = DashboardRules.calendarEntry(task, focus: date(14), calendar: calendar)
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 20), events: [timed, taskEntry], calendar: calendar), date(15))
+    }
+
+    func testAllDayEventHoldsFocusUntilNinePM() {
+        let allDay = event("holiday", start: date(14), end: date(15), allDay: true)
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 20), events: [allDay], calendar: calendar), date(14))
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 21), events: [allDay], calendar: calendar), date(15))
+    }
+
+    func testTaskHorizonSortingAndOverduePlacement() {
+        let tasks = [reminder("done", due: date(12), completed: true), reminder("later", due: date(16)),
+                     reminder("old", due: date(12)), reminder("anytime"), reminder("tomorrow", due: date(15, 18))]
+        let shown = DashboardRules.reminders(tasks, today: date(14), horizon: 1, calendar: calendar)
+        XCTAssertEqual(shown.map(\.id), ["anytime", "old", "tomorrow", "done"])
+        XCTAssertEqual(DashboardRules.overdue(shown[1], today: date(14), calendar: calendar), 2)
+        XCTAssertEqual(DashboardRules.overdue(shown[3], today: date(14), calendar: calendar), 0)
+        XCTAssertEqual(DashboardRules.calendarEntry(shown[1], focus: date(15), calendar: calendar).start, date(15))
+        XCTAssertEqual(DashboardRules.calendarEntry(shown[3], focus: date(15), calendar: calendar).start, date(12))
+    }
+
+    func testQuietHoursAcrossMidnightAndAlertExclusions() {
+        var settings = Preferences()
+        settings.quietHours = true
+        let early = event("breakfast", start: date(15, 8), end: date(15, 9))
+        let late = event("late", start: date(14, 23), end: date(15))
+        let holiday = event("holiday", start: date(15), end: date(16), allDay: true)
+        let plan = AlertPlan(events: [early, late, holiday], preferences: settings)
+        XCTAssertTrue(DashboardRules.isQuiet(date(15, 6), preferences: settings, calendar: calendar))
+        XCTAssertFalse(DashboardRules.isQuiet(date(15, 7), preferences: settings, calendar: calendar))
+        XCTAssertEqual(plan.triggers(after: date(14, 19), calendar: calendar).map(\.title), ["breakfast", "breakfast", "breakfast"])
+    }
+
+    func testTimelineClustersOnlyOverlappingEvents() {
+        let items = [event("a", start: date(14, 8), end: date(14, 10)),
+                     event("b", start: date(14, 9), end: date(14, 10)),
+                     event("c", start: date(14, 10), end: date(14, 11))]
+        let placed = TimelinePlacement.place(items)
+        XCTAssertEqual(placed.map(\.column), [0, 1, 0])
+        XCTAssertEqual(placed.map(\.columns), [2, 2, 1])
+    }
+
+    func testScreenModesIgnoreAllDayEventsAndUseTouchWindow() {
+        let allDay = event("holiday", start: date(14), end: date(15), allDay: true)
+        let meeting = event("meeting", start: date(14, 12), end: date(14, 13))
+        let now = date(14, 14)
+        XCTAssertFalse(DashboardRules.keepsScreenOn(now: now, lastTouch: date(14, 13), events: [allDay, meeting], mode: .smart))
+        XCTAssertTrue(DashboardRules.keepsScreenOn(now: now, lastTouch: now.addingTimeInterval(-100), events: [], mode: .batterySaver))
+        XCTAssertTrue(DashboardRules.keepsScreenOn(now: now, lastTouch: date(14), events: [], mode: .always))
+    }
+
+    func testWeatherAcceptsMetricStringsAndSkipsMalformedDays() throws {
+        let now = Data(#"{"temperature":"16","condition":"windy","cloudCover":35,"isDay":false}"#.utf8)
+        let forecast = Data(#"{"days":[{"date":"2026-08-14","temperatureMin":10,"temperatureMax":"22","condition":"rain"},{"date":"oops"}]}"#.utf8)
+        let snapshot = try WeatherSnapshot.parse(current: now, forecast: forecast, fetchedAt: date(14))
+        XCTAssertEqual(snapshot.temperature, 16)
+        XCTAssertEqual(snapshot.symbol, "cloud.moon.fill")
+        XCTAssertEqual(snapshot.days.map(\.symbol), ["cloud.rain.fill"])
+        XCTAssertThrowsError(try WeatherSnapshot.parse(current: Data("{}".utf8), forecast: forecast, fetchedAt: date(14)))
+    }
+
+    private func date(_ day: Int, _ hour: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 8, day: day, hour: hour))!
+    }
+
+    private func event(_ title: String, start: Date, end: Date, allDay: Bool = false) -> DayEntry {
+        DayEntry(id: title, sourceID: "calendar", title: title, start: start, end: end, allDay: allDay)
+    }
+
+    private func reminder(_ title: String, due: Date? = nil, completed: Bool = false) -> ReminderItem {
+        ReminderItem(id: title, sourceID: "list", title: title, due: due, completed: completed, completedAt: nil)
+    }
+}

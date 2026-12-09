@@ -1,0 +1,343 @@
+import SwiftUI
+
+struct MonthBoard: View {
+    let dashboard: Dashboard
+    let open: (DayEntry) -> Void
+    let openDay: (Date) -> Void
+    @Environment(\.dashboardDesign) private var design
+
+    var body: some View {
+        GeometryReader { geometry in
+            let dates = dashboard.calendar.monthGrid(dashboard.month)
+            let height = max(49, (geometry.size.height - 27) / 6)
+            let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7)
+            VStack(spacing: 0) {
+                LazyVGrid(columns: columns, spacing: 0) {
+                    ForEach(Array(dates.prefix(7)), id: \.self) { day in
+                        Text(day.formatted(.dateTime.weekday(.short)))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .frame(height: 27)
+                    }
+                }
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: 0) {
+                        ForEach(dates, id: \.self) { day in cell(day, height: height, narrow: geometry.size.width < 560) }
+                    }
+                }
+                .scrollClipDisabled(false)
+            }
+        }
+        .dashboardSurface()
+    }
+
+    private func cell(_ date: Date, height: CGFloat, narrow: Bool) -> some View {
+        let today = dashboard.calendar.isDate(date, inSameDayAs: dashboard.today)
+        let inMonth = dashboard.calendar.isDate(date, equalTo: dashboard.month, toGranularity: .month)
+        let entries = dashboard.filteredEvents.filter { $0.occurs(on: date, calendar: dashboard.calendar) }
+        let rowHeight = 19 * design.scale
+        let availableRows = max(0, Int((height - 31) / rowHeight))
+        let shown = entries.count > availableRows ? max(0, availableRows - 1) : availableRows
+        return VStack(alignment: .leading, spacing: 2) {
+            Button { openDay(date) } label: {
+                HStack(spacing: 2) {
+                    Text(date.formatted(.dateTime.day()))
+                        .font(.system(size: 12 * design.scale, weight: today ? .bold : .medium, design: design.typography))
+                        .padding(.horizontal, 4)
+                        .background(today ? design.accent.opacity(0.25) : .clear, in: Capsule())
+                    Spacer(minLength: 0)
+                    if !narrow { DayForecast(dashboard: dashboard, day: date, compact: true) }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(date.formatted(date: .complete, time: .omitted))
+            ForEach(entries.prefix(shown)) { entry in
+                EntryChip(dashboard: dashboard, entry: entry, open: open)
+                    .frame(height: rowHeight - 2)
+            }
+            if shown < entries.count {
+                Button { openDay(date) } label: {
+                    Text("+\(entries.count - shown)")
+                        .font(.caption2.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(entries.count - shown) more entries")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, narrow ? 2 : 5)
+        .padding(.top, 5)
+        .frame(height: height, alignment: .top)
+        .opacity(inMonth ? 1 : 0.52)
+        .background(today ? design.accent.opacity(0.07) : .clear)
+        .overlay(alignment: .top) { Divider().allowsHitTesting(false) }
+        .overlay(alignment: .trailing) { Divider().allowsHitTesting(false) }
+        .clipped()
+    }
+}
+
+struct TimelineBoard: View {
+    let dashboard: Dashboard
+    let start: Date
+    let count: Int
+    let open: (DayEntry) -> Void
+    @Environment(\.dashboardDesign) private var design
+    private var step: CGFloat { design.compact ? 42 : 54 }
+
+    var body: some View {
+        let dates = (0..<count).map { dashboard.calendar.addDays($0, to: start) }
+        let entries = dashboard.filteredEvents
+        VStack(spacing: 6) {
+            HStack(alignment: .top, spacing: 0) {
+                Color.clear.frame(width: 45, height: 1)
+                ForEach(dates, id: \.self) { day in
+                    VStack(spacing: 4) {
+                        Text(day.formatted(.dateTime.weekday(.abbreviated).day()))
+                            .font(.system(size: 12 * design.scale, weight: .semibold, design: design.typography))
+                            .lineLimit(1).minimumScaleFactor(0.65)
+                        DayForecast(dashboard: dashboard, day: day, compact: false)
+                        ForEach(entries.filter { $0.allDay && $0.occurs(on: day, calendar: dashboard.calendar) }.prefix(4)) { item in
+                            EntryChip(dashboard: dashboard, entry: item, open: open)
+                        }
+                    }.padding(.horizontal, 2).frame(maxWidth: .infinity)
+                }
+            }.padding(.top, 10)
+            Divider()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    HStack(alignment: .top, spacing: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(0..<24, id: \.self) { hour in
+                                Text(hourLabel(hour))
+                                    .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                                    .frame(width: 43, height: step, alignment: .topTrailing)
+                                    .padding(.trailing, 2)
+                                    .id(hour)
+                            }
+                        }
+                        ForEach(dates, id: \.self) { day in
+                            dayTrack(day, entries: entries.filter { !$0.allDay && $0.occurs(on: day, calendar: dashboard.calendar) })
+                        }
+                    }
+                }
+                .defaultScrollAnchor(.top)
+                .onAppear {
+                    let hour = dashboard.calendar.component(.hour, from: dashboard.now)
+                    proxy.scrollTo(dates.contains(dashboard.today) ? max(0, hour - 1) : 8, anchor: .top)
+                }
+            }
+        }
+        .dashboardSurface()
+    }
+
+    private func hourLabel(_ hour: Int) -> String {
+        guard let date = dashboard.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: start) else { return "" }
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func offset(_ date: Date, from day: Date) -> CGFloat {
+        if date <= day { return 0 }
+        if date >= dashboard.calendar.addDays(1, to: day) { return step * 24 }
+        let parts = dashboard.calendar.dateComponents([.hour, .minute], from: date)
+        return step * CGFloat((parts.hour ?? 0) * 60 + (parts.minute ?? 0)) / 60
+    }
+
+    private func dayTrack(_ day: Date, entries: [DayEntry]) -> some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 0) {
+                    ForEach(0..<24, id: \.self) { _ in
+                        Rectangle().fill(.primary.opacity(0.12)).frame(height: 1)
+                            .frame(height: step, alignment: .top)
+                    }
+                }
+                ForEach(TimelinePlacement.place(entries)) { position in
+                    let width = geometry.size.width / CGFloat(position.columns)
+                    let startY = offset(position.entry.start, from: day)
+                    let height = min(step * 24 - startY, max(20, offset(position.entry.end, from: day) - startY))
+                    EntryChip(dashboard: dashboard, entry: position.entry, open: open, expanded: true)
+                        .frame(width: max(1, width - 2), height: max(1, height), alignment: .topLeading)
+                        .offset(x: CGFloat(position.column) * width + 1, y: startY)
+                }
+                if dashboard.calendar.isDate(day, inSameDayAs: dashboard.today) {
+                    Rectangle().fill(.red).frame(height: 1.5).offset(y: offset(dashboard.now, from: day))
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(height: step * 24)
+        .overlay(alignment: .leading) { Divider().allowsHitTesting(false) }
+    }
+}
+
+struct ScheduleBoard: View {
+    let dashboard: Dashboard
+    let open: (DayEntry) -> Void
+    @Environment(\.dashboardDesign) private var design
+
+    var body: some View {
+        let entries = dashboard.events
+        let dates = (0..<45).map { dashboard.calendar.addDays($0, to: dashboard.focus) }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: design.spacing) {
+                ForEach(dates, id: \.self) { day in
+                    let items = entries.filter { $0.occurs(on: day, calendar: dashboard.calendar) }
+                    if !items.isEmpty {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Text(day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                                    .font(.system(.headline, design: design.typography))
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer()
+                                DayForecast(dashboard: dashboard, day: day, compact: false)
+                            }
+                            ForEach(items) { entry in EntryRow(dashboard: dashboard, entry: entry, open: open) }
+                        }
+                        .padding(12)
+                        .dashboardSurface()
+                    }
+                }
+                if !dates.contains(where: { day in entries.contains { $0.occurs(on: day, calendar: dashboard.calendar) } }) {
+                    ContentUnavailableView("No upcoming events", systemImage: "calendar")
+                }
+            }
+        }
+    }
+}
+
+struct PerCalendarBoard: View {
+    let dashboard: Dashboard
+    let open: (DayEntry) -> Void
+    @Environment(\.dashboardDesign) private var design
+
+    var body: some View {
+        let sources = dashboard.displaySources
+        if sources.isEmpty {
+            ContentUnavailableView("No calendars selected", systemImage: "calendar")
+        } else {
+            GeometryReader { geometry in
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: design.spacing) {
+                        ForEach(sources) { source in
+                            let events = dashboard.events.filter {
+                                $0.sourceID == source.id && $0.occurs(on: dashboard.calendarDay, calendar: dashboard.calendar)
+                            }
+                            VStack(alignment: .leading, spacing: 8) {
+                                Label(source.title, systemImage: "circle.fill")
+                                    .foregroundStyle(design.tint(dashboard.color(for: source.id)))
+                                    .font(.system(.headline, design: design.typography))
+                                    .accessibilityAddTraits(.isHeader)
+                                Divider()
+                                ScrollView {
+                                    if events.isEmpty { Text("Nothing scheduled").font(.callout).foregroundStyle(.secondary) }
+                                    ForEach(events) { EntryRow(dashboard: dashboard, entry: $0, open: open) }
+                                }
+                            }
+                            .padding(12)
+                            .frame(width: max(180, (geometry.size.width - CGFloat(sources.count - 1) * design.spacing) / CGFloat(sources.count)))
+                            .frame(maxHeight: .infinity)
+                            .dashboardSurface()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct EntryChip: View {
+    let dashboard: Dashboard
+    let entry: DayEntry
+    let open: (DayEntry) -> Void
+    var expanded = false
+    @Environment(\.dashboardDesign) private var design
+
+    var body: some View {
+        let tint = design.tint(dashboard.color(for: entry.sourceID))
+        Button { open(entry) } label: {
+            HStack(spacing: 3) {
+                if let task = entry.reminder {
+                    Image(systemName: task.completed ? "checkmark.circle.fill" : "circle").foregroundStyle(tint)
+                    OverdueMark(dashboard: dashboard, task: task, short: true)
+                } else {
+                    RoundedRectangle(cornerRadius: 1).fill(tint).frame(width: 2, height: 9)
+                }
+                Text(entry.title.isEmpty ? String(localized: "Untitled") : entry.title)
+                    .strikethrough(entry.reminder?.completed == true)
+                    .lineLimit(expanded ? 3 : 1)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 10 * design.scale, weight: .medium, design: design.typography))
+            .padding(.horizontal, 3)
+            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, maxHeight: expanded ? .infinity : nil, alignment: .topLeading)
+            .background(tint.opacity(design.theme == .starlight ? 0.40 : 0.19), in: RoundedRectangle(cornerRadius: 4))
+            .clipped()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct EntryRow: View {
+    let dashboard: Dashboard
+    let entry: DayEntry
+    let open: (DayEntry) -> Void
+    @Environment(\.dashboardDesign) private var design
+
+    var body: some View {
+        Button { open(entry) } label: {
+            HStack(spacing: 8) {
+                Capsule()
+                    .fill(design.tint(dashboard.color(for: entry.sourceID))).frame(width: 3, height: 29)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.title.isEmpty ? String(localized: "Untitled") : entry.title)
+                        .font(.system(size: 14 * design.scale, weight: .medium, design: design.typography))
+                        .strikethrough(entry.reminder?.completed == true)
+                    Text(dashboard.title(for: entry.sourceID)).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 1)
+                if let task = entry.reminder {
+                    OverdueMark(dashboard: dashboard, task: task)
+                } else if entry.allDay {
+                    Text("All day").font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(entry.start, style: .time).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct DayForecast: View {
+    let dashboard: Dashboard
+    let day: Date
+    let compact: Bool
+    var body: some View {
+        if dashboard.preferences.weather && dashboard.pro.unlocked,
+           let forecast = dashboard.weather.snapshot?.forecast(for: day) {
+            WeatherMark(symbol: forecast.symbol, text: forecast.temperatureText(fahrenheit: dashboard.preferences.fahrenheit, compact: compact))
+                .font(.caption2)
+        }
+    }
+}
+
+struct WeatherMark: View {
+    let symbol: String
+    let text: String
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol).symbolRenderingMode(.multicolor)
+            Text(text).monospacedDigit()
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+}

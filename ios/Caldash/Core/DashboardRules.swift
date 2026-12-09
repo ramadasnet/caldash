@@ -1,0 +1,121 @@
+import Foundation
+
+struct DayEntry: Identifiable, Equatable {
+    let id: String
+    let sourceID: String
+    let title: String
+    let start: Date
+    let end: Date
+    let allDay: Bool
+    var location: String? = nil
+    var notes: String? = nil
+    var url: URL? = nil
+    var reminder: ReminderItem? = nil
+
+    func occurs(on day: Date, calendar: Calendar) -> Bool {
+        let startOfDay = calendar.startOfDay(for: day)
+        return start < calendar.addDays(1, to: startOfDay) && end > startOfDay
+    }
+}
+
+struct ReminderItem: Identifiable, Equatable {
+    let id: String
+    let sourceID: String
+    let title: String
+    let due: Date?
+    let completed: Bool
+    let completedAt: Date?
+    var notes: String? = nil
+    var url: URL? = nil
+}
+
+extension Calendar {
+    func addDays(_ count: Int, to date: Date) -> Date {
+        self.date(byAdding: .day, value: count, to: date) ?? date
+    }
+
+    func monthStart(_ date: Date) -> Date {
+        dateInterval(of: .month, for: date)?.start ?? startOfDay(for: date)
+    }
+
+    func monthGrid(_ date: Date) -> [Date] {
+        let first = monthStart(date)
+        let offset = (component(.weekday, from: first) - firstWeekday + 7) % 7
+        return (0..<42).map { addDays($0 - offset, to: first) }
+    }
+}
+
+enum DashboardRules {
+    static func focusedDay(now: Date, events: [DayEntry], calendar: Calendar) -> Date {
+        let today = calendar.startOfDay(for: now)
+        let todayEvents = events.filter { $0.reminder == nil && $0.occurs(on: today, calendar: calendar) }
+        let atNight = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: today) ?? today
+        let cutoff = todayEvents.map { $0.allDay ? atNight : $0.end }.max()
+        return cutoff.map { now < $0 } == true ? today : calendar.addDays(1, to: today)
+    }
+
+    static func reminders(_ reminders: [ReminderItem], today: Date, horizon: Int, calendar: Calendar) -> [ReminderItem] {
+        let limit = calendar.addDays(horizon + 1, to: calendar.startOfDay(for: today))
+        return reminders.filter { $0.due.map { $0 < limit } ?? true }.sorted {
+            if $0.completed != $1.completed { return !$0.completed }
+            if $0.due != $1.due { return ($0.due ?? .distantPast) < ($1.due ?? .distantPast) }
+            return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+        }
+    }
+
+    static func overdue(_ reminder: ReminderItem, today: Date, calendar: Calendar) -> Int {
+        guard !reminder.completed, let due = reminder.due else { return 0 }
+        return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: due),
+                                              to: calendar.startOfDay(for: today)).day ?? 0)
+    }
+
+    static func calendarEntry(_ reminder: ReminderItem, focus: Date, calendar: Calendar) -> DayEntry {
+        let date = reminder.completed ? (reminder.due ?? reminder.completedAt ?? focus) : max(reminder.due ?? focus, focus)
+        let start = calendar.startOfDay(for: date)
+        return DayEntry(id: reminder.id, sourceID: reminder.sourceID, title: reminder.title, start: start,
+                        end: calendar.addDays(1, to: start), allDay: true, notes: reminder.notes,
+                        url: reminder.url, reminder: reminder)
+    }
+
+    static func isQuiet(_ date: Date, preferences: Preferences, calendar: Calendar) -> Bool {
+        guard preferences.quietHours else { return false }
+        let start = preferences.quietStart
+        let end = preferences.quietEnd
+        let minute = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+        if start == end { return false }
+        return start < end ? (start..<end).contains(minute) : minute >= start || minute < end
+    }
+
+    static func keepsScreenOn(now: Date, lastTouch: Date, events: [DayEntry], mode: ScreenMode) -> Bool {
+        guard mode != .always else { return true }
+        let touchWindow: TimeInterval = mode == .smart ? 30 * 60 : 2 * 60
+        let eventWindow: TimeInterval = mode == .smart ? 30 * 60 : 60
+        return now.timeIntervalSince(lastTouch) < touchWindow || events.contains {
+            !$0.allDay && now >= $0.start.addingTimeInterval(-eventWindow) && now <= $0.end.addingTimeInterval(eventWindow)
+        }
+    }
+}
+
+struct TimelinePlacement: Identifiable {
+    let entry: DayEntry
+    let column: Int
+    let columns: Int
+    var id: String { entry.id }
+
+    static func place(_ entries: [DayEntry]) -> [Self] {
+        var result: [Self] = []
+        var group: [(DayEntry, Int)] = []
+        var ends: [Date] = []
+        for entry in entries.sorted(by: { ($0.start, $0.end, $0.id) < ($1.start, $1.end, $1.id) }) {
+            if !ends.isEmpty && ends.allSatisfy({ $0 <= entry.start }) {
+                result += group.map { Self(entry: $0.0, column: $0.1, columns: ends.count) }
+                group.removeAll()
+                ends.removeAll()
+            }
+            let column = ends.firstIndex { $0 <= entry.start } ?? ends.endIndex
+            if column == ends.endIndex { ends.append(entry.end) } else { ends[column] = entry.end }
+            group.append((entry, column))
+        }
+        return result + group.map { Self(entry: $0.0, column: $0.1, columns: ends.count) }
+    }
+}
