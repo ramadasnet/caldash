@@ -152,7 +152,7 @@ caldash.play.serviceAccountFile=/path/to/play-service-account.json
 
 If the four signing properties are absent, `bundleRelease` still assembles an unsigned bundle, so a development machine can build a release without the upload key. Do not commit the keystore or the service-account JSON. `*.p12` and `*.jks` are git-ignored.
 
-[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `app/src/main/play/` (default language `en-US`). Graphics folders are intentionally absent. Release notes for each upload are `app/src/main/play/release-notes/en-US/default.txt` and `de-DE/default.txt` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
+[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `app/src/main/play/release-notes/en-GB/default.txt` and `de-DE/default.txt` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
 
 When `caldash.play.serviceAccountFile` is set, `resolutionStrategy` is `AUTO`. Publishing then sets `versionCode` to one higher than the highest code already on any track, so each upload is newer than what Play has. Without that file, `bundleRelease` keeps the `versionCode` in `app/build.gradle.kts` (currently 1) and does not call Play. You do not bump that number by hand for a CI upload. The publish workflow sets the service-account secret, so a tag publish uses `AUTO`.
 
@@ -165,7 +165,7 @@ R8 minification is on for release. AGP packs `mapping.txt` into the bundle, and 
 ./gradlew :app:promoteArtifact   # e.g. --from-track internal --promote-track beta
 ```
 
-The very first AAB has to be uploaded manually in Play Console. The Play Developer API cannot register an app that has never had an artifact. After that upload, and after a service account with access to the app is invited in Play Console, publishing can run from Gradle.
+For a new app, the first AAB has to be uploaded manually in Play Console. The Play Developer API cannot register an app that has never had an artifact. After that, Gradle can publish once a service account with access to the app is invited in Play Console.
 
 Pushing a tag that matches `v*` runs `.github/workflows/publish.yml` on JDK 21. It runs `:app:testDebugUnitTest`, then publishes a signed bundle to the internal track. `workflow_dispatch` can target `internal`, `alpha`, `beta` or `production`. The workflow reads these repository secrets, and none of them belong in the repo:
 
