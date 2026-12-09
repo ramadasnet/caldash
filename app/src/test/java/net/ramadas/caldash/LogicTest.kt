@@ -421,4 +421,16 @@ class LogicTest {
         assertFalse(TasksState(openTasksAvailable = true).hasSource(null))
         assertTrue(TasksState(openTasksAvailable = true, openTasksPermission = true).hasSource(null))
     }
+
+    @Test
+    fun remindersStopAtFourAndSkipInvalidOrDuplicateMinutes() {
+        val d = Settings()
+        assertEquals(listOf(60, 30, 5), d.reminderMinutes)
+        val four = d.withReminder(15)
+        assertEquals(listOf(60, 30, 15, 5), four.reminderMinutes)
+        assertEquals(four, four.withReminder(10))
+        assertEquals(d, d.withReminder(30))
+        assertEquals(d, d.withReminder(0))
+        assertEquals(d, d.withReminder(Settings.MAX_REMINDER_MINUTES + 1))
+    }
 }
