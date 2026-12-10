@@ -14,8 +14,15 @@ final class ProAccess {
 
     var unlocked: Bool { purchased || (trialEnd ?? .distantPast) > checkedAt }
 
+    /// Listens for transaction updates from launch, while the initial refresh loads entitlements and the product.
     func observe() async {
-        await refresh()
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.listenForUpdates() }
+            group.addTask { await self.refresh() }
+        }
+    }
+
+    private func listenForUpdates() async {
         for await update in Transaction.updates {
             if Task.isCancelled { return }
             if case .verified(let purchase) = update, purchase.productID == Self.productID {
