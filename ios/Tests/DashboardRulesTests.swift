@@ -153,7 +153,7 @@ final class DashboardRulesTests: XCTestCase {
     }
 
     func testWeatherForecastMatchesLocalDay() {
-        // Noon UTC is the same calendar day in every common time zone, whatever the machine running the tests uses.
+        // Both sides use the device time zone, so the day key lookup matches whatever zone the test machine uses.
         let day = DayWeather(date: WeatherSnapshot.dayKey(date(14, 12)), low: 10, high: 22, symbol: "cloud.rain.fill")
         let snapshot = WeatherSnapshot(temperature: 16, symbol: "sun.max.fill", days: [day], fetchedAt: date(14))
         XCTAssertEqual(snapshot.forecast(for: date(14, 12))?.high, 22)
