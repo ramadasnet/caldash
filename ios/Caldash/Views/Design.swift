@@ -51,7 +51,15 @@ struct DashboardDesign {
         }
     }
 
-    var onAccent: Color { theme == .paper ? Color(light: 0xF4F2EC, dark: 0x1E1E1E) : .white }
+    /// Text on accent fills: the pastel dark-mode accents of Classic and Starlight need dark text.
+    var onAccent: Color {
+        switch theme {
+        case .glass: .white
+        case .system: Color(light: 0xFFFFFF, dark: 0x1E1E1E)
+        case .starlight: Color(light: 0xFFFFFF, dark: 0x231F35)
+        case .paper: Color(light: 0xF4F2EC, dark: 0x1E1E1E)
+        }
+    }
 
     /// Current-time line.
     var now: Color {
