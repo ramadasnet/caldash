@@ -161,6 +161,18 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(day.temperatureText(fahrenheit: true, compact: true), "72°")
     }
 
+    func testForecastDayKeyKeepsLocationDayWhenDeviceZoneTrails() {
+        // WeatherKit days start at midnight where the forecast is: 14 August in Berlin is 13 August 22:00 UTC.
+        let berlinMidnight = date(13, 22)
+        let newYork = TimeZone(identifier: "America/New_York")!
+        XCTAssertEqual(WeatherSnapshot.dayKey(berlinMidnight, timeZone: newYork), "2026-08-13")
+        XCTAssertEqual(WeatherSnapshot.forecastDayKey(berlinMidnight, timeZone: newYork), "2026-08-14")
+        // A device ahead of the location, and one in the same zone, keep the day as well.
+        let newYorkMidnight = date(14, 4)
+        XCTAssertEqual(WeatherSnapshot.forecastDayKey(newYorkMidnight, timeZone: TimeZone(identifier: "Europe/Berlin")!), "2026-08-14")
+        XCTAssertEqual(WeatherSnapshot.forecastDayKey(newYorkMidnight, timeZone: newYork), "2026-08-14")
+    }
+
     private func date(_ day: Int, _ hour: Int = 0) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: 8, day: day, hour: hour))!
     }

@@ -127,7 +127,7 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
                                   longitude: (coordinates.longitude * 100).rounded() / 100)
         let (current, daily) = try await WeatherKit.WeatherService.shared.weather(for: location, including: .current, .daily)
         let days = daily.forecast.prefix(6).map { day in
-            DayWeather(date: WeatherSnapshot.dayKey(day.date), low: celsius(day.lowTemperature),
+            DayWeather(date: WeatherSnapshot.forecastDayKey(day.date), low: celsius(day.lowTemperature),
                        high: celsius(day.highTemperature), symbol: filled(day.symbolName))
         }
         return WeatherSnapshot(temperature: celsius(current.temperature), symbol: filled(current.symbolName),
