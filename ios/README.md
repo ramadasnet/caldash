@@ -41,7 +41,7 @@ For the App Store, configure a non-consumable in-app purchase named `caldash_pro
 | Split Caldash, Month, Next days, Schedule, Per calendar | All five views, an adaptive compact layout, period navigation and rollover after the final event |
 | Google Tasks and OpenTasks | Apple Reminders lists through EventKit, including due-date horizon, overdue markers, optional calendar placement, and completion on writable lists |
 | Event and task detail popups and editing | SwiftUI detail sheets and Apple’s EventKit event editor; optional device Reminders completion |
-| Glass, Material, Starlight, Paper | Default Liquid Glass, native System instead of Material, and Starlight and Paper variants; Settings stays Glass |
+| Glass, Material, Starlight, Paper | Default Liquid Glass, Classic (opaque iOS grouped surfaces) instead of Material, Starlight (rounded type, solid chips) and Paper (ink outlines, grain, no animation); Settings stays Glass |
 | Dashboard spacing, type size, clock and auto-hide settings | Available, with a Reduce Motion override and locale-aware dates/times |
 | Event countdown popup, sound and do not disturb | Foreground alerts, five sounds and quiet hours; optional system notifications for the next scheduled alerts, subject to iOS Focus and delivery limits |
 | Always on, Smart, Battery saver | Foreground idle-timer controls using the same event and touch windows |

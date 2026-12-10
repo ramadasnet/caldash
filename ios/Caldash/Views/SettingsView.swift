@@ -47,7 +47,7 @@ struct SettingsView: View {
             Label("CALDASH", systemImage: "calendar.day.timeline.left")
                 .font(.caption.weight(.semibold)).tracking(2)
                 .foregroundStyle(Color(rgb: 0x397F73))
-            Text("Your dashboard").font(.system(.largeTitle, design: .serif))
+            Text("Your dashboard").font(.largeTitle.bold())
             Text("Bring your household’s calendars and lists together.")
                 .font(.callout).foregroundStyle(.secondary)
         }
@@ -57,7 +57,7 @@ struct SettingsView: View {
 
     private func card<Content: View>(_ title: LocalizedStringKey, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(title, systemImage: icon).font(.system(.headline, design: .serif))
+            Label(title, systemImage: icon).font(.headline)
                 .accessibilityAddTraits(.isHeader)
             Divider()
             content()
@@ -144,7 +144,7 @@ struct SettingsView: View {
             }
             menuPicker("Theme", selection: $dashboard.preferences.theme) {
                 Text("Glass").tag(DashboardTheme.glass)
-                Text("System").tag(DashboardTheme.system)
+                Text("Classic").tag(DashboardTheme.system)
                 Text("Starlight").tag(DashboardTheme.starlight)
                 Text("Paper").tag(DashboardTheme.paper)
             }
@@ -272,6 +272,9 @@ struct SettingsView: View {
             }
             Button("Restore purchases") { Task { await dashboard.pro.restore() } }.buttonStyle(.glass)
             if let message = dashboard.pro.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            #if DEBUG
+            Toggle("Simulate PRO (debug builds only)", isOn: Bindable(dashboard.pro).simulatePro)
+            #endif
         }
     }
 

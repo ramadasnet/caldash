@@ -27,7 +27,7 @@ struct TasksBoard: View {
                         Label(dashboard.chosenLists.isEmpty ? "No Reminders lists selected" : "You’re all caught up",
                               systemImage: "checklist")
                     } actions: {
-                        if dashboard.chosenLists.isEmpty { Button("Choose Reminders lists", action: settings).buttonStyle(.glass) }
+                        if dashboard.chosenLists.isEmpty { Button("Choose Reminders lists", action: settings).dashboardButton() }
                     }
                 }
                 ForEach(dashboard.tasks) { task in
@@ -94,6 +94,7 @@ struct DetailView: View {
     let selection: DashboardSelection
     let edit: (DayEntry) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dashboardDesign) private var design
     /// Entries opened from a day list are pushed, so the system Back button returns to that day.
     @State private var path: [DayEntry] = []
     var body: some View {
@@ -129,7 +130,7 @@ struct DetailView: View {
         case .task(let task):
             taskDetails(task)
         case .day(let date):
-            Text(date.formatted(date: .complete, time: .omitted)).font(.system(.title2, design: .serif))
+            Text(date.formatted(date: .complete, time: .omitted)).font(.system(.title2, design: design.typography, weight: .bold))
             let items = dashboard.filteredEvents.filter { $0.occurs(on: date, calendar: dashboard.calendar) }
             if items.isEmpty { Text("Nothing scheduled").foregroundStyle(.secondary) }
             ForEach(items) { item in
@@ -161,7 +162,7 @@ struct DetailView: View {
             notes(event.notes, event.url)
             if dashboard.preferences.allowEventEditing,
                dashboard.chosenCalendars.contains(where: { $0.id == event.sourceID && $0.writable }) {
-                Button("Edit in Calendar", systemImage: "pencil") { edit(event) }.buttonStyle(.glassProminent)
+                Button("Edit in Calendar", systemImage: "pencil") { edit(event) }.dashboardButton(prominent: true)
             }
         } else {
             ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
@@ -191,14 +192,14 @@ struct DetailView: View {
                 dashboard.agenda.toggleCompletion(of: item)
             } label: {
                 Label(item.completed ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle")
-            }.buttonStyle(.glassProminent)
+            }.dashboardButton(prominent: true)
         }
     }
 
     private func headline(_ title: String, source: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title.isEmpty ? String(localized: "Untitled") : title)
-                .font(.system(.largeTitle, design: .serif))
+                .font(.system(.largeTitle, design: design.typography, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
             Label(dashboard.title(for: source), systemImage: "circle.fill")
                 .font(.subheadline).foregroundStyle(Color(rgb: dashboard.color(for: source)))
