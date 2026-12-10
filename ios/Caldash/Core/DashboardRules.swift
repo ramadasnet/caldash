@@ -89,7 +89,7 @@ enum DashboardRules {
         let start = preferences.quietStart
         let end = preferences.quietEnd
         let minute = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
-        if start == end { return false }
+        if start == end { return true }
         return start < end ? (start..<end).contains(minute) : minute >= start || minute < end
     }
 
