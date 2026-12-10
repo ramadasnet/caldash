@@ -28,6 +28,7 @@ final class DeviceAgenda {
         do {
             if entity == .event { _ = try await store.requestFullAccessToEvents() }
             else { _ = try await store.requestFullAccessToReminders() }
+            self.error = nil
         } catch {
             self.error = error.localizedDescription
         }
@@ -94,6 +95,7 @@ final class DeviceAgenda {
         item.isCompleted.toggle()
         do {
             try store.save(item, commit: true)
+            self.error = nil
             if let updated = Self.reminderItem(item, calendar: .autoupdatingCurrent),
                let index = reminders.firstIndex(where: { $0.id == updated.id }) {
                 reminderRequest += 1
