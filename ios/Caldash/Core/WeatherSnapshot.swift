@@ -20,9 +20,11 @@ struct WeatherSnapshot: Codable {
 
     static func parse(current: Data, forecast: Data, fetchedAt: Date) throws -> Self {
         guard let current = try JSONSerialization.jsonObject(with: current) as? [String: Any],
-              let temperature = number(current["temperature"]) else { throw URLError(.cannotParseResponse) }
-        let forecast = try JSONSerialization.jsonObject(with: forecast) as? [String: Any]
-        let days = (forecast?["days"] as? [Any] ?? []).compactMap { raw -> DayWeather? in
+              let temperature = number(current["temperature"]),
+              let forecast = try JSONSerialization.jsonObject(with: forecast) as? [String: Any] else {
+            throw URLError(.cannotParseResponse)
+        }
+        let days = (forecast["days"] as? [Any] ?? []).compactMap { raw -> DayWeather? in
             guard let day = raw as? [String: Any], let date = day["date"] as? String, date.count >= 10,
                   let low = number(day["temperatureMin"]), let high = number(day["temperatureMax"]) else { return nil }
             return DayWeather(date: String(date.prefix(10)), low: low, high: high, symbol: symbol(day, daylight: true))
