@@ -16,9 +16,10 @@ targets:
         excludes: [Info.plist, Audio]
       - path: Caldash/Audio
         buildPhase: resources
-    configFiles:
-      Debug: Config.xcconfig
-      Release: Config.xcconfig
+    entitlements:
+      path: Caldash/Caldash.entitlements
+      properties:
+        com.apple.developer.weatherkit: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash

@@ -21,15 +21,7 @@ To run the same unit tests on macOS or Linux without Apple frameworks, install S
 
 Add accounts in Apple Settings and enable Calendars or Reminders sync there. Then grant Caldash full access to the relevant store and choose sources in Caldash Settings. Caldash lists available calendars and Reminders lists in Settings, reads events and reminders only from the sources selected in Settings, and does not ask for direct access to your Google account. Calendar editing and Reminders completion are disabled by default and require a writable source.
 
-For weather, create the ignored `ios/Weather.local.xcconfig` file:
-
-```xcconfig
-CALDASH_WEATHER_URL = https:/$()/your-weather-service.example
-CALDASH_WEATHER_CLIENT_ID = YOUR_CLIENT_ID
-CALDASH_WEATHER_KEY = YOUR_CLIENT_TOKEN
-```
-
-Use the existing multiweather service. The URL must be HTTPS; the `$()` prevents Xcode’s config parser from treating `//` as a comment. The app signs requests and sends coordinates rounded to two decimal places. The bundled client token can be extracted from the app; use a dedicated, least-privilege client credential, not a server secret, and do not commit the local file.
+Weather uses Apple WeatherKit, so there is no service URL or key to configure. The app ID needs the WeatherKit capability, which requires a paid Apple Developer Program membership: `project.yml` adds the entitlement and Xcode's automatic signing enables it, and the WeatherKit app service must also be checked for the app ID under **Certificates, Identifiers & Profiles → Identifiers** (it can take about 30 minutes to start working). Caldash sends WeatherKit coordinates rounded to two decimal places and shows the Apple Weather mark and data sources link in the Weather settings, as WeatherKit requires.
 
 For the App Store, configure a non-consumable in-app purchase named `caldash_pro` in App Store Connect. StoreKit verifies ownership, displays the local App Store price, and restores purchases. The seven-day trial uses the verified App Store app transaction date; simulator and sideloaded builds without a verified transaction use the free tier.
 
@@ -45,7 +37,7 @@ For the App Store, configure a non-consumable in-app purchase named `caldash_pro
 | Dashboard spacing, type size, clock and auto-hide settings | Available, with a Reduce Motion override and locale-aware dates/times |
 | Event countdown popup, sound and do not disturb | Foreground alerts, five sounds and quiet hours; optional system notifications for the next scheduled alerts, subject to iOS Focus and delivery limits |
 | Always on, Smart, Battery saver | Foreground idle-timer controls using the same event and touch windows |
-| Current conditions and six-day forecast | Signed multiweather requests with coarse location, cache and Celsius/Fahrenheit; build-time configuration required |
+| Current conditions and six-day forecast | Apple WeatherKit with coarse location, cache, Celsius/Fahrenheit and Apple Weather attribution |
 | Free tier, PRO and trial | One calendar and one list on the free tier; StoreKit non-consumable and verified App Store acquisition date for the trial |
 
 Not carried over: launcher, app drawer, Android immersive controls, landscape lock, direct Google Tasks OAuth and OpenTasks, forcing individual calendars to sync, waking or locking the device, and permanent cleanup of completed reminders (EventKit does not expose the subtask hierarchy needed to preserve Android’s deletion safeguard). The initial iOS interface is in English; dates, times and numbers respect the device locale.
