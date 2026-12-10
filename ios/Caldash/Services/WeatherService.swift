@@ -11,6 +11,8 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     @ObservationIgnored private var locationRequestPending = false
     @ObservationIgnored private var nextLocationAttempt = Date.distantPast
     @ObservationIgnored private var unknownLocationFailures = 0
+    @ObservationIgnored private var nextAttributionAttempt = Date.distantPast
+    @ObservationIgnored private var attributionFailures = 0
     private var cached = UserDefaults.standard.data(forKey: "weather.cache").flatMap {
         try? JSONDecoder().decode(WeatherSnapshot.self, from: $0)
     }
@@ -29,10 +31,29 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     }
 
     func run() async {
-        if attribution == nil { attribution = try? await WeatherKit.WeatherService.shared.attribution }
+        var nextRefresh = Date.distantPast
         while !Task.isCancelled {
-            let delay = await refreshIfNeeded()
-            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            await loadAttributionIfNeeded()
+            if nextRefresh <= .now {
+                let delay = await refreshIfNeeded()
+                nextRefresh = .now.addingTimeInterval(delay)
+            }
+            // A missing attribution is retried on its own schedule, without refreshing the weather early.
+            let wake = attribution == nil ? min(nextRefresh, nextAttributionAttempt) : nextRefresh
+            do { try await Task.sleep(for: .seconds(max(1, wake.timeIntervalSinceNow))) } catch { return }
+        }
+    }
+
+    /// WeatherKit requires its attribution next to the data, so a failed fetch is retried (30 s, doubling up to 1 h).
+    private func loadAttributionIfNeeded() async {
+        guard attribution == nil, nextAttributionAttempt <= .now else { return }
+        do {
+            attribution = try await WeatherKit.WeatherService.shared.attribution
+            attributionFailures = 0
+        } catch {
+            let delay = min(3600, 30 * pow(2, Double(min(attributionFailures, 7))))
+            attributionFailures += 1
+            nextAttributionAttempt = .now.addingTimeInterval(delay)
         }
     }
 
