@@ -46,7 +46,8 @@ struct DashboardDesign {
         switch theme {
         case .glass: Color(rgb: 0x2A786B)
         case .system: Color(light: 0x2F6F73, dark: 0x7CC4C4)
-        case .starlight: Color(light: 0x7C5CFC, dark: 0xA28BFF)
+        // Light Starlight is a shade deeper than Android's 0x7C5CFC so white button text reaches 4.8:1 (WCAG AA).
+        case .starlight: Color(light: 0x7554F8, dark: 0xA28BFF)
         case .paper: Color(light: 0x1E1E1E, dark: 0xE8E6E0)
         }
     }

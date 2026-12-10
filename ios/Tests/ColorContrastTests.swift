@@ -16,4 +16,10 @@ final class ColorContrastTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(ColorContrast.ratio(text, background), 4.5)
         }
     }
+
+    func testLightStarlightButtonMeetsAA() {
+        // Prominent buttons: white text on the light Starlight accent (Design.swift).
+        XCTAssertGreaterThanOrEqual(ColorContrast.ratio(0xFFFFFF, 0x7554F8), 4.5)
+        XCTAssertLessThan(ColorContrast.ratio(0xFFFFFF, 0x7C5CFC), 4.5)
+    }
 }
