@@ -27,6 +27,7 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     @ObservationIgnored private var coordinates: CLLocationCoordinate2D?
     @ObservationIgnored private var locationRequestPending = false
     @ObservationIgnored private var nextLocationAttempt = Date.distantPast
+    @ObservationIgnored private var unknownLocationFailures = 0
     private var cached = UserDefaults.standard.data(forKey: "weather.cache").flatMap {
         try? JSONDecoder().decode(WeatherSnapshot.self, from: $0)
     }
@@ -97,11 +98,21 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         locationRequestPending = false
         nextLocationAttempt = .distantPast
+        unknownLocationFailures = 0
         coordinates = locations.last?.coordinate
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         locationRequestPending = false
+        // A fix is often unavailable just after launch, so retry soon (15 s, doubling up to 15 min).
+        if (error as? CLError)?.code == .locationUnknown {
+            let delay = min(900, 15 * pow(2, Double(min(unknownLocationFailures, 6))))
+            unknownLocationFailures += 1
+            nextLocationAttempt = .now.addingTimeInterval(delay)
+            if delay >= 900 { self.error = error.localizedDescription }
+            return
+        }
+        unknownLocationFailures = 0
         nextLocationAttempt = .now.addingTimeInterval(900)
         self.error = error.localizedDescription
     }
