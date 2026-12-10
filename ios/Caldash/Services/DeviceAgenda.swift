@@ -76,14 +76,22 @@ final class DeviceAgenda {
             return
         }
         let calendar = Calendar.autoupdatingCurrent
-        let predicate = store.predicateForReminders(in: sources)
-        let found: [ReminderItem] = await withCheckedContinuation { continuation in
+        let cutoff = DashboardRules.completedCutoff(today: .now, calendar: calendar)
+        let open = await fetchReminders(store.predicateForIncompleteReminders(
+            withDueDateStarting: nil, ending: nil, calendars: sources), calendar: calendar)
+        let done = await fetchReminders(store.predicateForCompletedReminders(
+            withCompletionDateStarting: cutoff, ending: nil, calendars: sources), calendar: calendar)
+        guard !Task.isCancelled, reminderRequest == request else { return }
+        var seen = Set<String>()
+        reminders = (open + done).filter { seen.insert($0.id).inserted }
+    }
+
+    private func fetchReminders(_ predicate: NSPredicate, calendar: Calendar) async -> [ReminderItem] {
+        await withCheckedContinuation { continuation in
             _ = store.fetchReminders(matching: predicate) { items in
                 continuation.resume(returning: (items ?? []).compactMap { Self.reminderItem($0, calendar: calendar) })
             }
         }
-        guard !Task.isCancelled, reminderRequest == request else { return }
-        reminders = found
     }
 
     func event(for entry: DayEntry) -> EKEvent? { eventObjects[entry.id] }

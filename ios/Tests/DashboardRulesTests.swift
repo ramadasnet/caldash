@@ -42,7 +42,7 @@ final class DashboardRulesTests: XCTestCase {
     }
 
     func testTaskHorizonSortingAndOverduePlacement() {
-        let tasks = [reminder("done", due: date(12), completed: true), reminder("later", due: date(16)),
+        let tasks = [reminder("done", due: date(12), completed: true, completedAt: date(13)), reminder("later", due: date(16)),
                      reminder("old", due: date(12)), reminder("anytime"), reminder("tomorrow", due: date(15, 18))]
         let shown = DashboardRules.reminders(tasks, today: date(14), horizon: 1, calendar: calendar)
         XCTAssertEqual(shown.map(\.id), ["anytime", "old", "tomorrow", "done"])
@@ -50,6 +50,15 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(DashboardRules.overdue(shown[3], today: date(14), calendar: calendar), 0)
         XCTAssertEqual(DashboardRules.calendarEntry(shown[1], focus: date(15), calendar: calendar).start, date(15))
         XCTAssertEqual(DashboardRules.calendarEntry(shown[3], focus: date(15), calendar: calendar).start, date(12))
+    }
+
+    func testOnlyRecentlyCompletedTasksStayVisible() {
+        let tasks = [reminder("recent", completed: true, completedAt: date(12, 1)),
+                     reminder("stale", completed: true, completedAt: date(11, 23)),
+                     reminder("undated", completed: true), reminder("open", due: date(1))]
+        let shown = DashboardRules.reminders(tasks, today: date(14, 9), horizon: 0, calendar: calendar)
+        XCTAssertEqual(shown.map(\.id), ["open", "recent"])
+        XCTAssertEqual(DashboardRules.completedCutoff(today: date(14, 9), calendar: calendar), date(12))
     }
 
     func testQuietHoursAcrossMidnightAndAlertExclusions() {
@@ -126,7 +135,7 @@ final class DashboardRulesTests: XCTestCase {
         DayEntry(id: title, sourceID: "calendar", title: title, start: start, end: end, allDay: allDay)
     }
 
-    private func reminder(_ title: String, due: Date? = nil, completed: Bool = false) -> ReminderItem {
-        ReminderItem(id: title, sourceID: "list", title: title, due: due, completed: completed, completedAt: nil)
+    private func reminder(_ title: String, due: Date? = nil, completed: Bool = false, completedAt: Date? = nil) -> ReminderItem {
+        ReminderItem(id: title, sourceID: "list", title: title, due: due, completed: completed, completedAt: completedAt)
     }
 }

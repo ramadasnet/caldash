@@ -61,9 +61,20 @@ enum DashboardRules {
         return cutoff.map { now < $0 } == true ? today : calendar.addDays(1, to: today)
     }
 
+    /// Completed reminders stay visible for this many days so they can be reverted, matching Android.
+    static let completedDays = 2
+
+    static func completedCutoff(today: Date, calendar: Calendar) -> Date {
+        calendar.addDays(-completedDays, to: calendar.startOfDay(for: today))
+    }
+
     static func reminders(_ reminders: [ReminderItem], today: Date, horizon: Int, calendar: Calendar) -> [ReminderItem] {
         let limit = calendar.addDays(horizon + 1, to: calendar.startOfDay(for: today))
-        return reminders.filter { $0.due.map { $0 < limit } ?? true }.sorted {
+        let completedSince = completedCutoff(today: today, calendar: calendar)
+        return reminders.filter { reminder in
+            if reminder.completed && (reminder.completedAt.map { $0 < completedSince } ?? true) { return false }
+            return reminder.due.map { $0 < limit } ?? true
+        }.sorted {
             if $0.completed != $1.completed { return !$0.completed }
             if $0.due != $1.due { return ($0.due ?? .distantPast) < ($1.due ?? .distantPast) }
             return $0.title.localizedStandardCompare($1.title) == .orderedAscending
