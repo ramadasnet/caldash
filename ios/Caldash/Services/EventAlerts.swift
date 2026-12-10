@@ -98,13 +98,14 @@ final class EventAlerts {
     /// SwiftUI only presents a new alert cleanly after the previous one is gone, so a replacement first clears
     /// `popup` and appears once the old alert has had time to dismiss.
     private func present(_ next: AlertPopup?, sound: ReminderSound?) {
+        let replacing = popup != nil || presentation != nil
         presentation?.cancel()
         presentation = nil
         guard let next else {
             popup = nil
             return
         }
-        guard popup != nil else {
+        guard replacing else {
             popup = next
             play(sound)
             return
