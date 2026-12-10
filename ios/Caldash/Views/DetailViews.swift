@@ -94,31 +94,38 @@ struct DetailView: View {
     let selection: DashboardSelection
     let edit: (DayEntry) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var selected: DashboardSelection?
+    /// Entries opened from a day list are pushed, so the system Back button returns to that day.
+    @State private var path: [DayEntry] = []
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 15) {
-                    content
+        NavigationStack(path: $path) {
+            page { content }
+                .navigationDestination(for: DayEntry.self) { entry in
+                    page { entryDetails(entry) }
                 }
-                .frame(maxWidth: 620, alignment: .leading)
-                .padding(20)
-                .dashboardSurface()
-                .padding(16)
-                .frame(maxWidth: .infinity)
-            }
-            .navigationTitle("Details")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .background { DashboardBackdrop() }
         }
     }
 
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 15) {
+                content()
+            }
+            .frame(maxWidth: 620, alignment: .leading)
+            .padding(20)
+            .dashboardSurface()
+            .padding(16)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Details")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .background { DashboardBackdrop() }
+    }
+
     @ViewBuilder private var content: some View {
-        switch selected ?? selection {
+        switch selection {
         case .entry(let event):
-            if let task = event.reminder { taskDetails(task) }
-            else { eventDetails(event) }
+            entryDetails(event)
         case .task(let task):
             taskDetails(task)
         case .day(let date):
@@ -126,9 +133,14 @@ struct DetailView: View {
             let items = dashboard.filteredEvents.filter { $0.occurs(on: date, calendar: dashboard.calendar) }
             if items.isEmpty { Text("Nothing scheduled").foregroundStyle(.secondary) }
             ForEach(items) { item in
-                EntryRow(dashboard: dashboard, entry: item) { selected = .entry($0) }
+                EntryRow(dashboard: dashboard, entry: item) { path.append($0) }
             }
         }
+    }
+
+    @ViewBuilder private func entryDetails(_ entry: DayEntry) -> some View {
+        if let task = entry.reminder { taskDetails(task) }
+        else { eventDetails(entry) }
     }
 
     @ViewBuilder private func eventDetails(_ snapshot: DayEntry) -> some View {

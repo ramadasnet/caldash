@@ -1,6 +1,6 @@
 import Foundation
 
-struct DayEntry: Identifiable, Equatable {
+struct DayEntry: Identifiable, Hashable {
     let id: String
     let sourceID: String
     let title: String
@@ -18,7 +18,7 @@ struct DayEntry: Identifiable, Equatable {
     }
 }
 
-struct ReminderItem: Identifiable, Equatable {
+struct ReminderItem: Identifiable, Hashable {
     let id: String
     let sourceID: String
     let title: String
