@@ -113,7 +113,7 @@ struct DashboardDesign {
         switch theme {
         case .glass, .system: return (tint.opacity(0.19), .primary, tint, nil)
         case .starlight:
-            let text = lightness(rgb) > 0.6 ? Color(rgb: 0x231F35) : .white
+            let text = Color(rgb: ColorContrast.legible(on: rgb, dark: 0x231F35))
             return (tint, text, text, nil)
         case .paper: return (tint.opacity(0.3), .primary, tint, .primary.opacity(0.55))
         }
