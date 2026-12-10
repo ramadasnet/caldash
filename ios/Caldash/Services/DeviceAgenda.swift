@@ -47,11 +47,13 @@ final class DeviceAgenda {
         }
     }
 
-    func refreshEvents(in range: Range<Date>, ids: Set<String>) {
+    /// Each range must be shorter than EventKit's four-year predicate limit; see `DashboardRules.queryRanges`.
+    func refreshEvents(in ranges: [Range<Date>], ids: Set<String>) {
         let deviceCalendar = Calendar.autoupdatingCurrent
         let sources = sourceObjects(.event).filter { ids.contains(sourceID($0, .event)) }
-        let found = sources.isEmpty ? [] : store.events(matching:
-            store.predicateForEvents(withStart: range.lowerBound, end: range.upperBound, calendars: sources))
+        let found = sources.isEmpty ? [] : ranges.flatMap { range in
+            store.events(matching: store.predicateForEvents(withStart: range.lowerBound, end: range.upperBound, calendars: sources))
+        }
         var objects: [String: EKEvent] = [:]
         events = found.compactMap { event in
             guard let start = event.startDate, let end = event.endDate, let calendar = event.calendar else { return nil }

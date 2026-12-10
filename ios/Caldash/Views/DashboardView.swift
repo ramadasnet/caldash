@@ -164,7 +164,7 @@ struct DashboardView: View {
 
     private func refreshEvents() {
         let query = dashboard.query
-        dashboard.agenda.refreshEvents(in: query.range, ids: query.ids)
+        dashboard.agenda.refreshEvents(in: query.ranges, ids: query.ids)
     }
 
     private func header(wide: Bool) -> some View {

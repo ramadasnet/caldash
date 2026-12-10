@@ -81,6 +81,29 @@ enum DashboardRules {
         }
     }
 
+    /// Merges overlapping windows and splits long ones, as EventKit silently truncates event queries over four years.
+    static func queryRanges(_ windows: [Range<Date>], calendar: Calendar, maxYears: Int = 3) -> [Range<Date>] {
+        var merged: [Range<Date>] = []
+        for window in windows.filter({ !$0.isEmpty }).sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = merged.last, window.lowerBound <= last.upperBound {
+                merged[merged.count - 1] = last.lowerBound..<max(last.upperBound, window.upperBound)
+            } else {
+                merged.append(window)
+            }
+        }
+        return merged.flatMap { window -> [Range<Date>] in
+            var chunks: [Range<Date>] = []
+            var start = window.lowerBound
+            while start < window.upperBound {
+                let next = calendar.date(byAdding: .year, value: maxYears, to: start) ?? window.upperBound
+                let end = min(max(next, start.addingTimeInterval(1)), window.upperBound)
+                chunks.append(start..<end)
+                start = end
+            }
+            return chunks
+        }
+    }
+
     static func overdue(_ reminder: ReminderItem, today: Date, calendar: Calendar) -> Int {
         guard !reminder.completed, let due = reminder.due else { return 0 }
         return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: due),

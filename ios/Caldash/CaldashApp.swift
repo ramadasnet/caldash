@@ -66,10 +66,11 @@ final class Dashboard {
         let monthStart = calendar.monthGrid(month)[0]
         let timelineStart = calendar.addDays(timelineOffset, to: day)
         let single = calendar.addDays(calendarOffset, to: day)
-        let lower = min(monthStart, timelineStart, single, calendar.addDays(-1, to: day))
-        let upper = max(calendar.addDays(42, to: monthStart), calendar.addDays(7, to: timelineStart),
-                        calendar.addDays(2, to: single), calendar.addDays(47, to: day))
-        return EventQuery(range: lower..<upper, ids: Set(chosenCalendars.map(\.id)))
+        let windows = [monthStart..<calendar.addDays(42, to: monthStart),
+                       timelineStart..<calendar.addDays(7, to: timelineStart),
+                       single..<calendar.addDays(2, to: single),
+                       calendar.addDays(-1, to: day)..<calendar.addDays(47, to: day)]
+        return EventQuery(ranges: DashboardRules.queryRanges(windows, calendar: calendar), ids: Set(chosenCalendars.map(\.id)))
     }
 
     func title(for id: String) -> String {
@@ -113,6 +114,6 @@ final class Dashboard {
 }
 
 struct EventQuery: Equatable {
-    let range: Range<Date>
+    let ranges: [Range<Date>]
     let ids: Set<String>
 }

@@ -61,6 +61,23 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(DashboardRules.completedCutoff(today: date(14, 9), calendar: calendar), date(12))
     }
 
+    func testEventQueryRangesMergeOverlapsAndStayUnderFourYears() {
+        let today = date(14)..<date(20)
+        let overlapping = date(18)..<date(25)
+        let far = calendar.date(byAdding: .year, value: 10, to: date(1))!
+        let distant = far..<calendar.addDays(42, to: far)
+        let ranges = DashboardRules.queryRanges([distant, overlapping, today], calendar: calendar)
+        XCTAssertEqual(ranges, [date(14)..<date(25), distant])
+
+        let wide = date(1)..<calendar.date(byAdding: .year, value: 7, to: date(1))!
+        let chunks = DashboardRules.queryRanges([wide], calendar: calendar)
+        XCTAssertEqual(chunks.count, 3)
+        XCTAssertEqual(chunks.first?.lowerBound, wide.lowerBound)
+        XCTAssertEqual(chunks.last?.upperBound, wide.upperBound)
+        XCTAssertTrue(zip(chunks, chunks.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound })
+        XCTAssertTrue(chunks.allSatisfy { calendar.date(byAdding: .year, value: 4, to: $0.lowerBound)! > $0.upperBound })
+    }
+
     func testQuietHoursAcrossMidnightAndAlertExclusions() {
         var settings = Preferences()
         settings.quietHours = true
