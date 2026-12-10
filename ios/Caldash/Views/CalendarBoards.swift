@@ -208,11 +208,13 @@ struct TimelineBoard: View {
 struct ScheduleBoard: View {
     let dashboard: Dashboard
     var days = 45
+    /// The Caldash side panel follows the calendar label filters; the standalone Schedule page shows everything.
+    var filtered = false
     let open: (DayEntry) -> Void
     @Environment(\.dashboardDesign) private var design
 
     var body: some View {
-        let entries = dashboard.events
+        let entries = filtered ? dashboard.filteredEvents : dashboard.events
         let dates = (0..<days).map { dashboard.calendar.addDays($0, to: dashboard.focus) }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: design.spacing) {

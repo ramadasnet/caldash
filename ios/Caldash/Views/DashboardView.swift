@@ -386,7 +386,7 @@ struct DashboardView: View {
 
     /// The Caldash side panel: the schedule for the next five days, as on Android.
     private var upcoming: some View {
-        ScheduleBoard(dashboard: dashboard, days: 5) { selection = .entry($0) }
+        ScheduleBoard(dashboard: dashboard, days: 5, filtered: true) { selection = .entry($0) }
     }
 
     private func timeline(start: Date, count: Int) -> some View {
