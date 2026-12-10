@@ -19,7 +19,7 @@ To run the same unit tests on macOS or Linux without Apple frameworks, install S
 
 ## Device setup
 
-Add accounts in Apple Settings and enable Calendars or Reminders sync there. Then grant Caldash full access to the relevant store and choose sources in Caldash Settings. Caldash reads only the sources it displays and does not ask for direct access to your Google account. Calendar editing and Reminders completion are disabled by default and require a writable source.
+Add accounts in Apple Settings and enable Calendars or Reminders sync there. Then grant Caldash full access to the relevant store and choose sources in Caldash Settings. Caldash lists available calendars and Reminders lists in Settings, reads events and reminders only from the sources selected in Settings, and does not ask for direct access to your Google account. Calendar editing and Reminders completion are disabled by default and require a writable source.
 
 For weather, create the ignored `ios/Weather.local.xcconfig` file:
 
