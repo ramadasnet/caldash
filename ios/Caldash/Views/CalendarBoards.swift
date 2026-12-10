@@ -312,6 +312,8 @@ struct EntryChip: View {
             .frame(maxWidth: .infinity, maxHeight: expanded ? .infinity : nil, alignment: .topLeading)
             .foregroundStyle(chip.text)
             .background(chip.fill, in: shape)
+            // Opaque themes back translucent fills with the card, so timeline hour lines don't show through.
+            .background(design.theme == .glass ? Color.clear : design.card, in: shape)
             .overlay(shape.strokeBorder(chip.border ?? .clear, lineWidth: 0.75))
             .clipped()
         }
