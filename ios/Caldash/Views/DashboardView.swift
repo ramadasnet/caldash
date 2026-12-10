@@ -83,20 +83,24 @@ struct DashboardView: View {
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in touched() })
         .sheet(isPresented: $settings) { SettingsView(dashboard: dashboard) }
         .sheet(item: $selection, onDismiss: openEditor) { item in
-            DetailView(dashboard: dashboard, selection: item) { entry in
-                editor = entry
-                selection = nil
+            themed {
+                DetailView(dashboard: dashboard, selection: item) { entry in
+                    editor = entry
+                    selection = nil
+                }
             }
         }
         .fullScreenCover(item: $presentedEditor) { entry in
-            if let event = dashboard.agenda.event(for: entry) {
-                EventEditor(store: dashboard.agenda.store, event: event) {
-                    presentedEditor = nil
-                    storeRevision += 1
-                }.ignoresSafeArea()
-            } else {
-                ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
-                    .safeAreaInset(edge: .top) { Button("Done") { presentedEditor = nil }.dashboardButton() }
+            themed {
+                if let event = dashboard.agenda.event(for: entry) {
+                    EventEditor(store: dashboard.agenda.store, event: event) {
+                        presentedEditor = nil
+                        storeRevision += 1
+                    }.ignoresSafeArea()
+                } else {
+                    ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
+                        .safeAreaInset(edge: .top) { Button("Done") { presentedEditor = nil }.dashboardButton() }
+                }
             }
         }
         .alert(item: Binding(get: { settings ? nil : dashboard.alerts.popup }, set: { value in
@@ -141,6 +145,14 @@ struct DashboardView: View {
     }
 
     @State private var presentedEditor: DayEntry?
+
+    /// Sheets and full-screen covers don't inherit the dashboard modifiers, so presented content gets the theme again.
+    private func themed<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .environment(\.dashboardDesign, design)
+            .tint(design.accent)
+            .transaction { if !animated { $0.animation = nil; $0.disablesAnimations = true } }
+    }
 
     private func openEditor() {
         presentedEditor = editor
