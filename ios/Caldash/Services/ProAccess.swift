@@ -12,7 +12,20 @@ final class ProAccess {
     private var checkedAt = Date()
     @ObservationIgnored private var loadingProduct = false
 
-    var unlocked: Bool { purchased || (trialEnd ?? .distantPast) > checkedAt }
+    var unlocked: Bool { purchased || simulated || (trialEnd ?? .distantPast) > checkedAt }
+
+    /// Sideloaded debug builds have no App Store transaction, so they can simulate PRO, like Android debug builds.
+    var simulatePro = UserDefaults.standard.bool(forKey: "debugSimulatePro") {
+        didSet { UserDefaults.standard.set(simulatePro, forKey: "debugSimulatePro") }
+    }
+
+    private var simulated: Bool {
+        #if DEBUG
+        simulatePro
+        #else
+        false
+        #endif
+    }
 
     /// Listens for transaction updates from launch, while the initial refresh loads entitlements and the product.
     func observe() async {

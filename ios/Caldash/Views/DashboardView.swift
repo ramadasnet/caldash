@@ -23,7 +23,7 @@ struct DashboardView: View {
         var title: LocalizedStringKey {
             switch self {
             case .calendar: "Month"
-            case .agenda: "Next days"
+            case .agenda: "Schedule"
             case .tasks: "Tasks"
             }
         }
@@ -36,6 +36,8 @@ struct DashboardView: View {
     private var controlsVisible: Bool {
         !dashboard.preferences.autoHideControls || dashboard.now.timeIntervalSince(dashboard.lastTouch) < 5
     }
+    /// Paper imitates e-ink, which redraws instantly instead of animating.
+    private var animated: Bool { dashboard.preferences.motion && !reduceMotion && dashboard.preferences.theme != .paper }
     private var eventChanges: EventChanges { EventChanges(query: dashboard.query, revision: storeRevision) }
     private var weatherEnabled: Bool { scene == .active && dashboard.pro.unlocked && dashboard.preferences.weather }
     private var alertPlan: AlertPlan {
@@ -59,7 +61,7 @@ struct DashboardView: View {
                     permissionPrompt
                 } else {
                     periodBar(columns: columns)
-                    content(wide: wide, columns: columns)
+                    content(wide: wide, columns: columns, width: geometry.size.width)
                         .frame(maxHeight: .infinity)
                         .simultaneousGesture(DragGesture(minimumDistance: 52).onEnded { value in
                             guard dashboard.page != .schedule,
@@ -76,25 +78,29 @@ struct DashboardView: View {
         .tint(design.accent)
         .preferredColorScheme(dashboard.preferences.appearance == .system ? nil :
                               dashboard.preferences.appearance == .dark ? .dark : .light)
-        .transaction { if !dashboard.preferences.motion || reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
-        .animation(dashboard.preferences.motion && !reduceMotion ? .easeInOut(duration: 0.2) : nil, value: controlsVisible)
+        .transaction { if !animated { $0.animation = nil; $0.disablesAnimations = true } }
+        .animation(animated ? .easeInOut(duration: 0.2) : nil, value: controlsVisible)
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in touched() })
         .sheet(isPresented: $settings) { SettingsView(dashboard: dashboard) }
         .sheet(item: $selection, onDismiss: openEditor) { item in
-            DetailView(dashboard: dashboard, selection: item) { entry in
-                editor = entry
-                selection = nil
+            themed {
+                DetailView(dashboard: dashboard, selection: item) { entry in
+                    editor = entry
+                    selection = nil
+                }
             }
         }
         .fullScreenCover(item: $presentedEditor) { entry in
-            if let event = dashboard.agenda.event(for: entry) {
-                EventEditor(store: dashboard.agenda.store, event: event) {
-                    presentedEditor = nil
-                    storeRevision += 1
-                }.ignoresSafeArea()
-            } else {
-                ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
-                    .safeAreaInset(edge: .top) { Button("Done") { presentedEditor = nil }.buttonStyle(.glass) }
+            themed {
+                if let event = dashboard.agenda.event(for: entry) {
+                    EventEditor(store: dashboard.agenda.store, event: event) {
+                        presentedEditor = nil
+                        storeRevision += 1
+                    }.ignoresSafeArea()
+                } else {
+                    ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
+                        .safeAreaInset(edge: .top) { Button("Done") { presentedEditor = nil }.dashboardButton() }
+                }
             }
         }
         .alert(item: Binding(get: { settings ? nil : dashboard.alerts.popup }, set: { value in
@@ -139,6 +145,14 @@ struct DashboardView: View {
     }
 
     @State private var presentedEditor: DayEntry?
+
+    /// Sheets and full-screen covers don't inherit the dashboard modifiers, so presented content gets the theme again.
+    private func themed<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .environment(\.dashboardDesign, design)
+            .tint(design.accent)
+            .transaction { if !animated { $0.animation = nil; $0.disablesAnimations = true } }
+    }
 
     private func openEditor() {
         presentedEditor = editor
@@ -190,10 +204,10 @@ struct DashboardView: View {
                         if wide { Label(dashboard.page.title, systemImage: dashboard.page.icon) }
                         else { Image(systemName: dashboard.page.icon) }
                     }
-                    .buttonStyle(.glass)
+                    .dashboardButton()
                     .accessibilityLabel("Choose dashboard view")
                     Button { settings = true } label: { Image(systemName: "gearshape") }
-                        .buttonStyle(.glass)
+                        .dashboardButton()
                         .accessibilityLabel("Settings")
                 }
             }
@@ -228,14 +242,14 @@ struct DashboardView: View {
     private var permissionPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "calendar.badge.checkmark").font(.system(size: 42, weight: .light))
-            Text("Make it yours").font(.system(.largeTitle, design: .serif))
+            Text("Make it yours").font(.system(.largeTitle, design: design.typography, weight: .bold))
             Text("See the calendars and Reminders already on this device, together on one dashboard.")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             if dashboard.agenda.calendarAccess == .notDetermined || dashboard.agenda.calendarAccess == .writeOnly {
                 Button("Allow calendar access") { Task { await dashboard.agenda.request(.event); refreshSources() } }
-                    .buttonStyle(.glassProminent)
+                    .dashboardButton(prominent: true)
             }
-            Button("Open Caldash settings") { settings = true }.buttonStyle(.glass)
+            Button("Open Caldash settings") { settings = true }.dashboardButton()
         }
         .padding(28)
         .frame(maxWidth: 430)
@@ -257,7 +271,7 @@ struct DashboardView: View {
                     GlassEffectContainer(spacing: 5) {
                         HStack(spacing: 5) {
                             periodButton("chevron.left", title: "Previous period") { dashboard.shift(-1, columns: columns) }
-                            Button("Today") { dashboard.resetDates() }.buttonStyle(.glass)
+                            Button("Today") { dashboard.resetDates() }.dashboardButton()
                             periodButton("chevron.right", title: "Next period") { dashboard.shift(1, columns: columns) }
                         }
                     }
@@ -289,7 +303,7 @@ struct DashboardView: View {
     }
 
     private func periodButton(_ icon: String, title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: icon) }.buttonStyle(.glass).accessibilityLabel(title)
+        Button(action: action) { Image(systemName: icon) }.dashboardButton().accessibilityLabel(title)
     }
 
     private func periodTitle(columns: Int) -> String {
@@ -303,7 +317,7 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func content(wide: Bool, columns: Int) -> some View {
+    private func content(wide: Bool, columns: Int, width: CGFloat) -> some View {
         switch dashboard.page {
         case .caldash:
             if wide {
@@ -314,8 +328,8 @@ struct DashboardView: View {
                             panelSwitcher([.agenda, .tasks], selection: $widePanel)
                         }
                         if widePanel == .tasks && dashboard.showTaskPanel { taskPanel }
-                        else { timeline(start: dashboard.focus, count: 5) }
-                    }.frame(maxWidth: .infinity)
+                        else { upcoming }
+                    }.frame(width: width > 1100 ? 340 : 280)
                 }
             } else {
                 VStack(spacing: 7) {
@@ -324,7 +338,7 @@ struct DashboardView: View {
                                   fallback: .calendar)
                     switch visibleCompactPanel {
                     case .calendar: month
-                    case .agenda: timeline(start: dashboard.focus, count: columns)
+                    case .agenda: upcoming
                     case .tasks: taskPanel
                     }
                 }
@@ -368,6 +382,11 @@ struct DashboardView: View {
 
     private var taskPanel: some View {
         TasksBoard(dashboard: dashboard, open: { selection = .task($0) }, settings: { settings = true })
+    }
+
+    /// The Caldash side panel: the schedule for the next five days, as on Android.
+    private var upcoming: some View {
+        ScheduleBoard(dashboard: dashboard, days: 5, filtered: true) { selection = .entry($0) }
     }
 
     private func timeline(start: Date, count: Int) -> some View {

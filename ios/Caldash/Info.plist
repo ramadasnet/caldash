@@ -26,12 +26,6 @@
     <string>Caldash uses your approximate location to show local weather when weather is enabled.</string>
     <key>NSLocationDefaultAccuracyReduced</key>
     <true/>
-    <key>CaldashWeatherURL</key>
-    <string>$(CALDASH_WEATHER_URL)</string>
-    <key>CaldashWeatherClientID</key>
-    <string>$(CALDASH_WEATHER_CLIENT_ID)</string>
-    <key>CaldashWeatherKey</key>
-    <string>$(CALDASH_WEATHER_KEY)</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

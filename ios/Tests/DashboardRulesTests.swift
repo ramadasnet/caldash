@@ -152,14 +152,25 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertTrue(DashboardRules.keepsScreenOn(now: now, lastTouch: date(14), events: [], mode: .always))
     }
 
-    func testWeatherAcceptsMetricStringsAndSkipsMalformedDays() throws {
-        let now = Data(#"{"temperature":"16","condition":"windy","cloudCover":35,"isDay":false}"#.utf8)
-        let forecast = Data(#"{"days":[{"date":"2026-08-14","temperatureMin":10,"temperatureMax":"22","condition":"rain"},{"date":"oops"}]}"#.utf8)
-        let snapshot = try WeatherSnapshot.parse(current: now, forecast: forecast, fetchedAt: date(14))
-        XCTAssertEqual(snapshot.temperature, 16)
-        XCTAssertEqual(snapshot.symbol, "cloud.moon.fill")
-        XCTAssertEqual(snapshot.days.map(\.symbol), ["cloud.rain.fill"])
-        XCTAssertThrowsError(try WeatherSnapshot.parse(current: Data("{}".utf8), forecast: forecast, fetchedAt: date(14)))
+    func testWeatherForecastMatchesLocalDay() {
+        // Both sides use the device time zone, so the day key lookup matches whatever zone the test machine uses.
+        let day = DayWeather(date: WeatherSnapshot.dayKey(date(14, 12)), low: 10, high: 22, symbol: "cloud.rain.fill")
+        let snapshot = WeatherSnapshot(temperature: 16, symbol: "sun.max.fill", days: [day], fetchedAt: date(14))
+        XCTAssertEqual(snapshot.forecast(for: date(14, 12))?.high, 22)
+        XCTAssertNil(snapshot.forecast(for: date(16, 12)))
+        XCTAssertEqual(day.temperatureText(fahrenheit: true, compact: true), "72°")
+    }
+
+    func testForecastDayKeyKeepsLocationDayWhenDeviceZoneTrails() {
+        // WeatherKit days start at midnight where the forecast is: 14 August in Berlin is 13 August 22:00 UTC.
+        let berlinMidnight = date(13, 22)
+        let newYork = TimeZone(identifier: "America/New_York")!
+        XCTAssertEqual(WeatherSnapshot.dayKey(berlinMidnight, timeZone: newYork), "2026-08-13")
+        XCTAssertEqual(WeatherSnapshot.forecastDayKey(berlinMidnight, timeZone: newYork), "2026-08-14")
+        // A device ahead of the location, and one in the same zone, keep the day as well.
+        let newYorkMidnight = date(14, 4)
+        XCTAssertEqual(WeatherSnapshot.forecastDayKey(newYorkMidnight, timeZone: TimeZone(identifier: "Europe/Berlin")!), "2026-08-14")
+        XCTAssertEqual(WeatherSnapshot.forecastDayKey(newYorkMidnight, timeZone: newYork), "2026-08-14")
     }
 
     private func date(_ day: Int, _ hour: Int = 0) -> Date {

@@ -103,7 +103,7 @@ class BillingManager(
     }
 
     private suspend fun handlePurchases(purchases: List<Purchase>, authoritative: Boolean) {
-        val pro = purchases.filter { BuildConfig.PRO_PRODUCT_ID in it.products }
+        val pro = purchases.filter { purchase -> purchase.productsList.any { it.productId == BuildConfig.PRO_PRODUCT_ID } }
         val owned = pro.any { it.purchaseState == Purchase.PurchaseState.PURCHASED }
         pro.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged }.forEach {
             client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(it.purchaseToken).build())

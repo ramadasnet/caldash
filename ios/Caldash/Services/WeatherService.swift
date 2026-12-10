@@ -1,39 +1,24 @@
 import CoreLocation
-import CryptoKit
 import Foundation
 import Observation
+import UIKit
+import WeatherKit
 
 @MainActor @Observable
 final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate {
-    private struct Configuration {
-        let url: URL
-        let client: String
-        let key: String
-
-        init?() {
-            let bundle = Bundle.main
-            guard let raw = bundle.object(forInfoDictionaryKey: "CaldashWeatherURL") as? String,
-                  let url = URL(string: raw), url.scheme == "https",
-                  let client = bundle.object(forInfoDictionaryKey: "CaldashWeatherClientID") as? String, !client.isEmpty,
-                  let key = bundle.object(forInfoDictionaryKey: "CaldashWeatherKey") as? String, !key.isEmpty else { return nil }
-            self.url = url
-            self.client = client
-            self.key = key
-        }
-    }
-
-    private let config = Configuration()
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var coordinates: CLLocationCoordinate2D?
     @ObservationIgnored private var locationRequestPending = false
     @ObservationIgnored private var nextLocationAttempt = Date.distantPast
     @ObservationIgnored private var unknownLocationFailures = 0
+    @ObservationIgnored private var nextAttributionAttempt = Date.distantPast
+    @ObservationIgnored private var attributionFailures = 0
     private var cached = UserDefaults.standard.data(forKey: "weather.cache").flatMap {
         try? JSONDecoder().decode(WeatherSnapshot.self, from: $0)
     }
     private(set) var error: String?
-
-    var configured: Bool { config != nil }
+    /// Apple Weather mark and legal link, which WeatherKit requires the app to show.
+    private(set) var attribution: WeatherAttribution?
     var snapshot: WeatherSnapshot? {
         guard let cached, Date.now.timeIntervalSince(cached.fetchedAt) < 6 * 3600 else { return nil }
         return cached
@@ -46,14 +31,33 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     }
 
     func run() async {
-        guard let config else { return }
+        var nextRefresh = Date.distantPast
         while !Task.isCancelled {
-            let delay = await refreshIfNeeded(config)
-            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            await loadAttributionIfNeeded()
+            if nextRefresh <= .now {
+                let delay = await refreshIfNeeded()
+                nextRefresh = .now.addingTimeInterval(delay)
+            }
+            // A missing attribution is retried on its own schedule, without refreshing the weather early.
+            let wake = attribution == nil ? min(nextRefresh, nextAttributionAttempt) : nextRefresh
+            do { try await Task.sleep(for: .seconds(max(1, wake.timeIntervalSinceNow))) } catch { return }
         }
     }
 
-    private func refreshIfNeeded(_ config: Configuration) async -> Double {
+    /// WeatherKit requires its attribution next to the data, so a failed fetch is retried (30 s, doubling up to 1 h).
+    private func loadAttributionIfNeeded() async {
+        guard attribution == nil, nextAttributionAttempt <= .now else { return }
+        do {
+            attribution = try await WeatherKit.WeatherService.shared.attribution
+            attributionFailures = 0
+        } catch {
+            let delay = min(3600, 30 * pow(2, Double(min(attributionFailures, 7))))
+            attributionFailures += 1
+            nextAttributionAttempt = .now.addingTimeInterval(delay)
+        }
+    }
+
+    private func refreshIfNeeded() async -> Double {
         if let cached, Date.now.timeIntervalSince(cached.fetchedAt) < 3600 {
             return max(1, 3600 - Date.now.timeIntervalSince(cached.fetchedAt))
         }
@@ -80,9 +84,7 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
         }
         guard let coordinates else { return 5 }
         do {
-            async let now = Self.fetch(config, endpoint: "now", coordinates: coordinates)
-            async let forecast = Self.fetch(config, endpoint: "forecast", coordinates: coordinates)
-            let weather = try await WeatherSnapshot.parse(current: now, forecast: forecast, fetchedAt: .now)
+            let weather = try await Self.fetch(coordinates)
             try Task.checkCancellation()
             cached = weather
             error = nil
@@ -119,41 +121,25 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
         self.error = error.localizedDescription
     }
 
-    private nonisolated static func fetch(_ config: Configuration, endpoint: String,
-                                          coordinates: CLLocationCoordinate2D) async throws -> Data {
-        guard var components = URLComponents(url: config.url.appending(path: endpoint), resolvingAgainstBaseURL: false) else {
-            throw URLError(.badURL)
+    /// Asks WeatherKit for current conditions and six days of forecast. Coordinates are rounded to about 1 km first.
+    private nonisolated static func fetch(_ coordinates: CLLocationCoordinate2D) async throws -> WeatherSnapshot {
+        let location = CLLocation(latitude: (coordinates.latitude * 100).rounded() / 100,
+                                  longitude: (coordinates.longitude * 100).rounded() / 100)
+        let (current, daily) = try await WeatherKit.WeatherService.shared.weather(for: location, including: .current, .daily)
+        let days = daily.forecast.prefix(6).map { day in
+            DayWeather(date: WeatherSnapshot.forecastDayKey(day.date), low: celsius(day.lowTemperature),
+                       high: celsius(day.highTemperature), symbol: filled(day.symbolName))
         }
-        let locale = Locale(identifier: "en_US_POSIX")
-        components.queryItems = [
-            URLQueryItem(name: "lat", value: String(format: "%.2f", locale: locale, coordinates.latitude)),
-            URLQueryItem(name: "lon", value: String(format: "%.2f", locale: locale, coordinates.longitude))
-        ] + (endpoint == "forecast" ? [URLQueryItem(name: "days", value: "6")] : [])
-        guard let url = components.url else { throw URLError(.badURL) }
-        let path = components.percentEncodedPath + "?" + (components.percentEncodedQuery ?? "")
-        func send(timestamp: Int) async throws -> (Data, HTTPURLResponse) {
-            let message = Data("\(timestamp)\nGET\n\(path)".utf8)
-            let tag = HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: Data(config.key.utf8)))
-            var request = URLRequest(url: url, timeoutInterval: 20)
-            request.setValue(config.client, forHTTPHeaderField: "X-Client-Id")
-            request.setValue(String(timestamp), forHTTPHeaderField: "X-Timestamp")
-            request.setValue(tag.map { String(format: "%02x", $0) }.joined(), forHTTPHeaderField: "X-Signature")
-            request.setValue("Ramadas.net / Caldash iOS", forHTTPHeaderField: "User-Agent")
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-            return (data, http)
-        }
-        let timestamp = Int(Date.now.timeIntervalSince1970)
-        var (data, response) = try await send(timestamp: timestamp)
-        if [401, 403].contains(response.statusCode), let server = response.value(forHTTPHeaderField: "Date") {
-            let formatter = DateFormatter()
-            formatter.locale = locale
-            formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-            if let reported = formatter.date(from: server), abs(reported.timeIntervalSince1970 - Double(timestamp)) > 30 {
-                (data, response) = try await send(timestamp: Int(reported.timeIntervalSince1970))
-            }
-        }
-        guard (200..<300).contains(response.statusCode) else { throw URLError(.badServerResponse) }
-        return data
+        return WeatherSnapshot(temperature: celsius(current.temperature), symbol: filled(current.symbolName),
+                               days: Array(days), fetchedAt: .now)
+    }
+
+    private nonisolated static func celsius(_ value: Measurement<UnitTemperature>) -> Double {
+        value.converted(to: .celsius).value
+    }
+
+    /// WeatherKit names outline symbols; the filled variant, where one exists, shows the multicolour rendering.
+    private nonisolated static func filled(_ symbol: String) -> String {
+        UIImage(systemName: symbol + ".fill") == nil ? symbol : symbol + ".fill"
     }
 }

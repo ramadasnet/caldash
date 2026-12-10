@@ -5,11 +5,12 @@ struct MonthBoard: View {
     let open: (DayEntry) -> Void
     let openDay: (Date) -> Void
     @Environment(\.dashboardDesign) private var design
+    private let inset: CGFloat = 8
 
     var body: some View {
         GeometryReader { geometry in
             let dates = dashboard.calendar.monthGrid(dashboard.month)
-            let height = max(49, (geometry.size.height - 27) / 6)
+            let height = max(49, (geometry.size.height - 27 - inset) / 6)
             let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7)
             VStack(spacing: 0) {
                 LazyVGrid(columns: columns, spacing: 0) {
@@ -23,16 +24,19 @@ struct MonthBoard: View {
                 }
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 0) {
-                        ForEach(dates, id: \.self) { day in cell(day, height: height, narrow: geometry.size.width < 560) }
+                        ForEach(Array(dates.enumerated()), id: \.element) { index, day in
+                            cell(day, height: height, narrow: geometry.size.width < 560, lastColumn: index % 7 == 6)
+                        }
                     }
                 }
                 .scrollClipDisabled(false)
             }
+            .padding([.horizontal, .bottom], inset)
         }
         .dashboardSurface()
     }
 
-    private func cell(_ date: Date, height: CGFloat, narrow: Bool) -> some View {
+    private func cell(_ date: Date, height: CGFloat, narrow: Bool, lastColumn: Bool) -> some View {
         let today = dashboard.calendar.isDate(date, inSameDayAs: dashboard.today)
         let inMonth = dashboard.calendar.isDate(date, equalTo: dashboard.month, toGranularity: .month)
         let entries = dashboard.filteredEvents.filter { $0.occurs(on: date, calendar: dashboard.calendar) }
@@ -73,8 +77,8 @@ struct MonthBoard: View {
         .frame(height: height, alignment: .top)
         .opacity(inMonth ? 1 : 0.52)
         .background(today ? design.accent.opacity(0.07) : .clear)
-        .overlay(alignment: .top) { Divider().allowsHitTesting(false) }
-        .overlay(alignment: .trailing) { Divider().allowsHitTesting(false) }
+        .gridLine(.top)
+        .gridLine(.trailing, visible: !lastColumn)
         .clipped()
     }
 }
@@ -104,7 +108,7 @@ struct TimelineBoard: View {
                 }
             }.padding(.top, 10)
             allDayStrip(allDay)
-            Divider()
+            design.line.frame(height: 0.5)
             ScrollViewReader { proxy in
                 ScrollView {
                     HStack(alignment: .top, spacing: 0) {
@@ -130,6 +134,7 @@ struct TimelineBoard: View {
                 }
             }
         }
+        .padding([.horizontal, .bottom], 8)
         .dashboardSurface()
     }
 
@@ -178,7 +183,7 @@ struct TimelineBoard: View {
             ZStack(alignment: .topLeading) {
                 VStack(spacing: 0) {
                     ForEach(0..<24, id: \.self) { _ in
-                        Rectangle().fill(.primary.opacity(0.12)).frame(height: 1)
+                        design.line.frame(height: 0.5)
                             .frame(height: step, alignment: .top)
                     }
                 }
@@ -190,24 +195,27 @@ struct TimelineBoard: View {
                         .offset(x: CGFloat(position.column) * width + 1, y: CGFloat(bounds.start))
                 }
                 if dashboard.calendar.isDate(day, inSameDayAs: dashboard.today) {
-                    Rectangle().fill(.red).frame(height: 1.5).offset(y: offset(dashboard.now, from: day))
+                    Rectangle().fill(design.now).frame(height: 1.5).offset(y: offset(dashboard.now, from: day))
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
         }
         .frame(height: step * 24)
-        .overlay(alignment: .leading) { Divider().allowsHitTesting(false) }
+        .gridLine(.leading)
     }
 }
 
 struct ScheduleBoard: View {
     let dashboard: Dashboard
+    var days = 45
+    /// The Caldash side panel follows the calendar label filters; the standalone Schedule page shows everything.
+    var filtered = false
     let open: (DayEntry) -> Void
     @Environment(\.dashboardDesign) private var design
 
     var body: some View {
-        let entries = dashboard.events
-        let dates = (0..<45).map { dashboard.calendar.addDays($0, to: dashboard.focus) }
+        let entries = filtered ? dashboard.filteredEvents : dashboard.events
+        let dates = (0..<days).map { dashboard.calendar.addDays($0, to: dashboard.focus) }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: design.spacing) {
                 ForEach(dates, id: \.self) { day in
@@ -283,14 +291,15 @@ struct EntryChip: View {
     @Environment(\.dashboardDesign) private var design
 
     var body: some View {
-        let tint = design.tint(dashboard.color(for: entry.sourceID))
+        let chip = design.chip(dashboard.color(for: entry.sourceID))
+        let shape = RoundedRectangle(cornerRadius: 4)
         Button { open(entry) } label: {
             HStack(spacing: 3) {
                 if let task = entry.reminder {
-                    Image(systemName: task.completed ? "checkmark.circle.fill" : "circle").foregroundStyle(tint)
+                    Image(systemName: task.completed ? "checkmark.circle.fill" : "circle").foregroundStyle(chip.mark)
                     OverdueMark(dashboard: dashboard, task: task, short: true)
                 } else {
-                    RoundedRectangle(cornerRadius: 1).fill(tint).frame(width: 2, height: 9)
+                    RoundedRectangle(cornerRadius: 1).fill(chip.mark).frame(width: 2, height: 9)
                 }
                 Text(entry.title.isEmpty ? String(localized: "Untitled") : entry.title)
                     .strikethrough(entry.reminder?.completed == true)
@@ -301,7 +310,11 @@ struct EntryChip: View {
             .padding(.horizontal, 3)
             .padding(.vertical, 2)
             .frame(maxWidth: .infinity, maxHeight: expanded ? .infinity : nil, alignment: .topLeading)
-            .background(tint.opacity(design.theme == .starlight ? 0.40 : 0.19), in: RoundedRectangle(cornerRadius: 4))
+            .foregroundStyle(chip.text)
+            .background(chip.fill, in: shape)
+            // Opaque themes back translucent fills with the card, so timeline hour lines don't show through.
+            .background(design.theme == .glass ? Color.clear : design.card, in: shape)
+            .overlay(shape.strokeBorder(chip.border ?? .clear, lineWidth: 0.75))
             .clipped()
         }
         .buttonStyle(.plain)
@@ -366,4 +379,23 @@ struct WeatherMark: View {
         .lineLimit(1)
         .accessibilityElement(children: .combine)
     }
+}
+
+private struct GridLine: ViewModifier {
+    @Environment(\.dashboardDesign) private var design
+    let edge: Alignment
+    let visible: Bool
+    func body(content: Content) -> some View {
+        let vertical = edge == .leading || edge == .trailing
+        content.overlay(alignment: edge) {
+            if visible {
+                design.line.frame(width: vertical ? 0.5 : nil, height: vertical ? nil : 0.5).allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+private extension View {
+    /// A hairline along one edge. A Divider would lie horizontally inside an overlay and cross the content.
+    func gridLine(_ edge: Alignment, visible: Bool = true) -> some View { modifier(GridLine(edge: edge, visible: visible)) }
 }

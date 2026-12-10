@@ -1,11 +1,13 @@
 import EventKit
 import SwiftUI
 import UIKit
+import WeatherKit
 
 struct SettingsView: View {
     @Bindable var dashboard: Dashboard
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
     @State private var lead = 15
     @State private var buying = false
     private let glass = DashboardDesign()
@@ -47,7 +49,7 @@ struct SettingsView: View {
             Label("CALDASH", systemImage: "calendar.day.timeline.left")
                 .font(.caption.weight(.semibold)).tracking(2)
                 .foregroundStyle(Color(rgb: 0x397F73))
-            Text("Your dashboard").font(.system(.largeTitle, design: .serif))
+            Text("Your dashboard").font(.largeTitle.bold())
             Text("Bring your household’s calendars and lists together.")
                 .font(.callout).foregroundStyle(.secondary)
         }
@@ -57,7 +59,7 @@ struct SettingsView: View {
 
     private func card<Content: View>(_ title: LocalizedStringKey, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(title, systemImage: icon).font(.system(.headline, design: .serif))
+            Label(title, systemImage: icon).font(.headline)
                 .accessibilityAddTraits(.isHeader)
             Divider()
             content()
@@ -144,7 +146,7 @@ struct SettingsView: View {
             }
             menuPicker("Theme", selection: $dashboard.preferences.theme) {
                 Text("Glass").tag(DashboardTheme.glass)
-                Text("System").tag(DashboardTheme.system)
+                Text("Classic").tag(DashboardTheme.system)
                 Text("Starlight").tag(DashboardTheme.starlight)
                 Text("Paper").tag(DashboardTheme.paper)
             }
@@ -246,11 +248,24 @@ struct SettingsView: View {
     private var weather: some View {
         card("Weather", icon: "cloud.sun") {
             Toggle("Show local weather and forecast", isOn: $dashboard.preferences.weather)
-                .disabled(!dashboard.pro.unlocked || !dashboard.weather.configured)
+                .disabled(!dashboard.pro.unlocked)
             Toggle("Use Fahrenheit", isOn: $dashboard.preferences.fahrenheit)
-            if !dashboard.weather.configured { Text("Weather is not configured for this build.").foregroundStyle(.secondary) }
-            else if !dashboard.pro.unlocked { Text("Weather is included with Caldash PRO.").foregroundStyle(.secondary) }
+            if !dashboard.pro.unlocked { Text("Weather is included with Caldash PRO.").foregroundStyle(.secondary) }
             if let error = dashboard.weather.error { Text(error).font(.footnote).foregroundStyle(.secondary) }
+            if let attribution = dashboard.weather.attribution {
+                Link(destination: attribution.legalPageURL) {
+                    HStack(spacing: 6) {
+                        AsyncImage(url: colorScheme == .dark ? attribution.combinedMarkDarkURL : attribution.combinedMarkLightURL) { image in
+                            image.resizable().scaledToFit()
+                        } placeholder: {
+                            Text(attribution.serviceName)
+                        }
+                        .frame(height: 14)
+                        Text("Data sources").font(.footnote)
+                    }
+                }
+                .accessibilityLabel("\(attribution.serviceName) data sources")
+            }
         }
     }
 
@@ -272,6 +287,9 @@ struct SettingsView: View {
             }
             Button("Restore purchases") { Task { await dashboard.pro.restore() } }.buttonStyle(.glass)
             if let message = dashboard.pro.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            #if DEBUG
+            Toggle("Simulate PRO (debug builds only)", isOn: Bindable(dashboard.pro).simulatePro)
+            #endif
         }
     }
 
