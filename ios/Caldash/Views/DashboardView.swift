@@ -92,7 +92,9 @@ struct DashboardView: View {
                     .safeAreaInset(edge: .top) { Button("Done") { presentedEditor = nil }.buttonStyle(.glass) }
             }
         }
-        .alert(item: Binding(get: { settings ? nil : dashboard.alerts.popup }, set: { _ in })) { notice in
+        .alert(item: Binding(get: { settings ? nil : dashboard.alerts.popup }, set: { value in
+            if value == nil, !settings, let id = dashboard.alerts.popup?.id { dashboard.alerts.dismiss(id) }
+        })) { notice in
             Alert(title: Text(notice.title), message: Text(notice.body), dismissButton: .default(Text("Dismiss")) {
                 dashboard.alerts.dismiss(notice.id)
             })

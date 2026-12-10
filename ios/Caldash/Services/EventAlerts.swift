@@ -19,6 +19,7 @@ final class EventAlerts {
     @ObservationIgnored private var queuedSound: ReminderSound?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var latestSchedule = 0
+    @ObservationIgnored private var presentation: Task<Void, Never>?
 
     func requestPermission() async {
         do {
@@ -74,6 +75,7 @@ final class EventAlerts {
         showNext()
     }
 
+    /// Called by the alert button and by the alert binding when SwiftUI dismisses the popup; repeats are ignored.
     func dismiss(_ id: String) {
         guard popup?.id == id else { return }
         showNext()
@@ -81,18 +83,40 @@ final class EventAlerts {
 
     func test(sound: ReminderSound?) {
         queue.replace(with: [])
-        popup = AlertPopup(id: UUID().uuidString, title: String(localized: "Test reminder"),
-                           body: String(localized: "Family dinner starts in 5 minutes."))
-        play(sound)
+        present(AlertPopup(id: UUID().uuidString, title: String(localized: "Test reminder"),
+                           body: String(localized: "Family dinner starts in 5 minutes.")), sound: sound)
     }
 
     private func showNext() {
         guard let alert = queue.next() else {
+            present(nil, sound: nil)
+            return
+        }
+        present(AlertPopup(id: alert.id, title: String(localized: "Upcoming event"), body: message(alert)), sound: queuedSound)
+    }
+
+    /// SwiftUI only presents a new alert cleanly after the previous one is gone, so a replacement first clears
+    /// `popup` and appears once the old alert has had time to dismiss.
+    private func present(_ next: AlertPopup?, sound: ReminderSound?) {
+        presentation?.cancel()
+        presentation = nil
+        guard let next else {
             popup = nil
             return
         }
-        popup = AlertPopup(id: alert.id, title: String(localized: "Upcoming event"), body: message(alert))
-        play(queuedSound)
+        guard popup != nil else {
+            popup = next
+            play(sound)
+            return
+        }
+        popup = nil
+        presentation = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let self, !Task.isCancelled else { return }
+            presentation = nil
+            popup = next
+            play(sound)
+        }
     }
 
     private func message(_ alert: UpcomingAlert) -> String {
