@@ -12,6 +12,7 @@ struct DashboardView: View {
     @State private var editor: DayEntry?
     @State private var storeRevision = 0
     @State private var lastAlertCheck = Date()
+    @State private var sceneRevision = 0
     @State private var compactPanel: CompactPanel = .calendar
     @State private var widePanel: CompactPanel = .agenda
     private let ticker = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
@@ -39,6 +40,10 @@ struct DashboardView: View {
     private var weatherEnabled: Bool { scene == .active && dashboard.pro.unlocked && dashboard.preferences.weather }
     private var alertPlan: AlertPlan {
         AlertPlan(events: dashboard.agenda.events, preferences: dashboard.preferences)
+    }
+    /// iOS keeps only 64 pending notifications, so the capped schedule is refilled every 15 minutes and on scene changes.
+    private var alertSchedule: AlertSchedule {
+        AlertSchedule(plan: alertPlan, window: Int(dashboard.now.timeIntervalSince1970 / 900), revision: sceneRevision)
     }
     private var visibleCompactPanel: CompactPanel {
         compactPanel == .tasks && !dashboard.showTaskPanel ? .calendar : compactPanel
@@ -104,7 +109,7 @@ struct DashboardView: View {
         .task(id: ReminderQuery(ids: Set(dashboard.chosenLists.map(\.id)), revision: storeRevision)) {
             await dashboard.agenda.refreshReminders(ids: Set(dashboard.chosenLists.map(\.id)))
         }
-        .task(id: alertPlan) {
+        .task(id: alertSchedule) {
             await dashboard.alerts.schedule(alertPlan, calendar: dashboard.calendar)
         }
         .task(id: weatherEnabled) {
@@ -122,6 +127,7 @@ struct DashboardView: View {
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged, object: dashboard.agenda.store)
             .receive(on: RunLoop.main)) { _ in refreshSources() }
         .onChange(of: scene, initial: true) { _, newValue in
+            if newValue != .inactive { sceneRevision += 1 }
             if newValue == .active {
                 touched()
                 lastAlertCheck = dashboard.now
@@ -378,6 +384,12 @@ struct DashboardView: View {
 
 private struct ReminderQuery: Equatable {
     let ids: Set<String>
+    let revision: Int
+}
+
+private struct AlertSchedule: Equatable {
+    let plan: AlertPlan
+    let window: Int
     let revision: Int
 }
 
