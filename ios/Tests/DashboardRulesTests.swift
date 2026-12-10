@@ -52,6 +52,15 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(DashboardRules.calendarEntry(shown[3], focus: date(15), calendar: calendar).start, date(12))
     }
 
+    func testCalendarTasksSortWithAllDayEvents() {
+        let events = [event("meeting", start: date(14, 9), end: date(14, 10)),
+                      event("holiday", start: date(14), end: date(15), allDay: true),
+                      event("tomorrow", start: date(15, 8), end: date(15, 9))]
+        let tasks = [reminder("pay bills", due: date(14, 12)), reminder("buy milk", due: date(14))]
+        let entries = DashboardRules.calendarEntries(events: events, tasks: tasks, focus: date(14), calendar: calendar)
+        XCTAssertEqual(entries.map(\.title), ["holiday", "buy milk", "pay bills", "meeting", "tomorrow"])
+    }
+
     func testOnlyRecentlyCompletedTasksStayVisible() {
         let tasks = [reminder("recent", completed: true, completedAt: date(12, 1)),
                      reminder("stale", completed: true, completedAt: date(11, 23)),

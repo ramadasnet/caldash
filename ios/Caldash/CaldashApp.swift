@@ -50,11 +50,8 @@ final class Dashboard {
     }
 
     var events: [DayEntry] {
-        var entries = agenda.events
-        if preferences.tasksOnCalendar {
-            entries += tasks.map { DashboardRules.calendarEntry($0, focus: focus, calendar: calendar) }
-        }
-        return entries
+        guard preferences.tasksOnCalendar else { return agenda.events }
+        return DashboardRules.calendarEntries(events: agenda.events, tasks: tasks, focus: focus, calendar: calendar)
     }
 
     var filteredEvents: [DayEntry] {

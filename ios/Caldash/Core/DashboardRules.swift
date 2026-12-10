@@ -128,6 +128,21 @@ enum DashboardRules {
                         url: reminder.url, reminder: reminder)
     }
 
+    /// Merges tasks into the calendar entries, sorted like Android: by day, all-day first, events before tasks,
+    /// then start time and title, so all-day tasks sit with the all-day events at the top of each day.
+    static func calendarEntries(events: [DayEntry], tasks: [ReminderItem], focus: Date, calendar: Calendar) -> [DayEntry] {
+        let entries = events + tasks.map { calendarEntry($0, focus: focus, calendar: calendar) }
+        return entries.sorted { a, b in
+            let dayA = calendar.startOfDay(for: a.start)
+            let dayB = calendar.startOfDay(for: b.start)
+            if dayA != dayB { return dayA < dayB }
+            if a.allDay != b.allDay { return a.allDay }
+            if (a.reminder == nil) != (b.reminder == nil) { return a.reminder == nil }
+            if a.start != b.start { return a.start < b.start }
+            return a.title.localizedStandardCompare(b.title) == .orderedAscending
+        }
+    }
+
     static func isQuiet(_ date: Date, preferences: Preferences, calendar: Calendar) -> Bool {
         guard preferences.quietHours else { return false }
         let start = preferences.quietStart
