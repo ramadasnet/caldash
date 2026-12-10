@@ -1,6 +1,8 @@
 # Caldash
 
-A family calendar dashboard for Android tablets. The design takes inspiration from the Skylight Calendar. Caldash is fully native: Kotlin, Jetpack Compose and the Android SDK.
+A family calendar dashboard inspired by the Skylight Calendar. Caldash is fully native on both platforms: [SwiftUI for iPad and iPhone](ios/README.md) and Kotlin with Jetpack Compose for Android.
+
+The sections below cover Android. See the [iOS guide](ios/README.md) for Apple platform setup, features, and limitations.
 
 ## Features
 

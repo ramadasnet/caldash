@@ -1,0 +1,165 @@
+import EventKit
+import Observation
+import UIKit
+
+struct AgendaSource: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let account: String
+    let color: UInt32
+    let writable: Bool
+    let isHoliday: Bool
+}
+
+@MainActor @Observable
+final class DeviceAgenda {
+    let store = EKEventStore()
+    private(set) var calendars: [AgendaSource] = []
+    private(set) var lists: [AgendaSource] = []
+    private(set) var events: [DayEntry] = []
+    private(set) var reminders: [ReminderItem] = []
+    private(set) var calendarAccess: EKAuthorizationStatus = .notDetermined
+    private(set) var reminderAccess: EKAuthorizationStatus = .notDetermined
+    var error: String?
+    @ObservationIgnored private var eventObjects: [String: EKEvent] = [:]
+    @ObservationIgnored private var reminderRequest = 0
+
+    func request(_ entity: EKEntityType) async {
+        do {
+            if entity == .event { _ = try await store.requestFullAccessToEvents() }
+            else { _ = try await store.requestFullAccessToReminders() }
+            self.error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
+        refreshSources()
+    }
+
+    func refreshSources() {
+        calendarAccess = EKEventStore.authorizationStatus(for: .event)
+        reminderAccess = EKEventStore.authorizationStatus(for: .reminder)
+        calendars = sourceObjects(.event).map { source($0, entity: .event) }.sorted {
+            if $0.isHoliday != $1.isHoliday { return !$0.isHoliday }
+            return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+        }
+        lists = sourceObjects(.reminder).map { source($0, entity: .reminder) }.sorted {
+            $0.title.localizedStandardCompare($1.title) == .orderedAscending
+        }
+    }
+
+    /// Each range must be shorter than EventKit's four-year predicate limit; see `DashboardRules.queryRanges`.
+    func refreshEvents(in ranges: [Range<Date>], ids: Set<String>) {
+        let deviceCalendar = Calendar.autoupdatingCurrent
+        let sources = sourceObjects(.event).filter { ids.contains(sourceID($0, .event)) }
+        let found = sources.isEmpty ? [] : ranges.flatMap { range in
+            store.events(matching: store.predicateForEvents(withStart: range.lowerBound, end: range.upperBound, calendars: sources))
+        }
+        var objects: [String: EKEvent] = [:]
+        events = found.compactMap { event in
+            guard let start = event.startDate, let end = event.endDate, let calendar = event.calendar else { return nil }
+            let id = "\(event.eventIdentifier ?? event.calendarItemIdentifier):\(start.timeIntervalSinceReferenceDate)"
+            guard objects[id] == nil else { return nil }
+            objects[id] = event
+            let endBoundary = event.isAllDay ? DashboardRules.allDayEnd(start: start, end: end, calendar: deviceCalendar)
+                : max(end, start.addingTimeInterval(1))
+            return DayEntry(id: id, sourceID: sourceID(calendar, .event), title: event.title ?? "",
+                            start: start, end: endBoundary, allDay: event.isAllDay,
+                            location: event.location, notes: event.notes, url: event.url)
+        }.sorted { ($0.start, $0.end, $0.id) < ($1.start, $1.end, $1.id) }
+        eventObjects = objects
+    }
+
+    func refreshReminders(ids: Set<String>) async {
+        reminderRequest += 1
+        let request = reminderRequest
+        let sources = sourceObjects(.reminder).filter { ids.contains(sourceID($0, .reminder)) }
+        guard !sources.isEmpty else {
+            reminders = []
+            return
+        }
+        let calendar = Calendar.autoupdatingCurrent
+        let cutoff = DashboardRules.completedCutoff(now: .now)
+        let open = await fetchReminders(store.predicateForIncompleteReminders(
+            withDueDateStarting: nil, ending: nil, calendars: sources), calendar: calendar)
+        let done = await fetchReminders(store.predicateForCompletedReminders(
+            withCompletionDateStarting: cutoff, ending: nil, calendars: sources), calendar: calendar)
+        guard !Task.isCancelled, reminderRequest == request else { return }
+        var seen = Set<String>()
+        reminders = (open + done).filter { seen.insert($0.id).inserted }
+    }
+
+    private func fetchReminders(_ predicate: NSPredicate, calendar: Calendar) async -> [ReminderItem] {
+        await withCheckedContinuation { continuation in
+            _ = store.fetchReminders(matching: predicate) { items in
+                continuation.resume(returning: (items ?? []).compactMap { Self.reminderItem($0, calendar: calendar) })
+            }
+        }
+    }
+
+    func event(for entry: DayEntry) -> EKEvent? { eventObjects[entry.id] }
+
+    func toggleCompletion(of reminder: ReminderItem) {
+        guard reminderAccess == .fullAccess,
+              let item = store.calendarItem(withIdentifier: reminder.id) as? EKReminder,
+              item.calendar?.allowsContentModifications == true else { return }
+        item.isCompleted.toggle()
+        do {
+            try store.save(item, commit: true)
+            self.error = nil
+            if let updated = Self.reminderItem(item, calendar: .autoupdatingCurrent),
+               let index = reminders.firstIndex(where: { $0.id == updated.id }) {
+                reminderRequest += 1
+                reminders[index] = updated
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private nonisolated static func reminderItem(_ item: EKReminder, calendar: Calendar) -> ReminderItem? {
+        guard let source = item.calendar else { return nil }
+        let due = item.dueDateComponents.flatMap { components in
+            (components.calendar ?? calendar).date(from: components)
+        }
+        return ReminderItem(id: item.calendarItemIdentifier, sourceID: "reminder:" + source.calendarIdentifier,
+                            title: item.title ?? "", due: due, completed: item.isCompleted,
+                            completedAt: item.completionDate, notes: item.notes, url: item.url)
+    }
+
+    private func sourceObjects(_ entity: EKEntityType) -> [EKCalendar] {
+        guard EKEventStore.authorizationStatus(for: entity) == .fullAccess else { return [] }
+        return store.calendars(for: entity)
+    }
+
+    private func sourceID(_ calendar: EKCalendar, _ entity: EKEntityType) -> String {
+        (entity == .event ? "event:" : "reminder:") + calendar.calendarIdentifier
+    }
+
+    private func source(_ calendar: EKCalendar, entity: EKEntityType) -> AgendaSource {
+        let holidays = ["holidays", "feiertage", "feestdagen", "jours fériés", "festivos", "feriados"]
+        let color = calendar.cgColor.map { UIColor(cgColor: $0).rgbHex } ?? 0x388C75
+        return AgendaSource(id: sourceID(calendar, entity), title: calendar.title, account: calendar.source.title,
+                            color: color, writable: calendar.allowsContentModifications,
+                            isHoliday: entity == .event && holidays.contains { calendar.title.localizedCaseInsensitiveContains($0) })
+    }
+}
+
+extension UIColor {
+    var rgbHex: UInt32 {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        if !getRed(&red, green: &green, blue: &blue, alpha: &alpha) {
+            // CMYK or Lab colours (e.g. synced from macOS or CalDAV) need converting to sRGB first.
+            guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
+                  let converted = cgColor.converted(to: sRGB, intent: .defaultIntent, options: nil),
+                  UIColor(cgColor: converted).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            else { return 0x388C75 }
+        }
+        func channel(_ value: CGFloat) -> UInt32 {
+            UInt32((min(max(0, value), 1) * 255).rounded())
+        }
+        return channel(red) << 16 | channel(green) << 8 | channel(blue)
+    }
+}
