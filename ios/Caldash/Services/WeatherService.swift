@@ -90,6 +90,8 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
             UserDefaults.standard.set(try? JSONEncoder().encode(weather), forKey: "weather.cache")
             return 3600
         } catch {
+            // Ask for a fresh location on the next attempt instead of reusing a possibly stale fix.
+            self.coordinates = nil
             if !Task.isCancelled { self.error = error.localizedDescription }
             return 900
         }
