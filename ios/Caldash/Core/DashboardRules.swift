@@ -64,13 +64,13 @@ enum DashboardRules {
     /// Completed reminders stay visible for this many days so they can be reverted, matching Android.
     static let completedDays = 2
 
-    static func completedCutoff(today: Date, calendar: Calendar) -> Date {
-        calendar.addDays(-completedDays, to: calendar.startOfDay(for: today))
+    static func completedCutoff(now: Date) -> Date {
+        now.addingTimeInterval(-Double(completedDays) * 24 * 60 * 60)
     }
 
-    static func reminders(_ reminders: [ReminderItem], today: Date, horizon: Int, calendar: Calendar) -> [ReminderItem] {
-        let limit = calendar.addDays(horizon + 1, to: calendar.startOfDay(for: today))
-        let completedSince = completedCutoff(today: today, calendar: calendar)
+    static func reminders(_ reminders: [ReminderItem], now: Date, horizon: Int, calendar: Calendar) -> [ReminderItem] {
+        let limit = calendar.addDays(horizon + 1, to: calendar.startOfDay(for: now))
+        let completedSince = completedCutoff(now: now)
         return reminders.filter { reminder in
             if reminder.completed && (reminder.completedAt.map { $0 < completedSince } ?? true) { return false }
             return reminder.due.map { $0 < limit } ?? true

@@ -46,7 +46,7 @@ final class Dashboard {
     var tasks: [ReminderItem] {
         let ids = Set(chosenLists.map(\.id))
         return DashboardRules.reminders(agenda.reminders.filter { ids.contains($0.sourceID) },
-                                        today: today, horizon: preferences.horizon, calendar: calendar)
+                                        now: now, horizon: preferences.horizon, calendar: calendar)
     }
 
     var events: [DayEntry] {

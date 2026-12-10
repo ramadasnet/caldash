@@ -78,7 +78,7 @@ final class DeviceAgenda {
             return
         }
         let calendar = Calendar.autoupdatingCurrent
-        let cutoff = DashboardRules.completedCutoff(today: .now, calendar: calendar)
+        let cutoff = DashboardRules.completedCutoff(now: .now)
         let open = await fetchReminders(store.predicateForIncompleteReminders(
             withDueDateStarting: nil, ending: nil, calendars: sources), calendar: calendar)
         let done = await fetchReminders(store.predicateForCompletedReminders(

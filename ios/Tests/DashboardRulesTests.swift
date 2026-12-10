@@ -44,7 +44,7 @@ final class DashboardRulesTests: XCTestCase {
     func testTaskHorizonSortingAndOverduePlacement() {
         let tasks = [reminder("done", due: date(12), completed: true, completedAt: date(13)), reminder("later", due: date(16)),
                      reminder("old", due: date(12)), reminder("anytime"), reminder("tomorrow", due: date(15, 18))]
-        let shown = DashboardRules.reminders(tasks, today: date(14), horizon: 1, calendar: calendar)
+        let shown = DashboardRules.reminders(tasks, now: date(14), horizon: 1, calendar: calendar)
         XCTAssertEqual(shown.map(\.id), ["anytime", "old", "tomorrow", "done"])
         XCTAssertEqual(DashboardRules.overdue(shown[1], today: date(14), calendar: calendar), 2)
         XCTAssertEqual(DashboardRules.overdue(shown[3], today: date(14), calendar: calendar), 0)
@@ -62,12 +62,12 @@ final class DashboardRulesTests: XCTestCase {
     }
 
     func testOnlyRecentlyCompletedTasksStayVisible() {
-        let tasks = [reminder("recent", completed: true, completedAt: date(12, 1)),
-                     reminder("stale", completed: true, completedAt: date(11, 23)),
+        let tasks = [reminder("recent", completed: true, completedAt: date(12, 9)),
+                     reminder("stale", completed: true, completedAt: date(12, 9).addingTimeInterval(-1)),
                      reminder("undated", completed: true), reminder("open", due: date(1))]
-        let shown = DashboardRules.reminders(tasks, today: date(14, 9), horizon: 0, calendar: calendar)
+        let shown = DashboardRules.reminders(tasks, now: date(14, 9), horizon: 0, calendar: calendar)
         XCTAssertEqual(shown.map(\.id), ["open", "recent"])
-        XCTAssertEqual(DashboardRules.completedCutoff(today: date(14, 9), calendar: calendar), date(12))
+        XCTAssertEqual(DashboardRules.completedCutoff(now: date(14, 9)), date(12, 9))
     }
 
     func testEventQueryRangesMergeOverlapsAndStayUnderFourYears() {
