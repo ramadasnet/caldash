@@ -104,6 +104,16 @@ enum DashboardRules {
         }
     }
 
+    /// Finds the current copy of an open event. Event IDs end in the occurrence start, so an event moved elsewhere
+    /// still matches when it is the only occurrence left with the same EventKit identifier.
+    static func liveEvent(_ id: String, in events: [DayEntry]) -> DayEntry? {
+        if let match = events.first(where: { $0.id == id }) { return match }
+        guard let separator = id.lastIndex(of: ":") else { return nil }
+        let prefix = id[...separator]
+        let matches = events.filter { $0.reminder == nil && $0.id.hasPrefix(prefix) }
+        return matches.count == 1 ? matches[0] : nil
+    }
+
     static func overdue(_ reminder: ReminderItem, today: Date, calendar: Calendar) -> Int {
         guard !reminder.completed, let due = reminder.due else { return 0 }
         return max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: due),

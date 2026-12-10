@@ -118,26 +118,7 @@ struct DetailView: View {
         switch selected ?? selection {
         case .entry(let event):
             if let task = event.reminder { taskDetails(task) }
-            else {
-                headline(event.title, source: event.sourceID)
-                if event.allDay {
-                    let last = event.end.addingTimeInterval(-1)
-                    if dashboard.calendar.isDate(event.start, inSameDayAs: last) {
-                        Label(event.start.formatted(date: .complete, time: .omitted), systemImage: "calendar")
-                    } else {
-                        Text(dateRange(from: event.start, to: max(event.start, last), includeTime: false))
-                    }
-                    Text("All day").foregroundStyle(.secondary)
-                } else {
-                    Text(dateRange(from: event.start, to: event.end, includeTime: true))
-                }
-                if let location = event.location, !location.isEmpty { Label(location, systemImage: "location") }
-                notes(event.notes, event.url)
-                if dashboard.preferences.allowEventEditing,
-                   dashboard.chosenCalendars.contains(where: { $0.id == event.sourceID && $0.writable }) {
-                    Button("Edit in Calendar", systemImage: "pencil") { edit(event) }.buttonStyle(.glassProminent)
-                }
-            }
+            else { eventDetails(event) }
         case .task(let task):
             taskDetails(task)
         case .day(let date):
@@ -147,6 +128,31 @@ struct DetailView: View {
             ForEach(items) { item in
                 EntryRow(dashboard: dashboard, entry: item) { selected = .entry($0) }
             }
+        }
+    }
+
+    @ViewBuilder private func eventDetails(_ snapshot: DayEntry) -> some View {
+        if let event = DashboardRules.liveEvent(snapshot.id, in: dashboard.agenda.events) {
+            headline(event.title, source: event.sourceID)
+            if event.allDay {
+                let last = event.end.addingTimeInterval(-1)
+                if dashboard.calendar.isDate(event.start, inSameDayAs: last) {
+                    Label(event.start.formatted(date: .complete, time: .omitted), systemImage: "calendar")
+                } else {
+                    Text(dateRange(from: event.start, to: max(event.start, last), includeTime: false))
+                }
+                Text("All day").foregroundStyle(.secondary)
+            } else {
+                Text(dateRange(from: event.start, to: event.end, includeTime: true))
+            }
+            if let location = event.location, !location.isEmpty { Label(location, systemImage: "location") }
+            notes(event.notes, event.url)
+            if dashboard.preferences.allowEventEditing,
+               dashboard.chosenCalendars.contains(where: { $0.id == event.sourceID && $0.writable }) {
+                Button("Edit in Calendar", systemImage: "pencil") { edit(event) }.buttonStyle(.glassProminent)
+            }
+        } else {
+            ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
         }
     }
 

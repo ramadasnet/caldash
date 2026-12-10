@@ -78,6 +78,15 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertTrue(chunks.allSatisfy { calendar.date(byAdding: .year, value: 4, to: $0.lowerBound)! > $0.upperBound })
     }
 
+    func testLiveEventFollowsEditsAndReportsRemovals() {
+        let moved = DayEntry(id: "abc:200", sourceID: "calendar", title: "Moved", start: date(14), end: date(15), allDay: false)
+        XCTAssertEqual(DashboardRules.liveEvent("abc:100", in: [moved])?.title, "Moved")
+        let repeats = DayEntry(id: "abc:300", sourceID: "calendar", title: "Again", start: date(15), end: date(16), allDay: false)
+        XCTAssertNil(DashboardRules.liveEvent("abc:100", in: [moved, repeats]))
+        XCTAssertEqual(DashboardRules.liveEvent("abc:300", in: [moved, repeats])?.title, "Again")
+        XCTAssertNil(DashboardRules.liveEvent("gone:100", in: [moved]))
+    }
+
     func testQuietHoursAcrossMidnightAndAlertExclusions() {
         var settings = Preferences()
         settings.quietHours = true
