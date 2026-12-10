@@ -150,7 +150,13 @@ extension UIColor {
         var green: CGFloat = 0
         var blue: CGFloat = 0
         var alpha: CGFloat = 0
-        guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return 0x388C75 }
+        if !getRed(&red, green: &green, blue: &blue, alpha: &alpha) {
+            // CMYK or Lab colours (e.g. synced from macOS or CalDAV) need converting to sRGB first.
+            guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB),
+                  let converted = cgColor.converted(to: sRGB, intent: .defaultIntent, options: nil),
+                  UIColor(cgColor: converted).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            else { return 0x388C75 }
+        }
         func channel(_ value: CGFloat) -> UInt32 {
             UInt32((min(max(0, value), 1) * 255).rounded())
         }
