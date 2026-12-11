@@ -358,7 +358,8 @@ fun AppsDrawer(selected: Set<String>, updateSettings: ((Settings) -> Settings) -
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var refresh by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    var hadResume by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (hadResume) refresh++ else hadResume = true }
     val apps by produceState<List<AppEntry>?>(null, refresh, locale) {
         value = withContext(Dispatchers.IO) {
             val pm = context.packageManager
