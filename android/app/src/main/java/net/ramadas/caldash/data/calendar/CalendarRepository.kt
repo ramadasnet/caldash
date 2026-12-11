@@ -161,6 +161,30 @@ class CalendarRepository(private val context: Context) {
         events.sortedWith(compareBy({ it.startDate }, { !it.allDay }, { it.start }, { it.title }))
     }
 
+    /**
+     * Adds each event's own notification times (pop-up and alarm reminders, not email or SMS).
+     * The provider stores calendar default notifications as reminder rows too, and [changes] fires
+     * when a sync updates them, so no polling is needed.
+     */
+    suspend fun withAlerts(events: List<CalendarEvent>): List<CalendarEvent> = withContext(Dispatchers.IO) {
+        val ids = events.filter { it.task == null && !it.allDay }.map { it.eventId }.distinct()
+        if (ids.isEmpty()) return@withContext events
+        val methods = listOf(
+            CalendarContract.Reminders.METHOD_DEFAULT, CalendarContract.Reminders.METHOD_ALERT, CalendarContract.Reminders.METHOD_ALARM,
+        )
+        val selection = "${CalendarContract.Reminders.EVENT_ID} IN (${ids.joinToString(",")}) AND " +
+            "${CalendarContract.Reminders.METHOD} IN (${methods.joinToString(",")}) AND ${CalendarContract.Reminders.MINUTES} >= 0"
+        val minutes = mutableMapOf<Long, MutableSet<Int>>()
+        runCatching {
+            resolver.query(
+                CalendarContract.Reminders.CONTENT_URI,
+                arrayOf(CalendarContract.Reminders.EVENT_ID, CalendarContract.Reminders.MINUTES),
+                selection, null, null,
+            )?.use { c -> while (c.moveToNext()) minutes.getOrPut(c.getLong(0)) { mutableSetOf() } += c.getInt(1) }
+        }
+        events.map { e -> minutes[e.eventId]?.let { e.copy(alertMinutes = it.sortedDescending()) } ?: e }
+    }
+
     companion object {
         const val DEFAULT_COLOR = 0xFF2F6F73.toInt()
         private val HOLIDAY_WORDS = listOf("holiday", "feiertag", "feestdag", "férié", "ferie", "festivo", "festività", "feriado")

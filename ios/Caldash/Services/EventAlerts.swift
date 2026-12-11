@@ -67,7 +67,7 @@ final class EventAlerts {
         }
         fired = fired.filter { now.timeIntervalSince($0.value) < 86400 }
         let due = plan.triggers(after: max(since, now.addingTimeInterval(-10)), calendar: calendar)
-            .filter { $0.fire <= now && $0.eventStart > now && fired[$0.id] == nil }
+            .filter { $0.fire <= now && ($0.minutes == 0 || $0.eventStart > now) && fired[$0.id] == nil }
         guard !due.isEmpty else { return }
         for alert in due { fired[alert.id] = now }
         queue.replace(with: due)
@@ -122,7 +122,8 @@ final class EventAlerts {
 
     private func message(_ alert: UpcomingAlert) -> String {
         let title = alert.title.isEmpty ? String(localized: "Event") : alert.title
-        return String(localized: "\(title) starts in \(alert.minutes) minutes.")
+        return alert.minutes == 0 ? String(localized: "\(title) starts now.")
+            : String(localized: "\(title) starts in \(alert.minutes) minutes.")
     }
 
     private func play(_ sound: ReminderSound?) {

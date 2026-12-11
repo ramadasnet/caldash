@@ -73,6 +73,21 @@
         <item quantity="many">%1$s commence dans %2$d minutes</item>
         <item quantity="other">%1$s commence dans %2$d minutes</item>
     </plurals>
+    <string name="event_reminders">Notifications</string>
+    <string name="reminder_at_start">Au début de l’événement</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d minute avant</item>
+        <item quantity="other">%d minutes avant</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%d heure avant</item>
+        <item quantity="other">%d heures avant</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d jour avant</item>
+        <item quantity="other">%d jours avant</item>
+    </plurals>
+    <string name="default_reminder_times">Durées par défaut de Caldash</string>
     <string name="reminder_channel">Rappels d\'événements</string>
     <string name="sample_event_title">Entraînement de foot</string>
 
@@ -167,7 +182,7 @@
     <string name="device_admin_description">Permet à Caldash d\'éteindre l\'écran quand aucun événement n\'est prévu.</string>
 
     <string name="reminders">Rappels d\'événements</string>
-    <string name="reminders_subtitle">Affiche une grande fenêtre avant chaque événement. Touchez une durée pour la supprimer.</string>
+    <string name="reminders_subtitle">Affiche une grande fenêtre avant chaque événement, aux heures de notification définies dans votre agenda. Les événements sans notification utilisent ces durées. Touchez une durée pour la supprimer.</string>
     <string name="reminder_popup">Fenêtre de rappel</string>
     <plurals name="minutes_before">
         <item quantity="one">%1$d minute avant</item>

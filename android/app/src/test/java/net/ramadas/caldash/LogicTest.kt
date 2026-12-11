@@ -110,6 +110,21 @@ class LogicTest {
     }
 
     @Test
+    fun eventNotificationsReplaceDefaultReminderTimes() {
+        val own = event("own", t0, t0 + min(60)).copy(alertMinutes = listOf(10, 0))
+        val plain = event("plain", t0 + min(120), t0 + min(180))
+        val offsets = listOf(60, 5)
+        assertEquals(
+            listOf("own@10", "own@0", "plain@60", "plain@5"),
+            ReminderPlanner.all(listOf(own, plain), offsets).map { it.id }.toList(),
+        )
+        assertEquals(listOf(0), ReminderPlanner.due(t0, listOf(own), offsets, emptySet()).map { it.minutesBefore })
+        // An event's own notification still schedules an alarm when the default times are all removed.
+        val zone = ZoneId.of("UTC")
+        assertEquals(t0 - min(10), ScreenPolicy.nextAlarm(t0 - min(30), zone, ScreenMode.ALWAYS_ON, listOf(own), true, emptyList()))
+    }
+
+    @Test
     fun reminderPopupClosesAfterFiveMinutes() {
         val a = event("a", t0, t0 + min(60))
         val shown = ReminderPlanner.queue(t0 - min(30), emptyList(), ReminderPlanner.due(t0 - min(30), listOf(a), listOf(30), emptySet()))

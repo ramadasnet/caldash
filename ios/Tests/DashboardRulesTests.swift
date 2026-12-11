@@ -108,6 +108,17 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(plan.triggers(after: date(14, 19), calendar: calendar).map(\.title), ["breakfast", "breakfast", "breakfast"])
     }
 
+    func testEventAlertsReplaceLeadTimes() {
+        var own = event("own", start: date(15, 10), end: date(15, 11))
+        own.alertMinutes = [10, 0]
+        let plain = event("plain", start: date(15, 12), end: date(15, 13))
+        let plan = AlertPlan(events: [own, plain], preferences: Preferences())
+        XCTAssertEqual(plan.triggers(after: date(15, 8), calendar: calendar).map(\.id), [
+            "caldash.event.own.10", "caldash.event.own.0",
+            "caldash.event.plain.60", "caldash.event.plain.30", "caldash.event.plain.5",
+        ])
+    }
+
     func testNewForegroundAlertBatchReplacesUnshownReminders() {
         let first = UpcomingAlert(id: "first", title: "First", fire: date(14, 8), minutes: 5)
         let old = UpcomingAlert(id: "old", title: "Old", fire: date(14, 8), minutes: 60)

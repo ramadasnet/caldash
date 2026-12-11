@@ -147,7 +147,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 val all = calendarRepo.loadCalendars(s.calendarColors)
                 val selected = s.selectedCalendarIds.limitedTo(entitlement.value, Entitlement.FREE_CALENDARS)
                 val visible = all.filter { it.id in selected }
-                val events = calendarRepo.loadEvents(r.first, r.second, visible)
+                val events = calendarRepo.withAlerts(calendarRepo.loadEvents(r.first, r.second, visible))
                 _data.value = DataState(all, visible, events, loaded = true)
             }
         }

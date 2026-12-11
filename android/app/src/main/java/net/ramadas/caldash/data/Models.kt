@@ -34,6 +34,8 @@ data class CalendarEvent(
     val color: Int,
     /** Set when this entry is a task drawn on the calendar. */
     val task: TaskItem? = null,
+    /** Minutes before the start of the event's own notifications in the calendar; empty uses Caldash's reminder times. */
+    val alertMinutes: List<Int> = emptyList(),
 ) {
     fun occursOn(date: LocalDate): Boolean = !date.isBefore(startDate) && !date.isAfter(endDate)
 }

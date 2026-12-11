@@ -58,7 +58,7 @@ object ScreenPolicy {
         reminderMinutes: List<Int>,
         quiet: (Instant) -> Boolean = { false },
     ): Instant? {
-        val activeReminders = remindersEnabled && reminderMinutes.isNotEmpty()
+        val activeReminders = remindersEnabled && (reminderMinutes.isNotEmpty() || events.any { it.alertMinutes.isNotEmpty() })
         if (mode == ScreenMode.ALWAYS_ON && !activeReminders) return null
         val nextWake = nextWake(now, mode, events)
         val nextReminder = if (activeReminders) ReminderPlanner.next(now, events, reminderMinutes, quiet) else null
@@ -87,14 +87,15 @@ object ReminderPlanner {
     /** How late a reminder may still be shown after its trigger time (e.g. after a doze delay). */
     val GRACE: Duration = Duration.ofMinutes(2)
 
+    /** An event's own notification times replace [offsets], which apply only to events without any. */
     fun all(events: List<CalendarEvent>, offsets: List<Int>): Sequence<Reminder> =
         events.asSequence().filter { !it.allDay }.flatMap { e ->
-            offsets.asSequence().map { m -> Reminder(e, m, e.start.minus(Duration.ofMinutes(m.toLong()))) }
+            e.alertMinutes.ifEmpty { offsets }.asSequence().map { m -> Reminder(e, m, e.start.minus(Duration.ofMinutes(m.toLong()))) }
         }
 
     fun due(now: Instant, events: List<CalendarEvent>, offsets: List<Int>, alreadyShown: Set<String>): List<Reminder> =
         all(events, offsets)
-            .filter { !now.isBefore(it.triggerAt) && now.isBefore(it.triggerAt.plus(GRACE)) && now.isBefore(it.event.start) }
+            .filter { !now.isBefore(it.triggerAt) && now.isBefore(it.triggerAt.plus(GRACE)) && (it.minutesBefore == 0 || now.isBefore(it.event.start)) }
             .filter { it.id !in alreadyShown }
             .sortedBy { it.event.start }
             .toList()

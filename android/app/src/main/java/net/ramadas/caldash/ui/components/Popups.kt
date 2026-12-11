@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -141,7 +142,8 @@ private fun DetailLine(icon: ImageVector, text: String, maxLines: Int = 3) {
 }
 
 @Composable
-fun EventDetails(event: CalendarEvent, canEdit: Boolean, onEdit: () -> Unit, onClose: () -> Unit) {
+/** [defaultReminders] are the Caldash reminder times, empty when reminders are off; they apply when the event has no notifications. */
+fun EventDetails(event: CalendarEvent, defaultReminders: List<Int>, canEdit: Boolean, onEdit: () -> Unit, onClose: () -> Unit) {
     val c = Caldash.colors
     val f = LocalFormats.current
     val accent = Color(event.color)
@@ -158,6 +160,7 @@ fun EventDetails(event: CalendarEvent, canEdit: Boolean, onEdit: () -> Unit, onC
         DetailLine(Icons.Filled.DateRange, f.eventDetailsTime(event))
         event.location?.let { DetailLine(Icons.Filled.LocationOn, it) }
         event.organizer?.let { DetailLine(Icons.Filled.Person, it, 1) }
+        if (!event.allDay) EventReminders(event.alertMinutes, defaultReminders)
         event.description?.let {
             Text(
                 it, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary,
@@ -176,6 +179,29 @@ fun EventDetails(event: CalendarEvent, canEdit: Boolean, onEdit: () -> Unit, onC
             }
         }
     }
+}
+
+@Composable
+private fun EventReminders(own: List<Int>, defaults: List<Int>) {
+    val minutes = own.ifEmpty { defaults }
+    if (minutes.isEmpty()) return
+    val c = Caldash.colors
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(Icons.Filled.Notifications, stringResource(R.string.event_reminders), tint = c.textSecondary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        Column {
+            minutes.forEach { Text(reminderText(it), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary) }
+            if (own.isEmpty()) Text(stringResource(R.string.default_reminder_times), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
+        }
+    }
+}
+
+@Composable
+private fun reminderText(minutes: Int): String = when {
+    minutes == 0 -> stringResource(R.string.reminder_at_start)
+    minutes % 1440 == 0 -> pluralStringResource(R.plurals.reminder_days_before, minutes / 1440, minutes / 1440)
+    minutes % 60 == 0 -> pluralStringResource(R.plurals.reminder_hours_before, minutes / 60, minutes / 60)
+    else -> pluralStringResource(R.plurals.reminder_minutes_before, minutes, minutes)
 }
 
 @Composable
