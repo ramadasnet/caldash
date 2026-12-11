@@ -52,6 +52,8 @@
     <string name="edit_event">Afspraak bewerken</string>
     <string name="no_calendar_app">Geen agenda-app gevonden om deze afspraak te bewerken.</string>
     <string name="apps">Apps</string>
+    <string name="add_apps">Apps toevoegen</string>
+    <string name="no_apps_to_add">Geen apps om toe te voegen</string>
     <string name="now">Nu</string>
     <string name="min_short">min</string>
     <string name="got_it">Begrepen</string>

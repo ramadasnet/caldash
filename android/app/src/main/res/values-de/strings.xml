@@ -52,6 +52,8 @@
     <string name="edit_event">Termin bearbeiten</string>
     <string name="no_calendar_app">Keine Kalender-App zum Bearbeiten dieses Termins gefunden.</string>
     <string name="apps">Apps</string>
+    <string name="add_apps">Apps hinzufügen</string>
+    <string name="no_apps_to_add">Keine Apps zum Hinzufügen</string>
     <string name="now">Jetzt</string>
     <string name="min_short">Min.</string>
     <string name="got_it">Verstanden</string>

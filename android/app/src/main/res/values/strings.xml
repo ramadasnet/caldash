@@ -54,6 +54,8 @@
     <string name="edit_event">Edit event</string>
     <string name="no_calendar_app">No calendar app found to edit this event.</string>
     <string name="apps">Apps</string>
+    <string name="add_apps">Add apps</string>
+    <string name="no_apps_to_add">No apps to add</string>
     <string name="now">Now</string>
     <string name="min_short">min</string>
     <string name="got_it">Got it</string>
