@@ -172,21 +172,25 @@ class CalendarRepository(private val context: Context) {
         val methods = listOf(
             CalendarContract.Reminders.METHOD_DEFAULT, CalendarContract.Reminders.METHOD_ALERT, CalendarContract.Reminders.METHOD_ALARM,
         )
-        val selection = "${CalendarContract.Reminders.EVENT_ID} IN (${ids.joinToString(",")}) AND " +
-            "${CalendarContract.Reminders.METHOD} IN (${methods.joinToString(",")}) AND ${CalendarContract.Reminders.MINUTES} >= 0"
         val minutes = mutableMapOf<Long, MutableSet<Int>>()
-        runCatching {
-            resolver.query(
-                CalendarContract.Reminders.CONTENT_URI,
-                arrayOf(CalendarContract.Reminders.EVENT_ID, CalendarContract.Reminders.MINUTES),
-                selection, null, null,
-            )?.use { c -> while (c.moveToNext()) minutes.getOrPut(c.getLong(0)) { mutableSetOf() } += c.getInt(1) }
+        // Chunked so weeks of events never build an oversized query.
+        ids.chunked(ALERT_QUERY_CHUNK).forEach { chunk ->
+            val selection = "${CalendarContract.Reminders.EVENT_ID} IN (${chunk.joinToString(",")}) AND " +
+                "${CalendarContract.Reminders.METHOD} IN (${methods.joinToString(",")}) AND ${CalendarContract.Reminders.MINUTES} >= 0"
+            runCatching {
+                resolver.query(
+                    CalendarContract.Reminders.CONTENT_URI,
+                    arrayOf(CalendarContract.Reminders.EVENT_ID, CalendarContract.Reminders.MINUTES),
+                    selection, null, null,
+                )?.use { c -> while (c.moveToNext()) minutes.getOrPut(c.getLong(0)) { mutableSetOf() } += c.getInt(1) }
+            }
         }
         events.map { e -> minutes[e.eventId]?.let { e.copy(alertMinutes = it.sortedDescending()) } ?: e }
     }
 
     companion object {
         const val DEFAULT_COLOR = 0xFF2F6F73.toInt()
+        private const val ALERT_QUERY_CHUNK = 500
         private val HOLIDAY_WORDS = listOf("holiday", "feiertag", "feestdag", "férié", "ferie", "festivo", "festività", "feriado")
 
         /** Holiday calendars (by name, in the supported languages) are listed after all other calendars. */

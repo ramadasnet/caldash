@@ -123,7 +123,8 @@ class DashboardCoordinator(
     private suspend fun loadUpcoming(s: Settings, ent: Entitlement, today: LocalDate): List<CalendarEvent> {
         val selected = s.selectedCalendarIds.limitedTo(ent, Entitlement.FREE_CALENDARS)
         val cals = calendars.loadCalendars(s.calendarColors).filter { it.id in selected }
-        return calendars.withAlerts(calendars.loadEvents(today.minusDays(1), today.plusDays(3), cals))
+        // Reaches far enough ahead that an event's own multi-day notification is known when it falls due.
+        return calendars.withAlerts(calendars.loadEvents(today.minusDays(1), today.plusDays(ReminderPlanner.MAX_ALERT_DAYS + 1L), cals))
     }
 
     fun dismissReminder(id: String) {
