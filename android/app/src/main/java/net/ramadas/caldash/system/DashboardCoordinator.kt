@@ -123,7 +123,8 @@ class DashboardCoordinator(
     private suspend fun loadUpcoming(s: Settings, ent: Entitlement, today: LocalDate): List<CalendarEvent> {
         val selected = s.selectedCalendarIds.limitedTo(ent, Entitlement.FREE_CALENDARS)
         val cals = calendars.loadCalendars(s.calendarColors).filter { it.id in selected }
-        return calendars.loadEvents(today.minusDays(1), today.plusDays(3), cals)
+        // Reaches far enough ahead that an event's own multi-day notification is known when it falls due.
+        return calendars.withAlerts(calendars.loadEvents(today.minusDays(1), today.plusDays(ReminderPlanner.MAX_ALERT_DAYS + 1L), cals))
     }
 
     fun dismissReminder(id: String) {
@@ -208,7 +209,10 @@ class DashboardCoordinator(
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(context.resources.getQuantityString(R.plurals.starts_in_minutes, r.minutesBefore, title, r.minutesBefore))
+            .setContentText(
+                if (r.minutesBefore > 0) context.resources.getQuantityString(R.plurals.starts_in_minutes, r.minutesBefore, title, r.minutesBefore)
+                else context.getString(R.string.starting_now),
+            )
             .setColor(r.event.color)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setContentIntent(open)

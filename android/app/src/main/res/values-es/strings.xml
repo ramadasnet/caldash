@@ -73,6 +73,24 @@
         <item quantity="many">%1$s empieza en %2$d minutos</item>
         <item quantity="other">%1$s empieza en %2$d minutos</item>
     </plurals>
+    <string name="event_reminders">Notificaciones</string>
+    <string name="reminder_at_start">Al comienzo del evento</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d minuto antes</item>
+        <item quantity="many">%d minutos antes</item>
+        <item quantity="other">%d minutos antes</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%d hora antes</item>
+        <item quantity="many">%d horas antes</item>
+        <item quantity="other">%d horas antes</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d día antes</item>
+        <item quantity="many">%d días antes</item>
+        <item quantity="other">%d días antes</item>
+    </plurals>
+    <string name="default_reminder_times">Tiempos predeterminados de Caldash</string>
     <string name="reminder_channel">Recordatorios de eventos</string>
     <string name="sample_event_title">Entrenamiento de fútbol</string>
 
@@ -167,7 +185,7 @@
     <string name="device_admin_description">Permite que Caldash apague la pantalla cuando no hay eventos próximos.</string>
 
     <string name="reminders">Recordatorios de eventos</string>
-    <string name="reminders_subtitle">Muestra una ventana grande antes de cada evento. Toca un tiempo para quitarlo.</string>
+    <string name="reminders_subtitle">Muestra una ventana grande antes de cada evento, a las horas de notificación del evento en tu calendario. Los eventos sin notificaciones usan estos tiempos. Toca un tiempo para quitarlo.</string>
     <string name="reminder_popup">Ventana de recordatorio</string>
     <plurals name="minutes_before">
         <item quantity="one">%1$d minuto antes</item>

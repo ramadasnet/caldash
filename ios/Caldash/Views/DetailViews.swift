@@ -159,6 +159,7 @@ struct DetailView: View {
                 Text(dateRange(from: event.start, to: event.end, includeTime: true))
             }
             if let location = event.location, !location.isEmpty { Label(location, systemImage: "location") }
+            if !event.allDay { alerts(event) }
             notes(event.notes, event.url)
             if dashboard.preferences.allowEventEditing,
                dashboard.chosenCalendars.contains(where: { $0.id == event.sourceID && $0.writable }) {
@@ -167,6 +168,32 @@ struct DetailView: View {
         } else {
             ContentUnavailableView("Event no longer available", systemImage: "calendar.badge.exclamationmark")
         }
+    }
+
+    /// The event's own alerts or, when it has none, the Caldash lead times (only while event alerts are on).
+    @ViewBuilder private func alerts(_ event: DayEntry) -> some View {
+        let defaults = dashboard.preferences.eventAlerts ? dashboard.preferences.leadTimes.filter { $0 > 0 } : []
+        let minutes = event.alertMinutes.isEmpty ? defaults : event.alertMinutes
+        if !minutes.isEmpty {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(minutes, id: \.self) { Text(alertText($0)) }
+                    if event.alertMinutes.isEmpty {
+                        Text("Caldash default times").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            } icon: { Image(systemName: "bell") }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func alertText(_ minutes: Int) -> String {
+        guard minutes > 0 else { return String(localized: "At start of event") }
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.day, .hour, .minute]
+        formatter.unitsStyle = .full
+        let amount = formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes)"
+        return String(localized: "\(amount) before")
     }
 
     private func dateRange(from start: Date, to end: Date, includeTime: Bool) -> String {
@@ -201,8 +228,13 @@ struct DetailView: View {
             Text(title.isEmpty ? String(localized: "Untitled") : title)
                 .font(.system(.largeTitle, design: design.typography, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
-            Label(dashboard.title(for: source), systemImage: "circle.fill")
-                .font(.subheadline).foregroundStyle(Color(rgb: dashboard.color(for: source)))
+            // Only the dot uses the calendar colour; light colours such as yellow are unreadable as text.
+            Label {
+                Text(dashboard.title(for: source)).foregroundStyle(.secondary)
+            } icon: {
+                Image(systemName: "circle.fill").foregroundStyle(Color(rgb: dashboard.color(for: source)))
+            }
+            .font(.subheadline)
         }
     }
 

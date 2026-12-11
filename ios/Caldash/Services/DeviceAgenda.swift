@@ -64,7 +64,8 @@ final class DeviceAgenda {
                 : max(end, start.addingTimeInterval(1))
             return DayEntry(id: id, sourceID: sourceID(calendar, .event), title: event.title ?? "",
                             start: start, end: endBoundary, allDay: event.isAllDay,
-                            location: event.location, notes: event.notes, url: event.url)
+                            location: event.location, notes: event.notes, url: event.url,
+                            alertMinutes: Self.alertMinutes(event, start: start))
         }.sorted { ($0.start, $0.end, $0.id) < ($1.start, $1.end, $1.id) }
         eventObjects = objects
     }
@@ -97,6 +98,17 @@ final class DeviceAgenda {
     }
 
     func event(for entry: DayEntry) -> EKEvent? { eventObjects[entry.id] }
+
+    /// The event's own alerts in minutes before its start. Location alerts and alerts after the start are skipped.
+    /// EventKit posts `EKEventStoreChanged` when a sync changes them, so they refresh without polling.
+    private static func alertMinutes(_ event: EKEvent, start: Date) -> [Int] {
+        let minutes = (event.alarms ?? []).compactMap { alarm -> Int? in
+            guard alarm.structuredLocation == nil else { return nil }
+            let offset = alarm.absoluteDate.map { start.timeIntervalSince($0) } ?? -alarm.relativeOffset
+            return offset >= 0 ? Int((offset / 60).rounded()) : nil
+        }
+        return Set(minutes).sorted(by: >)
+    }
 
     func toggleCompletion(of reminder: ReminderItem) {
         guard reminderAccess == .fullAccess,

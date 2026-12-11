@@ -40,8 +40,8 @@ struct AlertPlan: Equatable {
         guard preferences.eventAlerts else { return [] }
         return events.filter { !$0.allDay && $0.reminder == nil && $0.start > earliest }
             .flatMap { event in
-                preferences.leadTimes.compactMap { minutes -> UpcomingAlert? in
-                    guard minutes > 0 else { return nil }
+                // The event's own alerts replace the lead times, which apply only to events without any.
+                (event.alertMinutes.isEmpty ? preferences.leadTimes.filter { $0 > 0 } : event.alertMinutes).compactMap { minutes -> UpcomingAlert? in
                     let fire = event.start.addingTimeInterval(TimeInterval(-60 * minutes))
                     guard fire >= earliest, !DashboardRules.isQuiet(fire, preferences: preferences, calendar: calendar) else { return nil }
                     return UpcomingAlert(id: "caldash.event.\(event.id).\(minutes)", title: event.title, fire: fire, minutes: minutes)

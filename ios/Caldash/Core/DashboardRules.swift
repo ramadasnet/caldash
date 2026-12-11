@@ -11,6 +11,8 @@ struct DayEntry: Identifiable, Hashable {
     var notes: String? = nil
     var url: URL? = nil
     var reminder: ReminderItem? = nil
+    /// Minutes before the start of the event's own alerts in Calendar; empty uses Caldash's lead times.
+    var alertMinutes: [Int] = []
 
     func occurs(on day: Date, calendar: Calendar) -> Bool {
         let startOfDay = calendar.startOfDay(for: day)

@@ -46,7 +46,9 @@ object ScreenPolicy {
 
     /**
      * Next alarm instant: the earliest wake or reminder, capped at next local midnight so the
-     * coordinator reloads its 3-day event window even while the device sleeps in Doze.
+     * coordinator reloads its event window (up to [ReminderPlanner.MAX_ALERT_DAYS] ahead) even while
+     * the device sleeps in Doze. With reminders on, the rollover is kept even when nothing is due yet,
+     * so calendar notifications on later days are still picked up.
      * Reminders falling in [quiet] hours (Do not disturb) are dropped anyway, so they get no alarm.
      */
     fun nextAlarm(
@@ -58,10 +60,9 @@ object ScreenPolicy {
         reminderMinutes: List<Int>,
         quiet: (Instant) -> Boolean = { false },
     ): Instant? {
-        val activeReminders = remindersEnabled && reminderMinutes.isNotEmpty()
-        if (mode == ScreenMode.ALWAYS_ON && !activeReminders) return null
+        if (mode == ScreenMode.ALWAYS_ON && !remindersEnabled) return null
         val nextWake = nextWake(now, mode, events)
-        val nextReminder = if (activeReminders) ReminderPlanner.next(now, events, reminderMinutes, quiet) else null
+        val nextReminder = if (remindersEnabled) ReminderPlanner.next(now, events, reminderMinutes, quiet) else null
         val rollover = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
         return listOfNotNull(nextWake, nextReminder, rollover).minOrNull()
     }
@@ -84,17 +85,21 @@ object ReminderPlanner {
     /** How long a reminder popup stays on screen before it closes by itself. */
     val POPUP_TIMEOUT: Duration = Duration.ofMinutes(5)
 
+    /** Furthest ahead an event's own notification may be (Google Calendar allows up to 4 weeks). */
+    const val MAX_ALERT_DAYS = 28
+
     /** How late a reminder may still be shown after its trigger time (e.g. after a doze delay). */
     val GRACE: Duration = Duration.ofMinutes(2)
 
+    /** An event's own notification times replace [offsets], which apply only to events without any. */
     fun all(events: List<CalendarEvent>, offsets: List<Int>): Sequence<Reminder> =
         events.asSequence().filter { !it.allDay }.flatMap { e ->
-            offsets.asSequence().map { m -> Reminder(e, m, e.start.minus(Duration.ofMinutes(m.toLong()))) }
+            e.alertMinutes.ifEmpty { offsets }.asSequence().map { m -> Reminder(e, m, e.start.minus(Duration.ofMinutes(m.toLong()))) }
         }
 
     fun due(now: Instant, events: List<CalendarEvent>, offsets: List<Int>, alreadyShown: Set<String>): List<Reminder> =
         all(events, offsets)
-            .filter { !now.isBefore(it.triggerAt) && now.isBefore(it.triggerAt.plus(GRACE)) && now.isBefore(it.event.start) }
+            .filter { !now.isBefore(it.triggerAt) && now.isBefore(it.triggerAt.plus(GRACE)) && (it.minutesBefore == 0 || now.isBefore(it.event.start)) }
             .filter { it.id !in alreadyShown }
             .sortedBy { it.event.start }
             .toList()

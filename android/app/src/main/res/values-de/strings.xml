@@ -68,6 +68,21 @@
         <item quantity="one">%1$s beginnt in %2$d Minute</item>
         <item quantity="other">%1$s beginnt in %2$d Minuten</item>
     </plurals>
+    <string name="event_reminders">Benachrichtigungen</string>
+    <string name="reminder_at_start">Bei Beginn des Termins</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d Minute vorher</item>
+        <item quantity="other">%d Minuten vorher</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%d Stunde vorher</item>
+        <item quantity="other">%d Stunden vorher</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d Tag vorher</item>
+        <item quantity="other">%d Tage vorher</item>
+    </plurals>
+    <string name="default_reminder_times">Standardzeiten von Caldash</string>
     <string name="reminder_channel">Terminerinnerungen</string>
     <string name="sample_event_title">Fußballtraining</string>
 
@@ -161,7 +176,7 @@
     <string name="device_admin_description">Erlaubt Caldash, den Bildschirm auszuschalten, wenn keine Termine anstehen.</string>
 
     <string name="reminders">Terminerinnerungen</string>
-    <string name="reminders_subtitle">Zeigt vor jedem Termin ein großes Popup. Tippe auf eine Zeit, um sie zu entfernen.</string>
+    <string name="reminders_subtitle">Zeigt vor jedem Termin ein großes Popup, zu den Benachrichtigungszeiten des Termins in deinem Kalender. Termine ohne Benachrichtigungen verwenden diese Zeiten. Tippe auf eine Zeit, um sie zu entfernen.</string>
     <string name="reminder_popup">Erinnerungs-Popup</string>
     <plurals name="minutes_before">
         <item quantity="one">%1$d Minute vorher</item>

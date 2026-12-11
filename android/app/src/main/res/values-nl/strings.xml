@@ -68,6 +68,21 @@
         <item quantity="one">%1$s begint over %2$d minuut</item>
         <item quantity="other">%1$s begint over %2$d minuten</item>
     </plurals>
+    <string name="event_reminders">Meldingen</string>
+    <string name="reminder_at_start">Bij begin van de afspraak</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d minuut van tevoren</item>
+        <item quantity="other">%d minuten van tevoren</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%d uur van tevoren</item>
+        <item quantity="other">%d uur van tevoren</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d dag van tevoren</item>
+        <item quantity="other">%d dagen van tevoren</item>
+    </plurals>
+    <string name="default_reminder_times">Standaardtijden van Caldash</string>
     <string name="reminder_channel">Herinneringen voor afspraken</string>
     <string name="sample_event_title">Voetbaltraining</string>
 
@@ -161,7 +176,7 @@
     <string name="device_admin_description">Hiermee kan Caldash het scherm uitzetten als er geen afspraken aankomen.</string>
 
     <string name="reminders">Herinneringen voor afspraken</string>
-    <string name="reminders_subtitle">Toon een grote pop-up voor elke afspraak. Tik op een tijd om die te verwijderen.</string>
+    <string name="reminders_subtitle">Toon een grote pop-up voor elke afspraak, op de meldingstijden van de afspraak in je agenda. Afspraken zonder meldingen gebruiken deze tijden. Tik op een tijd om die te verwijderen.</string>
     <string name="reminder_popup">Herinneringspop-up</string>
     <plurals name="minutes_before">
         <item quantity="one">%1$d minuut van tevoren</item>

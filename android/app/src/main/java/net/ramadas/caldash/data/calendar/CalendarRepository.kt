@@ -39,6 +39,7 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Calendars.CALENDAR_COLOR,
             CalendarContract.Calendars.ACCOUNT_TYPE,
             CalendarContract.Calendars.SYNC_EVENTS,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
         )
         val result = mutableListOf<CalendarInfo>()
         // List every calendar, not only those marked visible in another calendar app:
@@ -59,6 +60,7 @@ class CalendarRepository(private val context: Context) {
                         deviceColor = deviceColor,
                         color = colorOverrides[id] ?: deviceColor,
                         synced = c.isNull(5) || c.getInt(5) == 1,
+                        writable = !c.isNull(6) && c.getInt(6) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR,
                     )
                 }
             }
@@ -159,8 +161,36 @@ class CalendarRepository(private val context: Context) {
         events.sortedWith(compareBy({ it.startDate }, { !it.allDay }, { it.start }, { it.title }))
     }
 
+    /**
+     * Adds each event's own notification times (pop-up and alarm reminders, not email or SMS).
+     * The provider stores calendar default notifications as reminder rows too, and [changes] fires
+     * when a sync updates them, so no polling is needed.
+     */
+    suspend fun withAlerts(events: List<CalendarEvent>): List<CalendarEvent> = withContext(Dispatchers.IO) {
+        val ids = events.filter { it.task == null && !it.allDay }.map { it.eventId }.distinct()
+        if (ids.isEmpty()) return@withContext events
+        val methods = listOf(
+            CalendarContract.Reminders.METHOD_DEFAULT, CalendarContract.Reminders.METHOD_ALERT, CalendarContract.Reminders.METHOD_ALARM,
+        )
+        val minutes = mutableMapOf<Long, MutableSet<Int>>()
+        // Chunked so weeks of events never build an oversized query.
+        ids.chunked(ALERT_QUERY_CHUNK).forEach { chunk ->
+            val selection = "${CalendarContract.Reminders.EVENT_ID} IN (${chunk.joinToString(",")}) AND " +
+                "${CalendarContract.Reminders.METHOD} IN (${methods.joinToString(",")}) AND ${CalendarContract.Reminders.MINUTES} >= 0"
+            runCatching {
+                resolver.query(
+                    CalendarContract.Reminders.CONTENT_URI,
+                    arrayOf(CalendarContract.Reminders.EVENT_ID, CalendarContract.Reminders.MINUTES),
+                    selection, null, null,
+                )?.use { c -> while (c.moveToNext()) minutes.getOrPut(c.getLong(0)) { mutableSetOf() } += c.getInt(1) }
+            }
+        }
+        events.map { e -> minutes[e.eventId]?.let { e.copy(alertMinutes = it.sortedDescending()) } ?: e }
+    }
+
     companion object {
         const val DEFAULT_COLOR = 0xFF2F6F73.toInt()
+        private const val ALERT_QUERY_CHUNK = 500
         private val HOLIDAY_WORDS = listOf("holiday", "feiertag", "feestdag", "férié", "ferie", "festivo", "festività", "feriado")
 
         /** Holiday calendars (by name, in the supported languages) are listed after all other calendars. */

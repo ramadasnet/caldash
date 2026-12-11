@@ -70,6 +70,21 @@
         <item quantity="one">%1$s starts in %2$d minute</item>
         <item quantity="other">%1$s starts in %2$d minutes</item>
     </plurals>
+    <string name="event_reminders">Notifications</string>
+    <string name="reminder_at_start">At start of event</string>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one">%d minute before</item>
+        <item quantity="other">%d minutes before</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one">%d hour before</item>
+        <item quantity="other">%d hours before</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <string name="default_reminder_times">Caldash default times</string>
     <string name="reminder_channel">Event reminders</string>
     <string name="sample_event_title">Soccer practice</string>
 
@@ -163,7 +178,7 @@
     <string name="device_admin_description">Lets Caldash turn the screen off when no events are coming up.</string>
 
     <string name="reminders">Event reminders</string>
-    <string name="reminders_subtitle">Show a big popup before each event. Tap a time to remove it.</string>
+    <string name="reminders_subtitle">Show a big popup before each event, at the notification times set on the event in your calendar. Events without notifications use these times. Tap a time to remove it.</string>
     <string name="reminder_popup">Reminder popup</string>
     <plurals name="minutes_before">
         <item quantity="one">%1$d minute before</item>

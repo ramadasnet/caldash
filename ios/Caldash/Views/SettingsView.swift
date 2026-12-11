@@ -183,6 +183,8 @@ struct SettingsView: View {
             Toggle("Event reminders", isOn: $dashboard.preferences.eventAlerts)
             if dashboard.preferences.eventAlerts {
                 Text("Minutes before an event").font(.subheadline).foregroundStyle(.secondary)
+                Text("Events with their own alerts in Calendar use those instead.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 ForEach(dashboard.preferences.leadTimes, id: \.self) { minutes in
                     HStack {
                         Text("\(minutes) min")
