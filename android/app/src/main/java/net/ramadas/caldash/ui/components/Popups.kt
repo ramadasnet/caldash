@@ -408,15 +408,6 @@ fun AppsDrawer(selected: Set<String>, updateSettings: ((Settings) -> Settings) -
             return@PopupCard
         }
         LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.heightIn(max = 440.dp), state = if (picking) pickerScroll else drawerScroll) {
-            if (!picking) {
-                item(key = "add") {
-                    AppTile(addApps, onClick = { picking = true }) {
-                        Box(Modifier.size(52.dp).clip(CircleShape).background(c.cardMuted), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Add, null, tint = c.textPrimary, modifier = Modifier.size(28.dp))
-                        }
-                    }
-                }
-            }
             items(apps, key = { it.id }) { app ->
                 var menuOpen by remember { mutableStateOf(false) }
                 val remove = stringResource(R.string.remove)
@@ -444,6 +435,15 @@ fun AppsDrawer(selected: Set<String>, updateSettings: ((Settings) -> Settings) -
                             menuOpen = false
                             updateSettings { it.copy(selectedLauncherApps = it.selectedLauncherApps - app.id) }
                         })
+                    }
+                }
+            }
+            if (!picking) {
+                item(key = "add") {
+                    AppTile(addApps, onClick = { picking = true }) {
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(c.cardMuted), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Add, null, tint = c.textPrimary, modifier = Modifier.size(28.dp))
+                        }
                     }
                 }
             }
