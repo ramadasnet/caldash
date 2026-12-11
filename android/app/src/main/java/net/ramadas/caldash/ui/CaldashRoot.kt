@@ -304,7 +304,11 @@ fun CaldashRoot(
             }
         }
         Overlay(nav.selectedEvent != null, { vm.openEvent(null) }) {
-            nav.selectedEvent?.let { e -> EventDetails(e, settings.allowEventEditing, { onEditEvent(e) }, { vm.openEvent(null) }) }
+            nav.selectedEvent?.let { e ->
+                // View-only shared calendars can't be edited; the calendar app would open a new event instead.
+                val canEdit = settings.allowEventEditing && data.calendars.any { it.id == e.calendarId && it.writable }
+                EventDetails(e, canEdit, { onEditEvent(e) }, { vm.openEvent(null) })
+            }
         }
         Overlay(nav.selectedTask != null, { vm.openTask(null) }) {
             nav.selectedTask?.let { t ->

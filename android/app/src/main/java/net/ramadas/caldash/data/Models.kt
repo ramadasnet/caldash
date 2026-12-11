@@ -12,6 +12,8 @@ data class CalendarInfo(
     val color: Int,
     /** False when the account's sync adapter does not download this calendar's events to the device. */
     val synced: Boolean,
+    /** True when the user may change events in this calendar (contributor access or higher, not view-only shares). */
+    val writable: Boolean = false,
 )
 
 data class CalendarEvent(

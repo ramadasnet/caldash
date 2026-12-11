@@ -39,6 +39,7 @@ class CalendarRepository(private val context: Context) {
             CalendarContract.Calendars.CALENDAR_COLOR,
             CalendarContract.Calendars.ACCOUNT_TYPE,
             CalendarContract.Calendars.SYNC_EVENTS,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,
         )
         val result = mutableListOf<CalendarInfo>()
         // List every calendar, not only those marked visible in another calendar app:
@@ -59,6 +60,7 @@ class CalendarRepository(private val context: Context) {
                         deviceColor = deviceColor,
                         color = colorOverrides[id] ?: deviceColor,
                         synced = c.isNull(5) || c.getInt(5) == 1,
+                        writable = !c.isNull(6) && c.getInt(6) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR,
                     )
                 }
             }
