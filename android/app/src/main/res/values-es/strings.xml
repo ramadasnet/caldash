@@ -77,14 +77,17 @@
     <string name="reminder_at_start">Al comienzo del evento</string>
     <plurals name="reminder_minutes_before">
         <item quantity="one">%d minuto antes</item>
+        <item quantity="many">%d minutos antes</item>
         <item quantity="other">%d minutos antes</item>
     </plurals>
     <plurals name="reminder_hours_before">
         <item quantity="one">%d hora antes</item>
+        <item quantity="many">%d horas antes</item>
         <item quantity="other">%d horas antes</item>
     </plurals>
     <plurals name="reminder_days_before">
         <item quantity="one">%d día antes</item>
+        <item quantity="many">%d días antes</item>
         <item quantity="other">%d días antes</item>
     </plurals>
     <string name="default_reminder_times">Tiempos predeterminados de Caldash</string>
