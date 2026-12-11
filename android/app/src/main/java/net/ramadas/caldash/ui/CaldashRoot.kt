@@ -312,7 +312,9 @@ fun CaldashRoot(
                 TaskDetails(live, settings.allowTaskCompletion, { vm.setTaskCompleted(live, !live.completed) }, { vm.openTask(null) })
             }
         }
-        Overlay(nav.showApps, { vm.openApps(false) }) { AppsDrawer { vm.openApps(false) } }
+        Overlay(nav.showApps, { vm.openApps(false) }) {
+            AppsDrawer(settings.selectedLauncherApps, vm::updateSettings) { vm.openApps(false) }
+        }
         Overlay(portraitNoticeVisible, { portraitNoticeDismissed = true }) {
             PortraitNotice { portraitNoticeDismissed = true }
         }
@@ -366,9 +368,9 @@ private fun AutoHide(visible: Boolean, content: @Composable () -> Unit) {
 @Composable
 private fun HeaderButtons(home: Boolean, vm: DashboardViewModel, view: DashboardView, narrow: Boolean, viewMenuOpen: Boolean, onViewMenuOpenChange: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (home) RoundIconButton(CaldashIcons.Apps, stringResource(R.string.apps), { vm.openApps(true) })
         ViewMenuButton(view, vm::selectView, showLabel = !narrow, viewMenuOpen, onViewMenuOpenChange)
         SettingsButton { vm.openSettings(true) }
+        if (home) RoundIconButton(CaldashIcons.Apps, stringResource(R.string.apps), { vm.openApps(true) })
     }
 }
 

@@ -1,8 +1,10 @@
 package net.ramadas.caldash.ui.components
 
+import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ResolveInfo
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -10,6 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +29,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
@@ -40,12 +45,22 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,31 +73,46 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.ramadas.caldash.R
 import net.ramadas.caldash.billing.Entitlement
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.TaskItem
+import net.ramadas.caldash.data.settings.Settings
 import net.ramadas.caldash.system.ReminderPlanner
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.dialog
 import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
+import java.text.Collator
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.ceil
 
 @Composable
-private fun PopupCard(accent: Color, onClose: () -> Unit, maxWidth: Int = 560, header: @Composable () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+private fun PopupCard(
+    accent: Color,
+    onClose: () -> Unit,
+    maxWidth: Int = 560,
+    scrollBody: Boolean = true,
+    header: @Composable () -> Unit,
+    body: @Composable ColumnScope.() -> Unit,
+) {
     Column(Modifier.widthIn(max = maxWidth.dp).fillMaxWidth().card(radius = 28.dp, elevation = 12.dp, opaque = true)) {
         Box(Modifier.fillMaxWidth().background(accent).padding(start = 28.dp, end = 12.dp, top = 22.dp, bottom = 22.dp)) {
             Box(Modifier.padding(end = 52.dp)) { header() }
@@ -91,7 +121,8 @@ private fun PopupCard(accent: Color, onClose: () -> Unit, maxWidth: Int = 560, h
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.Close, stringResource(R.string.close), tint = accent.legibleContent()) }
         }
-        Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val scroll = if (scrollBody) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        Column(Modifier.heightIn(max = 520.dp).then(scroll).padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             body()
         }
         Spacer(Modifier.height(4.dp))
@@ -318,44 +349,132 @@ fun PortraitNotice(onClose: () -> Unit) {
     }
 }
 
-private data class AppEntry(val label: String, val intent: Intent, val icon: Drawable)
+private data class AppEntry(val component: ComponentName, val label: String, val icon: Drawable) {
+    val id: String = component.flattenToString()
+}
 
-/** Minimal app drawer, so Caldash can be used as the home screen. */
+/** Launchable [apps] to show, plus every [installed] launcher component id (disabled included) used for pruning. */
+private data class AppCatalog(val apps: List<AppEntry>, val installed: Set<String>)
+
 @Composable
-fun AppsDrawer(onClose: () -> Unit) {
+fun AppsDrawer(selected: Set<String>, updateSettings: ((Settings) -> Settings) -> Unit, onClose: () -> Unit) {
     val c = Caldash.colors
     val context = LocalContext.current
-    val apps = remember {
-        val pm = context.packageManager
-        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        pm.queryIntentActivities(main, 0)
-            .filter { it.activityInfo.packageName != context.packageName }
-            .map { ri: ResolveInfo ->
-                AppEntry(
-                    ri.loadLabel(pm).toString(),
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                        .setClassName(ri.activityInfo.packageName, ri.activityInfo.name)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
-                    ri.loadIcon(pm),
-                )
-            }.sortedBy { it.label.lowercase() }
+    val locale = LocalConfiguration.current.locales[0]
+    var refresh by remember { mutableIntStateOf(0) }
+    var hadResume by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (hadResume) refresh++ else hadResume = true }
+    val catalog by produceState<AppCatalog?>(null, refresh, locale) {
+        value = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val labels = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
+            fun query(flags: Int) = pm.queryIntentActivities(main, flags)
+                .filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+            val apps = query(0)
+                .map {
+                    AppEntry(ComponentName(it.activityInfo.packageName, it.activityInfo.name), it.loadLabel(pm).toString(), it.loadIcon(pm))
+                }
+                .distinctBy { it.id }
+                .sortedWith(compareBy(labels) { it.label })
+            // Disabled apps are hidden but still installed: keep their shortcuts so re-enabling restores them.
+            val installed = query(PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS)
+                .mapTo(apps.mapTo(mutableSetOf()) { it.id }) { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString() }
+            AppCatalog(apps, installed)
+        }
     }
-    PopupCard(c.accent, onClose, maxWidth = 820, header = {
-        Text(stringResource(R.string.apps), style = MaterialTheme.typography.headlineMedium, color = c.accent.legibleContent())
+    val available = catalog?.apps
+    LaunchedEffect(catalog, selected) {
+        val installed = catalog?.installed ?: return@LaunchedEffect
+        if (!installed.containsAll(selected)) updateSettings { it.withAvailableLauncherApps(installed) }
+    }
+
+    var picking by remember { mutableStateOf(false) }
+    val drawerScroll = rememberLazyGridState()
+    val pickerScroll = rememberLazyGridState()
+    BackHandler(picking) { picking = false }
+    val close: () -> Unit = { if (picking) picking = false else onClose() }
+    val addApps = stringResource(R.string.add_apps)
+    PopupCard(c.accent, close, maxWidth = 820, scrollBody = false, header = {
+        Text(if (picking) addApps else stringResource(R.string.apps), style = MaterialTheme.typography.headlineMedium, color = c.accent.legibleContent())
     }) {
-        LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.heightIn(max = 440.dp)) {
-            items(apps, key = { it.intent.component.toString() }) { app ->
-                Column(
-                    Modifier.clip(RoundedCornerShape(16.dp)).pressable { runCatching { context.startActivity(app.intent) }; onClose() }.padding(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    val bmp = remember(app) { app.icon.toBitmap(96, 96).asImageBitmap() }
-                    Image(bmp, null, Modifier.size(52.dp))
-                    Spacer(Modifier.height(6.dp))
-                    Text(app.label, style = MaterialTheme.typography.labelMedium, color = c.textPrimary, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+        if (available == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            return@PopupCard
+        }
+        val apps = available.filter { (it.id in selected) != picking }
+        if (picking && apps.isEmpty()) {
+            Text(stringResource(R.string.no_apps_to_add), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+            return@PopupCard
+        }
+        LazyVerticalGrid(GridCells.Adaptive(96.dp), Modifier.heightIn(max = 440.dp), state = if (picking) pickerScroll else drawerScroll) {
+            items(apps, key = { it.id }) { app ->
+                var menuOpen by remember { mutableStateOf(false) }
+                val remove = stringResource(R.string.remove)
+                Box {
+                    AppTile(
+                        app.label,
+                        onClick = {
+                            if (picking) {
+                                updateSettings { it.copy(selectedLauncherApps = it.selectedLauncherApps + app.id) }
+                                picking = false
+                            } else {
+                                val intent = Intent.makeMainActivity(app.component)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                                if (runCatching { context.startActivity(intent) }.isSuccess) onClose() else refresh++
+                            }
+                        },
+                        onLongClick = if (picking) null else ({ menuOpen = true }),
+                        onLongClickLabel = if (picking) null else remove,
+                    ) {
+                        val bitmap = remember(app) { app.icon.toBitmap(96, 96).asImageBitmap() }
+                        Image(bitmap, null, Modifier.size(52.dp))
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text(remove) }, onClick = {
+                            menuOpen = false
+                            updateSettings { it.copy(selectedLauncherApps = it.selectedLauncherApps - app.id) }
+                        })
+                    }
+                }
+            }
+            if (!picking) {
+                item(key = "add") {
+                    AppTile(addApps, onClick = { picking = true }) {
+                        Box(Modifier.size(52.dp).clip(CircleShape).background(c.cardMuted), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Add, null, tint = c.textPrimary, modifier = Modifier.size(28.dp))
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AppTile(
+    label: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
+    icon: @Composable () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                interactionSource = null,
+                indication = if (Caldash.animate) ripple() else null,
+                role = Role.Button,
+                onLongClickLabel = onLongClickLabel,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+            .padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        icon()
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Caldash.colors.textPrimary, minLines = 2, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
     }
 }
 

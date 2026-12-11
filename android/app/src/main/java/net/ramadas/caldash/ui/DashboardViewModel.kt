@@ -37,8 +37,9 @@ import net.ramadas.caldash.data.Weather
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.Settings
 import net.ramadas.caldash.data.tasks.TasksState
-import java.time.DayOfWeek
 import net.ramadas.caldash.data.weather.WeatherSchedule
+import java.io.IOException
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -335,7 +336,13 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateSettings(transform: (Settings) -> Settings) {
-        viewModelScope.launch { settingsRepo.update(transform) }
+        viewModelScope.launch {
+            try {
+                settingsRepo.update(transform)
+            } catch (e: IOException) {
+                Log.w("CaldashSettings", "Settings update failed", e)
+            }
+        }
     }
 
     companion object {

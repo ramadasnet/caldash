@@ -55,6 +55,8 @@
     <string name="edit_event">Editar evento</string>
     <string name="no_calendar_app">No se ha encontrado ninguna app de calendario para editar este evento.</string>
     <string name="apps">Apps</string>
+    <string name="add_apps">Añadir apps</string>
+    <string name="no_apps_to_add">No hay apps para añadir</string>
     <string name="now">Ahora</string>
     <string name="min_short">min</string>
     <string name="got_it">Entendido</string>

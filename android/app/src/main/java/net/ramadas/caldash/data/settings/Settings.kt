@@ -43,6 +43,7 @@ data class Settings(
     val fullScreen: Boolean = true,
     /** Hide the header buttons (apps, view, settings) when idle; a touch on the dashboard shows them again. */
     val autoHideControls: Boolean = false,
+    val selectedLauncherApps: Set<String> = emptySet(),
     val weatherEnabled: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val defaultView: DashboardView = DashboardView.CALDASH,
@@ -77,6 +78,9 @@ data class Settings(
     /** Same as [withSingleGoogleList], guarded so a stale refresh cannot write after disconnect or account switch. */
     fun withSingleGoogleListFor(account: String, googleListIds: List<String>, unlocked: Boolean): Settings =
         if (googleTasksAccount != account) this else withSingleGoogleList(googleListIds, unlocked)
+
+    fun withAvailableLauncherApps(available: Set<String>): Settings =
+        copy(selectedLauncherApps = selectedLauncherApps intersect available)
 
     companion object {
         val DEFAULT_REMINDERS = listOf(60, 30, 5)
