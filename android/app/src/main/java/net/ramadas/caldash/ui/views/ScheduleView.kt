@@ -29,6 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
@@ -43,9 +46,31 @@ import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.spaced
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
-/** Width of the time column; scaled with the font size setting. */
-private val TimeColumn = 96.dp
+/**
+ * Width of the time column: just wide enough for a start time (e.g. "22:48" or "10:48 PM") and the longest
+ * word of "All day" in the current locale and font size, plus a gap that is narrower in Compact density.
+ * Longer labels such as "From 10:00" wrap at the space.
+ */
+@Composable
+private fun timeColumnWidth(): Dp {
+    val f = LocalFormats.current
+    val measurer = rememberTextMeasurer()
+    val time = MaterialTheme.typography.titleMedium
+    val label = MaterialTheme.typography.titleSmall
+    val sample = f.time(LocalTime.of(22, 48))
+    val allDay = stringResource(R.string.all_day)
+    val density = LocalDensity.current
+    val text = remember(sample, allDay, time, label, density) {
+        val widest = maxOf(
+            measurer.measure(sample, time).size.width,
+            allDay.split(' ').maxOf { measurer.measure(it, label).size.width },
+        )
+        with(density) { widest.toDp() }
+    }
+    return text + 10.dp.spaced()
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -67,6 +92,7 @@ fun ScheduleView(
             .map { d -> d to events.filter { it.occursOn(d) && (d != today || it.allDay || it.end.isAfter(now)) } }
             .filter { (d, l) -> l.isNotEmpty() || d == startDay }
     }
+    val timeColumn = timeColumnWidth()
     val headerBackground = c.textPrimary.copy(alpha = if (c.isDark) 0.08f else 0.02f).compositeOver(c.surface)
     Box(modifier.card()) {
         LazyColumn(
@@ -127,8 +153,8 @@ fun ScheduleView(
                     list.forEachIndexed { i, e ->
                         item(key = "r$date-${e.key}") {
                             Column {
-                                ScheduleRow(e, date, today, onEvent)
-                                if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + TimeColumn * Caldash.textScale).fillMaxWidth().height(1.dp).background(c.outline))
+                                ScheduleRow(e, date, today, timeColumn, onEvent)
+                                if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + timeColumn).fillMaxWidth().height(1.dp).background(c.outline))
                             }
                         }
                     }
@@ -139,14 +165,14 @@ fun ScheduleView(
 }
 
 @Composable
-private fun ScheduleRow(e: CalendarEvent, date: LocalDate, today: LocalDate, onEvent: (CalendarEvent) -> Unit) {
+private fun ScheduleRow(e: CalendarEvent, date: LocalDate, today: LocalDate, timeColumn: Dp, onEvent: (CalendarEvent) -> Unit) {
     val c = Caldash.colors
     val f = LocalFormats.current
     Row(
         Modifier.fillMaxWidth().pressable { onEvent(e) }.padding(horizontal = 16.dp.spaced(), vertical = 12.dp.spaced()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.width(TimeColumn * Caldash.textScale)) {
+        Column(Modifier.width(timeColumn)) {
             when {
                 e.task != null -> TaskMark(e, today, stackOverdue = true)
                 e.allDay || (e.startDate != date && e.endDate != date) ->
