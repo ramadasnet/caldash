@@ -2,6 +2,7 @@ package net.ramadas.caldash.ui.components
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
@@ -352,6 +353,9 @@ private data class AppEntry(val component: ComponentName, val label: String, val
     val id: String = component.flattenToString()
 }
 
+/** Launchable [apps] to show, plus every [installed] launcher component id (disabled included) used for pruning. */
+private data class AppCatalog(val apps: List<AppEntry>, val installed: Set<String>)
+
 @Composable
 fun AppsDrawer(selected: Set<String>, updateSettings: ((Settings) -> Settings) -> Unit, onClose: () -> Unit) {
     val c = Caldash.colors
@@ -360,26 +364,29 @@ fun AppsDrawer(selected: Set<String>, updateSettings: ((Settings) -> Settings) -
     var refresh by remember { mutableIntStateOf(0) }
     var hadResume by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (hadResume) refresh++ else hadResume = true }
-    val apps by produceState<List<AppEntry>?>(null, refresh, locale) {
+    val catalog by produceState<AppCatalog?>(null, refresh, locale) {
         value = withContext(Dispatchers.IO) {
             val pm = context.packageManager
             val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val labels = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
-            pm.queryIntentActivities(main, 0)
+            fun query(flags: Int) = pm.queryIntentActivities(main, flags)
                 .filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+            val apps = query(0)
                 .map {
                     AppEntry(ComponentName(it.activityInfo.packageName, it.activityInfo.name), it.loadLabel(pm).toString(), it.loadIcon(pm))
                 }
                 .distinctBy { it.id }
                 .sortedWith(compareBy(labels) { it.label })
+            // Disabled apps are hidden but still installed: keep their shortcuts so re-enabling restores them.
+            val installed = query(PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS)
+                .mapTo(apps.mapTo(mutableSetOf()) { it.id }) { ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToString() }
+            AppCatalog(apps, installed)
         }
     }
-    val available = apps
-    LaunchedEffect(available, selected) {
-        if (available != null) {
-            val ids = available.mapTo(mutableSetOf()) { it.id }
-            if (!ids.containsAll(selected)) updateSettings { it.withAvailableLauncherApps(ids) }
-        }
+    val available = catalog?.apps
+    LaunchedEffect(catalog, selected) {
+        val installed = catalog?.installed ?: return@LaunchedEffect
+        if (!installed.containsAll(selected)) updateSettings { it.withAvailableLauncherApps(installed) }
     }
 
     var picking by remember { mutableStateOf(false) }
