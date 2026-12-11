@@ -87,9 +87,10 @@ class LogicTest {
         // Quiet window with screen control or reminders enabled still schedules a midnight rollover.
         assertEquals(midnight, ScreenPolicy.nextAlarm(now, zone, ScreenMode.SMART, emptyList(), false, emptyList()))
         assertEquals(midnight, ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), true, listOf(15)))
+        // Reminders on with no default times still roll over, so calendar notifications on later days are loaded.
+        assertEquals(midnight, ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), true, emptyList()))
         // Nothing active -> no alarm.
         assertNull(ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), false, listOf(15)))
-        assertNull(ScreenPolicy.nextAlarm(now, zone, ScreenMode.ALWAYS_ON, emptyList(), true, emptyList()))
         // An event earlier today wins over midnight; an event two days out still rolls over at midnight.
         val todayEvent = listOf(timed(at(16, 0, dec7), at(17, 0, dec7)))
         assertEquals(at(15, 30, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.SMART, todayEvent, true, listOf(15)))
@@ -122,6 +123,11 @@ class LogicTest {
         // An event's own notification still schedules an alarm when the default times are all removed.
         val zone = ZoneId.of("UTC")
         assertEquals(t0 - min(10), ScreenPolicy.nextAlarm(t0 - min(30), zone, ScreenMode.ALWAYS_ON, listOf(own), true, emptyList()))
+        // Multi-day notifications (up to Google Calendar's 4 weeks) fire days before the event.
+        val week = 7 * 24 * 60
+        val far = event("far", t0 + min(4L * week), t0 + min(4L * week + 60)).copy(alertMinutes = listOf(4 * week))
+        assertEquals(listOf("far@${4 * week}"), ReminderPlanner.due(t0, listOf(far), offsets, emptySet()).map { it.id })
+        assertTrue(4 * week <= ReminderPlanner.MAX_ALERT_DAYS * 24 * 60)
     }
 
     @Test
