@@ -201,8 +201,13 @@ struct DetailView: View {
             Text(title.isEmpty ? String(localized: "Untitled") : title)
                 .font(.system(.largeTitle, design: design.typography, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
-            Label(dashboard.title(for: source), systemImage: "circle.fill")
-                .font(.subheadline).foregroundStyle(Color(rgb: dashboard.color(for: source)))
+            // Only the dot uses the calendar colour; light colours such as yellow are unreadable as text.
+            Label {
+                Text(dashboard.title(for: source)).foregroundStyle(.secondary)
+            } icon: {
+                Image(systemName: "circle.fill").foregroundStyle(Color(rgb: dashboard.color(for: source)))
+            }
+            .font(.subheadline)
         }
     }
 

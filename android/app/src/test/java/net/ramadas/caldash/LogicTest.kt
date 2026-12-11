@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import net.ramadas.caldash.ui.theme.caldashColors
 import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.contrast
+import net.ramadas.caldash.ui.theme.filled
 import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
 import net.ramadas.caldash.ui.theme.overdueBadge
@@ -349,6 +350,28 @@ class LogicTest {
         assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = false).chip(Color(0xFF7C5CFC)).solid)
         assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = true).chip(Color(0xFFA28BFF)).solid)
         assertFalse(caldashColors(ThemeStyle.MATERIAL, dark = false).chip(Color(0xFF2F6F73)).solid)
+    }
+
+    @Test
+    fun popupHeadersUseSolidChipTextWithEnoughContrast() {
+        // Google Calendar's event colours, plus extremes.
+        val palette = listOf(
+            0xFF039BE5, 0xFF7986CB, 0xFF33B679, 0xFF8E24AA, 0xFFE67C73, 0xFFF6BF26, 0xFFF4511E,
+            0xFF616161, 0xFF3F51B5, 0xFF0B8043, 0xFFD50000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFF00,
+        ).map { Color(it) }
+        ThemeStyle.entries.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                val colors = caldashColors(style, dark)
+                palette.forEach { color ->
+                    val filled = colors.filled(color)
+                    assertEquals(colors.chip(color, solid = true).content, filled.content)
+                    assertTrue("Low contrast for $color in $style dark=$dark", contrast(filled.content, filled.background) >= 4.5f)
+                }
+            }
+        }
+        // Google's blue keeps white text like its solid chips; only the fill gets a little darker.
+        val blue = caldashColors(ThemeStyle.MATERIAL, dark = false).filled(Color(0xFF039BE5))
+        assertEquals(Color.White, blue.content)
     }
 
     @Test
