@@ -135,7 +135,7 @@ class DashboardCoordinator(
 
     fun previewReminder(event: CalendarEvent) {
         _reminders.value = listOf(ReminderPlanner.Reminder(event, 5, Instant.now(), preview = true))
-        settingsFlow.value?.let { if (it.reminderSoundEnabled) sounds.play(it.reminderSound) }
+        settingsFlow.value?.soundFor(event.calendarId)?.let(sounds::play)
         scheduleExpiry()
     }
 
@@ -169,24 +169,32 @@ class DashboardCoordinator(
         if (!awake && wasAwake && activityVisible) waker.turnOff()
 
         // A new reminder replaces the popup on screen; otherwise it closes after ReminderPlanner.POPUP_TIMEOUT.
+        // Each calendar can override the popup, sound and Do not disturb of the global settings.
         // During Do not disturb, reminders that fall due are dropped (no popup, sound, wake-up or notification).
-        val fired = if (s.remindersEnabled) ReminderPlanner.due(now, events, s.reminderMinutes, shown) else emptyList()
+        val reminderEvents = events.filter { s.popupFor(it.calendarId) }
+        val fired = ReminderPlanner.due(now, reminderEvents, s.reminderMinutes, shown)
         fired.forEach { shown += it.id }
-        val due = if (quiet) emptyList() else fired.filterNot { DoNotDisturb.isActive(it.triggerAt, zone, s) }
+        val quietNow: (ReminderPlanner.Reminder) -> Boolean = { DoNotDisturb.isActive(now, zone, s, it.event.calendarId) }
+        val due = fired.filterNot { quietNow(it) || DoNotDisturb.isActive(it.triggerAt, zone, s, it.event.calendarId) }
         val hadPopup = _reminders.value.isNotEmpty()
-        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due, quiet)
+        _reminders.value = ReminderPlanner.queue(now, _reminders.value, due, quietNow)
         if (hadPopup && _reminders.value.isEmpty()) sounds.stop()
         scheduleExpiry()
         if (due.isNotEmpty()) {
             waker.wakeScreen()
             lastInteraction = now
             _keepScreenOn.value = true
-            if (s.reminderSoundEnabled) sounds.play(s.reminderSound)
+            // Play the first arriving reminder's sound so a muted popup on screen does not silence another due with it.
+            _reminders.value.firstNotNullOfOrNull { s.soundFor(it.event.calendarId) }?.let(sounds::play)
             if (!activityVisible) due.forEach { notify(it) }
         }
 
         alarms.scheduleAt(
-            ScreenPolicy.nextAlarm(now, zone, s.screenMode, events, s.remindersEnabled, s.reminderMinutes) { DoNotDisturb.isActive(it, zone, s) },
+            ScreenPolicy.nextAlarm(
+                now, zone, s.screenMode, events, s.anyPopups, s.reminderMinutes,
+                quiet = { DoNotDisturb.isActive(it.triggerAt, zone, s, it.event.calendarId) },
+                reminderEvents = reminderEvents,
+            ),
         )
     }
 

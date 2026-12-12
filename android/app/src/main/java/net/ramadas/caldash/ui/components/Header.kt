@@ -283,8 +283,8 @@ fun RoundIconButton(icon: ImageVector, contentDescription: String?, onClick: () 
 /**
  * Maximum width available for [PeriodBar]'s trailing slot after reserving navigation controls.
  * When [trailingYields] is true (e.g. scrollable calendar labels), the title keeps its full width
- * first and trailing receives only what remains; otherwise trailing is capped so the title keeps
- * at least [minTitleWidth].
+ * first and trailing receives only what remains, next to the navigation; otherwise trailing is capped
+ * so the title keeps at least [minTitleWidth], and sits right after the title (e.g. the day's weather).
  */
 internal fun periodBarTrailingBudget(
     totalWidth: Int,
@@ -376,7 +376,8 @@ fun PeriodBar(
         layout(totalWidth, height) {
             titlePlaceable.placeRelative(0, (height - titlePlaceable.height) / 2)
             if (trailingPlaceable.width > 0) {
-                trailingPlaceable.placeRelative(totalWidth - navWidth - trailingPlaceable.width, (height - trailingPlaceable.height) / 2)
+                val x = if (trailingYields) totalWidth - navWidth - trailingPlaceable.width else titlePlaceable.width
+                trailingPlaceable.placeRelative(x, (height - trailingPlaceable.height) / 2)
             }
             navPlaceable?.placeRelative(totalWidth - navWidth, (height - navPlaceable.height) / 2)
         }

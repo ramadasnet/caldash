@@ -199,10 +199,23 @@
     <string name="sound_bell">Cloche</string>
     <string name="sound_bubble">Bulles</string>
     <string name="sound_harp">Harpe</string>
+    <string name="sound_kalimba">Kalimba</string>
+    <string name="sound_doorbell">Sonnette</string>
+    <string name="sound_twinkle">Scintillement</string>
+    <string name="sound_bowl">Bol chantant</string>
+    <string name="sound_pizzicato">Pizzicato</string>
     <string name="dnd">Ne pas déranger</string>
     <string name="dnd_desc">Aucune fenêtre de rappel ni aucun son pendant ces heures.</string>
     <string name="dnd_from">De</string>
     <string name="dnd_until">À</string>
+    <string name="calendar_alerts">Par agenda</string>
+    <string name="calendar_alerts_desc">Touchez un agenda pour modifier sa fenêtre de rappel, le son ou Ne pas déranger. Par défaut utilise les réglages ci-dessus.</string>
+    <string name="calendar_alerts_default">Réglages par défaut</string>
+    <string name="calendar_alerts_custom">Réglages propres</string>
+    <string name="alerts_default">Par défaut</string>
+    <string name="alerts_on">Activé</string>
+    <string name="alerts_off">Désactivé</string>
+    <string name="dnd_own_hours">Heures propres</string>
     <string name="notification_permission_hint">Autorisez les notifications pour recevoir les rappels quand une autre appli est ouverte.</string>
     <string name="test_reminder">Afficher un rappel test</string>
 

@@ -307,7 +307,7 @@ fun CaldashRoot(
             nav.selectedEvent?.let { e ->
                 // Show the latest copy, so notification changes synced while the popup is open appear right away.
                 val live = shownEntries.firstOrNull { it.key == e.key } ?: e
-                val defaults = if (settings.remindersEnabled) settings.reminderMinutes else emptyList()
+                val defaults = if (settings.popupFor(live.calendarId)) settings.reminderMinutes else emptyList()
                 // View-only shared calendars can't be edited; the calendar app would open a new event instead.
                 val canEdit = settings.allowEventEditing && data.calendars.any { it.id == live.calendarId && it.writable }
                 EventDetails(live, defaults, canEdit, { onEditEvent(live) }, { vm.openEvent(null) })

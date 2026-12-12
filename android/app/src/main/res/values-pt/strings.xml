@@ -199,10 +199,23 @@
     <string name="sound_bell">Sino</string>
     <string name="sound_bubble">Bolhas</string>
     <string name="sound_harp">Harpa</string>
+    <string name="sound_kalimba">Kalimba</string>
+    <string name="sound_doorbell">Campainha</string>
+    <string name="sound_twinkle">Cintilar</string>
+    <string name="sound_bowl">Taça tibetana</string>
+    <string name="sound_pizzicato">Pizzicato</string>
     <string name="dnd">Não incomodar</string>
     <string name="dnd_desc">Sem janelas de lembrete nem sons durante estas horas.</string>
     <string name="dnd_from">Das</string>
     <string name="dnd_until">Até às</string>
+    <string name="calendar_alerts">Por calendário</string>
+    <string name="calendar_alerts_desc">Toque num calendário para alterar a janela de lembrete, o som ou Não incomodar desse calendário. Predefinido usa as definições acima.</string>
+    <string name="calendar_alerts_default">Definições predefinidas</string>
+    <string name="calendar_alerts_custom">Definições próprias</string>
+    <string name="alerts_default">Predefinido</string>
+    <string name="alerts_on">Ligado</string>
+    <string name="alerts_off">Desligado</string>
+    <string name="dnd_own_hours">Horas próprias</string>
     <string name="notification_permission_hint">Permita notificações para receber lembretes enquanto outra app está aberta.</string>
     <string name="test_reminder">Mostrar um lembrete de teste</string>
 

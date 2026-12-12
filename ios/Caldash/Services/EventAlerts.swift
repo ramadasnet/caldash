@@ -16,7 +16,6 @@ final class EventAlerts {
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private var fired: [String: Date] = [:]
     @ObservationIgnored private var queue = ForegroundAlertQueue()
-    @ObservationIgnored private var queuedSound: ReminderSound?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var latestSchedule = 0
     @ObservationIgnored private var presentation: Task<Void, Never>?
@@ -48,7 +47,7 @@ final class EventAlerts {
             content.title = String(localized: "Upcoming event")
             content.body = message(alert)
             content.userInfo["caldashEvent"] = true
-            if let sound = plan.sound {
+            if let sound = alert.sound {
                 content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: sound.file + ".wav"))
             }
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, alert.fire.timeIntervalSinceNow), repeats: false)
@@ -61,17 +60,15 @@ final class EventAlerts {
     }
 
     func tick(_ plan: AlertPlan, since: Date, now: Date, calendar: Calendar) {
-        guard !DashboardRules.isQuiet(now, preferences: plan.preferences, calendar: calendar) else {
-            queue.replace(with: [])
-            return
-        }
+        // Quiet hours depend on each alert's calendar.
+        let quiet = { (alert: UpcomingAlert) in DashboardRules.isQuiet(now, preferences: plan.preferences, calendar: calendar, source: alert.source) }
+        queue.removeAll(where: quiet)
         fired = fired.filter { now.timeIntervalSince($0.value) < 86400 }
         let due = plan.triggers(after: max(since, now.addingTimeInterval(-10)), calendar: calendar)
-            .filter { $0.fire <= now && ($0.minutes == 0 || $0.eventStart > now) && fired[$0.id] == nil }
+            .filter { $0.fire <= now && ($0.minutes == 0 || $0.eventStart > now) && fired[$0.id] == nil && !quiet($0) }
         guard !due.isEmpty else { return }
         for alert in due { fired[alert.id] = now }
         queue.replace(with: due)
-        queuedSound = plan.sound
         showNext()
     }
 
@@ -87,12 +84,17 @@ final class EventAlerts {
                            body: String(localized: "Family dinner starts in 5 minutes.")), sound: sound)
     }
 
+    /// Plays `sound` once, e.g. when it is picked in Settings.
+    func preview(_ sound: ReminderSound) {
+        play(sound)
+    }
+
     private func showNext() {
         guard let alert = queue.next() else {
             present(nil, sound: nil)
             return
         }
-        present(AlertPopup(id: alert.id, title: String(localized: "Upcoming event"), body: message(alert)), sound: queuedSound)
+        present(AlertPopup(id: alert.id, title: String(localized: "Upcoming event"), body: message(alert)), sound: alert.sound)
     }
 
     /// SwiftUI only presents a new alert cleanly after the previous one is gone, so a replacement first clears

@@ -199,10 +199,23 @@
     <string name="sound_bell">Campana</string>
     <string name="sound_bubble">Burbujas</string>
     <string name="sound_harp">Arpa</string>
+    <string name="sound_kalimba">Kalimba</string>
+    <string name="sound_doorbell">Timbre</string>
+    <string name="sound_twinkle">Destello</string>
+    <string name="sound_bowl">Cuenco sonoro</string>
+    <string name="sound_pizzicato">Pizzicato</string>
     <string name="dnd">No molestar</string>
     <string name="dnd_desc">Sin ventanas de recordatorio ni sonidos durante estas horas.</string>
     <string name="dnd_from">Desde</string>
     <string name="dnd_until">Hasta</string>
+    <string name="calendar_alerts">Por calendario</string>
+    <string name="calendar_alerts_desc">Toca un calendario para cambiar su ventana de recordatorio, su sonido o No molestar. Predeterminado usa los ajustes de arriba.</string>
+    <string name="calendar_alerts_default">Ajustes predeterminados</string>
+    <string name="calendar_alerts_custom">Ajustes propios</string>
+    <string name="alerts_default">Predeterminado</string>
+    <string name="alerts_on">Activado</string>
+    <string name="alerts_off">Desactivado</string>
+    <string name="dnd_own_hours">Horas propias</string>
     <string name="notification_permission_hint">Permite las notificaciones para recibir recordatorios mientras usas otra app.</string>
     <string name="test_reminder">Mostrar un recordatorio de prueba</string>
 

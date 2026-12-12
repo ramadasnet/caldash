@@ -34,6 +34,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -87,6 +89,7 @@ import net.ramadas.caldash.data.settings.ClockPosition
 import net.ramadas.caldash.data.settings.DashboardView
 import net.ramadas.caldash.data.settings.FontSize
 import net.ramadas.caldash.data.settings.LayoutDensity
+import net.ramadas.caldash.data.settings.CalendarAlerts
 import net.ramadas.caldash.data.settings.ReminderSound
 import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.settings.Settings
@@ -173,7 +176,7 @@ fun SettingsScreen(
             item { TasksSection(settings, entitlement, tasks, actions, onUpdate, onUpgrade) }
             item { DisplaySection(settings, onUpdate) }
             item { ScreenSection(settings, env, actions, onUpdate) }
-            item { RemindersSection(settings, env, actions, onUpdate) }
+            item { RemindersSection(settings, calendars.filter { it.id in settings.selectedCalendarIds }, env, actions, onUpdate) }
             item { WeatherSection(settings, entitlement, env, actions, onUpdate, onUpgrade) }
             item { EditingSection(settings, tasks, onUpdate) }
             item { AboutSection(settings, onUpdate) }
@@ -611,11 +614,23 @@ private fun ScreenSection(settings: Settings, env: SettingsEnv, actions: Setting
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RemindersSection(settings: Settings, env: SettingsEnv, actions: SettingsActions, onUpdate: ((Settings) -> Settings) -> Unit) {
+private fun RemindersSection(
+    settings: Settings, calendars: List<CalendarInfo>, env: SettingsEnv, actions: SettingsActions, onUpdate: ((Settings) -> Settings) -> Unit,
+) {
     val c = Caldash.colors
     Section(stringResource(R.string.reminders), stringResource(R.string.reminders_subtitle)) {
         ToggleRow(stringResource(R.string.reminder_popup), settings.remindersEnabled) { v -> onUpdate { it.copy(remindersEnabled = v) } }
-        if (!settings.remindersEnabled) return@Section
+        // A calendar can turn its popups on while they are off globally, and then uses the times, sound and hours below.
+        if (settings.anyPopups) GlobalReminderSettings(settings, env, actions, onUpdate)
+        if (calendars.isNotEmpty()) CalendarAlertsList(settings, calendars, actions, onUpdate)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GlobalReminderSettings(settings: Settings, env: SettingsEnv, actions: SettingsActions, onUpdate: ((Settings) -> Settings) -> Unit) {
+    val c = Caldash.colors
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             settings.reminderMinutes.forEach { m ->
                 InputChip(
@@ -652,11 +667,10 @@ private fun RemindersSection(settings: Settings, env: SettingsEnv, actions: Sett
         }
         ToggleRow(stringResource(R.string.reminder_sound), settings.reminderSoundEnabled) { v -> onUpdate { it.copy(reminderSoundEnabled = v) } }
         if (settings.reminderSoundEnabled) {
-            val names = listOf(R.string.sound_chime, R.string.sound_marimba, R.string.sound_bell, R.string.sound_bubble, R.string.sound_harp)
-            ReminderSound.entries.forEachIndexed { i, sound ->
+            ReminderSound.entries.forEach { sound ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = settings.reminderSound == sound, onClick = { onUpdate { it.copy(reminderSound = sound) }; actions.previewSound(sound) })
-                    Text(stringResource(names[i]), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
+                    Text(stringResource(sound.label), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
                     RoundIconButton(Icons.Filled.PlayArrow, stringResource(R.string.preview), { actions.previewSound(sound) })
                 }
             }
@@ -670,6 +684,86 @@ private fun RemindersSection(settings: Settings, env: SettingsEnv, actions: Sett
         }
         if (!env.notificationPermission) Hint(stringResource(R.string.notification_permission_hint), stringResource(R.string.grant), actions::requestNotificationPermission)
         OutlinedButton(onClick = actions::testReminder) { Text(stringResource(R.string.test_reminder)) }
+    }
+}
+
+private val ReminderSound.label: Int
+    get() = when (this) {
+        ReminderSound.CHIME -> R.string.sound_chime
+        ReminderSound.MARIMBA -> R.string.sound_marimba
+        ReminderSound.BELL -> R.string.sound_bell
+        ReminderSound.BUBBLE -> R.string.sound_bubble
+        ReminderSound.HARP -> R.string.sound_harp
+        ReminderSound.KALIMBA -> R.string.sound_kalimba
+        ReminderSound.DOORBELL -> R.string.sound_doorbell
+        ReminderSound.TWINKLE -> R.string.sound_twinkle
+        ReminderSound.BOWL -> R.string.sound_bowl
+        ReminderSound.PIZZICATO -> R.string.sound_pizzicato
+    }
+
+/** Selected calendars; tap one to override the global popup, sound or Do not disturb for it. */
+@Composable
+private fun CalendarAlertsList(settings: Settings, calendars: List<CalendarInfo>, actions: SettingsActions, onUpdate: ((Settings) -> Settings) -> Unit) {
+    val c = Caldash.colors
+    var editing by remember { mutableStateOf<Long?>(null) }
+    Text(stringResource(R.string.calendar_alerts), style = MaterialTheme.typography.labelLarge, color = c.textSecondary, modifier = Modifier.padding(top = 8.dp))
+    Text(stringResource(R.string.calendar_alerts_desc), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+    calendars.forEach { cal ->
+        val alerts = settings.alertsFor(cal.id)
+        Column {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pressable { editing = if (editing == cal.id) null else cal.id }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ColorDot(Color(cal.color), 16.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(cal.name, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                    Text(
+                        stringResource(if (alerts.isDefault) R.string.calendar_alerts_default else R.string.calendar_alerts_custom),
+                        style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                    )
+                }
+                Icon(if (editing == cal.id) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = c.textSecondary)
+            }
+            AnimatedVisibility(editing == cal.id, enter = expandVertically(), exit = shrinkVertically()) {
+                CalendarAlertsEditor(alerts, actions) { update -> onUpdate { it.withCalendarAlerts(cal.id, update(it.alertsFor(cal.id))) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarAlertsEditor(alerts: CalendarAlerts, actions: SettingsActions, onChange: ((CalendarAlerts) -> CalendarAlerts) -> Unit) {
+    val c = Caldash.colors
+    val default = stringResource(R.string.alerts_default)
+    val on = stringResource(R.string.alerts_on)
+    val off = stringResource(R.string.alerts_off)
+    Column(Modifier.padding(start = 28.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.reminder_popup), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        ChoiceRow(listOf(null to default, true to on, false to off), alerts.popup) { v -> onChange { it.copy(popup = v) } }
+
+        // Default follows the global sound, Off mutes this calendar, a sound plays only for this calendar.
+        Text(stringResource(R.string.reminder_sound), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        val soundChoice: Any? = if (alerts.soundEnabled == true) alerts.sound else alerts.soundEnabled
+        ChoiceRow(
+            listOf<Pair<Any?, String>>(null to default, false to off) + ReminderSound.entries.map { it to stringResource(it.label) },
+            soundChoice,
+        ) { v ->
+            when (v) {
+                is ReminderSound -> { onChange { it.copy(soundEnabled = true, sound = v) }; actions.previewSound(v) }
+                else -> onChange { it.copy(soundEnabled = v as Boolean?, sound = null) }
+            }
+        }
+
+        Text(stringResource(R.string.dnd), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
+        ChoiceRow(listOf(null to default, false to off, true to stringResource(R.string.dnd_own_hours)), alerts.dnd) { v -> onChange { it.copy(dnd = v) } }
+        if (alerts.dnd == true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                TimeField(stringResource(R.string.dnd_from), alerts.dndStartMinute) { m -> onChange { it.copy(dndStartMinute = m) } }
+                TimeField(stringResource(R.string.dnd_until), alerts.dndEndMinute) { m -> onChange { it.copy(dndEndMinute = m) } }
+            }
+        }
     }
 }
 

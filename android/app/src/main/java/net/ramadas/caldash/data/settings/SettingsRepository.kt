@@ -51,6 +51,7 @@ class SettingsRepository(context: Context) {
             dndEnabled = this[K.dndEnabled] ?: d.dndEnabled,
             dndStartMinute = this[K.dndStart]?.takeIf { it in 0 until MINUTES_PER_DAY } ?: d.dndStartMinute,
             dndEndMinute = this[K.dndEnd]?.takeIf { it in 0 until MINUTES_PER_DAY } ?: d.dndEndMinute,
+            calendarAlerts = this[K.calendarAlerts]?.mapNotNull(::decodeAlerts)?.toMap() ?: d.calendarAlerts,
             animationsEnabled = this[K.animations] ?: d.animationsEnabled,
             fullScreen = this[K.fullScreen] ?: d.fullScreen,
             autoHideControls = this[K.autoHideControls] ?: d.autoHideControls,
@@ -96,6 +97,7 @@ class SettingsRepository(context: Context) {
         put(K.dndEnabled, Settings::dndEnabled) { it }
         put(K.dndStart, Settings::dndStartMinute) { it }
         put(K.dndEnd, Settings::dndEndMinute) { it }
+        put(K.calendarAlerts, Settings::calendarAlerts) { m -> m.map { (id, a) -> encodeAlerts(id, a) }.toSet() }
         put(K.animations, Settings::animationsEnabled) { it }
         put(K.fullScreen, Settings::fullScreen) { it }
         put(K.autoHideControls, Settings::autoHideControls) { it }
@@ -123,6 +125,28 @@ class SettingsRepository(context: Context) {
         const val MINUTES_PER_DAY = 24 * 60
     }
 
+    /** `id=popup;soundEnabled;sound;dnd;start;end`, with empty fields for "follow the global setting". */
+    private fun encodeAlerts(id: Long, a: CalendarAlerts): String {
+        fun flag(b: Boolean?) = when (b) { null -> ""; true -> "1"; false -> "0" }
+        return "$id=" + listOf(flag(a.popup), flag(a.soundEnabled), a.sound?.name.orEmpty(), flag(a.dnd), a.dndStartMinute, a.dndEndMinute).joinToString(";")
+    }
+
+    private fun decodeAlerts(entry: String): Pair<Long, CalendarAlerts>? {
+        val (id, value) = entry.split('=').takeIf { it.size == 2 } ?: return null
+        val f = value.split(';').takeIf { it.size == 6 } ?: return null
+        fun flag(v: String) = when (v) { "1" -> true; "0" -> false; else -> null }
+        fun minute(v: String, default: Int) = v.toIntOrNull()?.takeIf { it in 0 until MINUTES_PER_DAY } ?: default
+        val d = CalendarAlerts()
+        return (id.toLongOrNull() ?: return null) to CalendarAlerts(
+            popup = flag(f[0]),
+            soundEnabled = flag(f[1]),
+            sound = f[2].takeIf { it.isNotEmpty() }?.let { runCatching { enumValueOf<ReminderSound>(it) }.getOrNull() },
+            dnd = flag(f[3]),
+            dndStartMinute = minute(f[4], d.dndStartMinute),
+            dndEndMinute = minute(f[5], d.dndEndMinute),
+        )
+    }
+
     private inline fun <reified E : Enum<E>> enumOr(value: String?, default: E): E =
         value?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
 
@@ -141,6 +165,7 @@ class SettingsRepository(context: Context) {
         val dndEnabled = booleanPreferencesKey("dnd_enabled")
         val dndStart = intPreferencesKey("dnd_start_minute")
         val dndEnd = intPreferencesKey("dnd_end_minute")
+        val calendarAlerts = stringSetPreferencesKey("calendar_alerts")
         val animations = booleanPreferencesKey("animations")
         val fullScreen = booleanPreferencesKey("full_screen")
         val autoHideControls = booleanPreferencesKey("auto_hide_controls")
