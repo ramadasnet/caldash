@@ -92,8 +92,8 @@ data class Settings(
 
     fun popupFor(calendarId: Long): Boolean = calendarAlerts[calendarId]?.popup ?: remindersEnabled
 
-    /** Whether any calendar gets reminder popups, globally or through its own override. */
-    val anyPopups: Boolean get() = remindersEnabled || calendarAlerts.values.any { it.popup == true }
+    /** Whether any selected calendar gets reminder popups, globally or through its own override. */
+    val anyPopups: Boolean get() = remindersEnabled || calendarAlerts.any { (id, a) -> a.popup == true && id in selectedCalendarIds }
 
     /** The sound for reminders of [calendarId], or null when they are silent. */
     fun soundFor(calendarId: Long): ReminderSound? {

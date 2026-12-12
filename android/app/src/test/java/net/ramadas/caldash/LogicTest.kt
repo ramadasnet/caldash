@@ -586,9 +586,10 @@ class LogicTest {
         assertEquals(ReminderSound.KALIMBA, s.soundFor(3))
         assertFalse(DoNotDisturb.isActive(night, zone, s, 3))
         assertTrue(DoNotDisturb.isActive(noon, zone, s, 3))
-        // A calendar can have popups while they are off globally.
-        val onlyOne = Settings(remindersEnabled = false).withCalendarAlerts(4, CalendarAlerts(popup = true))
+        // A selected calendar can have popups while they are off globally, while deselected overrides are ignored.
+        val onlyOne = Settings(selectedCalendarIds = setOf(4L), remindersEnabled = false).withCalendarAlerts(4, CalendarAlerts(popup = true))
         assertTrue(onlyOne.anyPopups)
+        assertFalse(onlyOne.copy(selectedCalendarIds = emptySet()).anyPopups)
         assertTrue(onlyOne.popupFor(4))
         assertFalse(onlyOne.popupFor(1))
         // Back to all defaults removes the entry.
