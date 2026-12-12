@@ -182,7 +182,7 @@ struct SettingsView: View {
         card("Event alerts", icon: "bell") {
             Toggle("Event reminders", isOn: $dashboard.preferences.eventAlerts)
             // A calendar can turn its alerts on while they are off globally, and then uses the settings below.
-            if dashboard.preferences.anyEventAlerts {
+            if dashboard.preferences.anyEventAlerts(in: dashboard.chosenCalendars.map(\.id)) {
                 Text("Minutes before an event").font(.subheadline).foregroundStyle(.secondary)
                 Text("Events with their own alerts in Calendar use those instead.")
                     .font(.footnote).foregroundStyle(.secondary)

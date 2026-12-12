@@ -96,8 +96,11 @@ struct Preferences: Codable, Equatable {
 
     func eventAlerts(for source: String) -> Bool { calendarAlerts?[source]?.eventAlerts ?? eventAlerts }
 
-    /// Whether any calendar gets alerts, globally or through its own override.
-    var anyEventAlerts: Bool { eventAlerts || (calendarAlerts ?? [:]).values.contains { $0.eventAlerts == true } }
+    /// Whether any of the chosen calendars `sources` gets alerts, globally or through its own override.
+    /// Overrides of calendars that are no longer chosen are ignored.
+    func anyEventAlerts(in sources: some Sequence<String>) -> Bool {
+        eventAlerts || sources.contains { calendarAlerts?[$0]?.eventAlerts == true }
+    }
 
     /// The sound for alerts of `source`, or nil when they are silent.
     func sound(for source: String) -> ReminderSound? {

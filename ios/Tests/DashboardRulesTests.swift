@@ -124,9 +124,11 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(settings.sound(for: "home"), .chime)
         // A calendar can have alerts while they are off globally.
         settings.eventAlerts = false
-        XCTAssertFalse(settings.anyEventAlerts)
+        XCTAssertFalse(settings.anyEventAlerts(in: ["kids", "work", "home"]))
         settings.setAlerts(CalendarAlerts(eventAlerts: true), for: "work")
-        XCTAssertTrue(settings.anyEventAlerts && settings.eventAlerts(for: "work") && !settings.eventAlerts(for: "home"))
+        XCTAssertTrue(settings.anyEventAlerts(in: ["kids", "work", "home"]) && settings.eventAlerts(for: "work") && !settings.eventAlerts(for: "home"))
+        // Overrides of calendars that are no longer chosen are ignored.
+        XCTAssertFalse(settings.anyEventAlerts(in: ["kids", "home"]))
         // Back to all defaults removes the override.
         settings.setAlerts(CalendarAlerts(), for: "work")
         XCTAssertEqual(settings.calendarAlerts.map { Set($0.keys) }, ["kids"])
