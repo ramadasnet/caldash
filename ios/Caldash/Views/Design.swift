@@ -265,3 +265,20 @@ extension DashboardPage {
         }
     }
 }
+
+extension ReminderSound {
+    var title: LocalizedStringKey {
+        switch self {
+        case .chime: "Chime"
+        case .marimba: "Marimba"
+        case .bell: "Bell"
+        case .bubble: "Bubbles"
+        case .harp: "Harp"
+        case .kalimba: "Kalimba"
+        case .doorbell: "Doorbell"
+        case .twinkle: "Twinkle"
+        case .bowl: "Singing bowl"
+        case .pizzicato: "Pizzicato"
+        }
+    }
+}

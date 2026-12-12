@@ -37,21 +37,6 @@ enum ReminderSound: String, Codable, CaseIterable, Identifiable {
     case chime, marimba, bell, bubble, harp, kalimba, doorbell, twinkle, bowl, pizzicato
     var id: Self { self }
     var file: String { "sound_" + rawValue }
-
-    var title: String {
-        switch self {
-        case .chime: String(localized: "Chime")
-        case .marimba: String(localized: "Marimba")
-        case .bell: String(localized: "Bell")
-        case .bubble: String(localized: "Bubbles")
-        case .harp: String(localized: "Harp")
-        case .kalimba: String(localized: "Kalimba")
-        case .doorbell: String(localized: "Doorbell")
-        case .twinkle: String(localized: "Twinkle")
-        case .bowl: String(localized: "Singing bowl")
-        case .pizzicato: String(localized: "Pizzicato")
-        }
-    }
 }
 
 /// Alert overrides of one calendar. A nil field follows the global setting.
