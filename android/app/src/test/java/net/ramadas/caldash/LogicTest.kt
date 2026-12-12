@@ -554,6 +554,19 @@ class LogicTest {
     }
 
     @Test
+    fun removingQuietHeadRestartsPromotedPopupTimer() {
+        val head = ReminderPlanner.Reminder(event("a", t0, t0 + min(60)), 15, t0 - min(15), shownAt = t0 - min(15))
+        val next = ReminderPlanner.Reminder(event("b", t0, t0 + min(60)).copy(calendarId = 2), 15, t0 - min(15), shownAt = t0 - min(15))
+        val promotedAt = t0 - min(10)
+        val promoted = ReminderPlanner.queue(promotedAt, listOf(head, next), emptyList(), quiet = { it.event.calendarId == 1L })
+        assertEquals(listOf("b@15"), promoted.map { it.id })
+        assertEquals(promotedAt, promoted.first().shownAt)
+        val keptHead = ReminderPlanner.queue(t0 - min(12), listOf(head, next), emptyList(), quiet = { it.event.calendarId == 2L })
+        assertEquals(listOf("a@15"), keptHead.map { it.id })
+        assertEquals(t0 - min(15), keptHead.first().shownAt)
+    }
+
+    @Test
     fun calendarAlertsOverrideTheGlobalSettings() {
         val zone = ZoneId.of("Europe/Lisbon")
         val night = Instant.parse("2026-12-07T23:30:00Z")

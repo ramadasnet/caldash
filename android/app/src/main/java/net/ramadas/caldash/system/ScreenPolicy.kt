@@ -120,7 +120,8 @@ object ReminderPlanner {
      *   long ago); the next one in the queue then gets its own full time on screen.
      */
     fun queue(now: Instant, current: List<Reminder>, due: List<Reminder>, quiet: (Reminder) -> Boolean = { false }): List<Reminder> {
-        val active = current.filter { it.preview || !quiet(it) }
+        val kept = current.filter { it.preview || !quiet(it) }
+        val active = if (kept.firstOrNull()?.id != current.firstOrNull()?.id) kept.showFirst(now) else kept
         // One popup per event: if several offsets fired together (e.g. after doze), keep the latest.
         val fresh = due.filterNot(quiet).groupBy { it.event.key }.values.map { rs -> rs.minBy { it.minutesBefore } }
         var q = if (fresh.isNotEmpty()) fresh.sortedBy { it.event.start }.showFirst(now) else active
