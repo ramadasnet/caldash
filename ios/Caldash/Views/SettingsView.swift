@@ -181,7 +181,8 @@ struct SettingsView: View {
     private var reminders: some View {
         card("Event alerts", icon: "bell") {
             Toggle("Event reminders", isOn: $dashboard.preferences.eventAlerts)
-            if dashboard.preferences.eventAlerts {
+            // A calendar can turn its alerts on while they are off globally, and then uses the settings below.
+            if dashboard.preferences.anyEventAlerts {
                 Text("Minutes before an event").font(.subheadline).foregroundStyle(.secondary)
                 Text("Events with their own alerts in Calendar use those instead.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -209,11 +210,7 @@ struct SettingsView: View {
                 Toggle("Play alert sound", isOn: $dashboard.preferences.alertSound)
                 if dashboard.preferences.alertSound {
                     menuPicker("Sound", selection: $dashboard.preferences.sound) {
-                        Text("Chime").tag(ReminderSound.chime)
-                        Text("Marimba").tag(ReminderSound.marimba)
-                        Text("Bell").tag(ReminderSound.bell)
-                        Text("Bubbles").tag(ReminderSound.bubble)
-                        Text("Harp").tag(ReminderSound.harp)
+                        ForEach(ReminderSound.allCases) { Text($0.title).tag($0) }
                     }
                 }
                 Toggle("Quiet hours", isOn: $dashboard.preferences.quietHours)
@@ -234,6 +231,81 @@ struct SettingsView: View {
                 }.buttonStyle(.glass)
                 Text("iOS Focus settings can silence system notifications.")
                     .font(.footnote).foregroundStyle(.secondary)
+            }
+            if !dashboard.chosenCalendars.isEmpty { calendarAlerts }
+        }
+    }
+
+    /// Chosen calendars; each can override the global alerts, sound or quiet hours.
+    private var calendarAlerts: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Divider()
+            Text("Per calendar").font(.subheadline.weight(.semibold))
+            Text("Change the alerts, sound or quiet hours of a single calendar. Default uses the settings above.")
+                .font(.footnote).foregroundStyle(.secondary)
+            ForEach(dashboard.chosenCalendars) { source in
+                let alerts = Binding {
+                    dashboard.preferences.alerts(for: source.id)
+                } set: {
+                    dashboard.preferences.setAlerts($0, for: source.id)
+                }
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 10) {
+                        menuPicker("Event reminders", selection: alerts.eventAlerts) {
+                            Text("Default").tag(Bool?.none)
+                            Text("On").tag(Bool?.some(true))
+                            Text("Off").tag(Bool?.some(false))
+                        }
+                        menuPicker("Sound", selection: soundChoice(alerts)) {
+                            Text("Default").tag(SoundChoice.standard)
+                            Text("Off").tag(SoundChoice.off)
+                            ForEach(ReminderSound.allCases) { Text($0.title).tag(SoundChoice.sound($0)) }
+                        }
+                        menuPicker("Quiet hours", selection: alerts.quietHours) {
+                            Text("Default").tag(Bool?.none)
+                            Text("Off").tag(Bool?.some(false))
+                            Text("Own hours").tag(Bool?.some(true))
+                        }
+                        if alerts.wrappedValue.quietHours == true {
+                            DatePicker("From", selection: clock(alerts.quietStart), displayedComponents: .hourAndMinute)
+                            DatePicker("Until", selection: clock(alerts.quietEnd), displayedComponents: .hourAndMinute)
+                        }
+                    }
+                    .padding(.top, 6)
+                } label: {
+                    HStack(spacing: 9) {
+                        Circle().fill(Color(rgb: dashboard.color(for: source.id))).frame(width: 12, height: 12)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(source.title)
+                            Text(alerts.wrappedValue.isDefault ? "Default settings" : "Own settings")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private enum SoundChoice: Hashable {
+        case standard, off, sound(ReminderSound)
+    }
+
+    /// Default follows the global sound, Off mutes the calendar, a sound plays only for it (and previews once picked).
+    private func soundChoice(_ alerts: Binding<CalendarAlerts>) -> Binding<SoundChoice> {
+        Binding {
+            switch (alerts.wrappedValue.alertSound, alerts.wrappedValue.sound) {
+            case (nil, _): .standard
+            case (false?, _): .off
+            case (true?, let sound): sound.map(SoundChoice.sound) ?? .standard
+            }
+        } set: { choice in
+            switch choice {
+            case .standard: alerts.wrappedValue.alertSound = nil; alerts.wrappedValue.sound = nil
+            case .off: alerts.wrappedValue.alertSound = false; alerts.wrappedValue.sound = nil
+            case .sound(let sound):
+                alerts.wrappedValue.alertSound = true
+                alerts.wrappedValue.sound = sound
+                dashboard.alerts.preview(sound)
             }
         }
     }

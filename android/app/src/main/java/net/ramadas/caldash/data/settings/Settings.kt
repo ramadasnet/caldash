@@ -20,7 +20,24 @@ enum class LayoutDensity(val spacing: Float) { DEFAULT(1.5f), COMPACT(1f) }
 enum class ClockPosition { ABOVE_DATE, BEFORE_DATE }
 
 enum class ReminderSound(val resName: String) {
-    CHIME("sound_chime"), MARIMBA("sound_marimba"), BELL("sound_bell"), BUBBLE("sound_bubble"), HARP("sound_harp")
+    CHIME("sound_chime"), MARIMBA("sound_marimba"), BELL("sound_bell"), BUBBLE("sound_bubble"), HARP("sound_harp"),
+    KALIMBA("sound_kalimba"), DOORBELL("sound_doorbell"), TWINKLE("sound_twinkle"), BOWL("sound_bowl"), PIZZICATO("sound_pizzicato"),
+}
+
+/**
+ * Reminder overrides of one calendar. A null field follows the global setting.
+ * - [soundEnabled] false mutes the calendar; true plays [sound] (or the global sound when it is null).
+ * - [dnd] false ignores Do not disturb; true uses the calendar's own [dndStartMinute] to [dndEndMinute].
+ */
+data class CalendarAlerts(
+    val popup: Boolean? = null,
+    val soundEnabled: Boolean? = null,
+    val sound: ReminderSound? = null,
+    val dnd: Boolean? = null,
+    val dndStartMinute: Int = Settings.DEFAULT_DND_START,
+    val dndEndMinute: Int = Settings.DEFAULT_DND_END,
+) {
+    val isDefault: Boolean get() = popup == null && soundEnabled == null && dnd == null
 }
 
 data class Settings(
@@ -39,6 +56,8 @@ data class Settings(
     val dndEnabled: Boolean = false,
     val dndStartMinute: Int = DEFAULT_DND_START,
     val dndEndMinute: Int = DEFAULT_DND_END,
+    /** Per calendar overrides of the reminder popup, sound and Do not disturb. */
+    val calendarAlerts: Map<Long, CalendarAlerts> = emptyMap(),
     val animationsEnabled: Boolean = true,
     val fullScreen: Boolean = true,
     /** Hide the header buttons (apps, view, settings) when idle; a touch on the dashboard shows them again. */
@@ -65,6 +84,23 @@ data class Settings(
     val proPurchased: Boolean = false,
     val debugForcePro: Boolean = false,
 ) {
+    fun alertsFor(calendarId: Long): CalendarAlerts = calendarAlerts[calendarId] ?: CalendarAlerts()
+
+    /** Stores [alerts] for [calendarId], dropping it once nothing differs from the global settings. */
+    fun withCalendarAlerts(calendarId: Long, alerts: CalendarAlerts): Settings =
+        copy(calendarAlerts = if (alerts.isDefault) calendarAlerts - calendarId else calendarAlerts + (calendarId to alerts))
+
+    fun popupFor(calendarId: Long): Boolean = calendarAlerts[calendarId]?.popup ?: remindersEnabled
+
+    /** Whether any calendar gets reminder popups, globally or through its own override. */
+    val anyPopups: Boolean get() = remindersEnabled || calendarAlerts.values.any { it.popup == true }
+
+    /** The sound for reminders of [calendarId], or null when they are silent. */
+    fun soundFor(calendarId: Long): ReminderSound? {
+        val o = calendarAlerts[calendarId]
+        return if (o?.soundEnabled ?: reminderSoundEnabled) o?.sound ?: reminderSound else null
+    }
+
     /** Adds a reminder [minutes] before events, unless it is out of range, already there, or the list is full. */
     fun withReminder(minutes: Int): Settings =
         if (minutes !in 1..MAX_REMINDER_MINUTES || minutes in reminderMinutes || reminderMinutes.size >= MAX_REMINDERS) this

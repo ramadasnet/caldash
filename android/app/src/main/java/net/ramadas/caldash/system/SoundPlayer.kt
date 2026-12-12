@@ -17,6 +17,11 @@ class SoundPlayer(private val context: Context) {
             ReminderSound.BELL -> R.raw.sound_bell
             ReminderSound.BUBBLE -> R.raw.sound_bubble
             ReminderSound.HARP -> R.raw.sound_harp
+            ReminderSound.KALIMBA -> R.raw.sound_kalimba
+            ReminderSound.DOORBELL -> R.raw.sound_doorbell
+            ReminderSound.TWINKLE -> R.raw.sound_twinkle
+            ReminderSound.BOWL -> R.raw.sound_bowl
+            ReminderSound.PIZZICATO -> R.raw.sound_pizzicato
         }
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)

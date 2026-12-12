@@ -29,8 +29,9 @@ The sections below cover Android. See the [iOS guide](ios/README.md) for Apple p
   - When "Allow editing events" is on, the event popup shows an **Edit** button. The button opens the device calendar app.
   - When "Allow completing tasks" is on, you can mark a task as done or not done.
 - **Screen control**: Always on, Smart (the default) or Battery saver. See [Screen control](#screen-control).
-- **Event reminder popup**: A large popup that says "XXX starts in N minutes". The defaults are 60, 30 and 5 minutes before an event. You can turn on a sound and choose one of 5 sounds: Chime, Marimba, Bell, Bubbles or Harp. The sounds are synthesized and stored in `res/raw`.
+- **Event reminder popup**: A large popup that says "XXX starts in N minutes". The defaults are 60, 30 and 5 minutes before an event. You can turn on a sound and choose one of 10 sounds: Chime, Marimba, Bell, Bubbles, Harp, Kalimba, Doorbell, Twinkle, Singing bowl or Pizzicato. The sounds are synthesized and stored in `res/raw`.
 - **Do not disturb** (optional, off by default): choose a daily time range, for example 22:00 to 07:00 (a range may cross midnight). During that time, reminders don't pop up, play a sound or wake the screen. The **Show a test reminder** button still works.
+- **Per calendar reminders**: under **Per calendar** in the reminder settings, tap a selected calendar to override the global settings for it. The reminder popup can be Default, On or Off (On works even when the global popup is off). The sound can be Default, Off or any of the 10 sounds. Do not disturb can be Default, Off (reminders of that calendar always come through) or its own hours.
 - **Themes** (dashboard only; Settings always uses Material). Each theme has a light and a dark version that follow the Light / Dark / System setting:
   - **Material** (default): the native Android look.
   - **Glass**: follows Apple's Liquid Glass. Buttons, menus and popups float as Liquid Glass (blur, refraction and light edges) above the calendar, which sits on lighter frosted cards over a soft colour gradient. Uses [Haze](https://github.com/chrisbanes/haze) (Apache License 2.0).

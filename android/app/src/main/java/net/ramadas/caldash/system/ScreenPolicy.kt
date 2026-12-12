@@ -49,6 +49,7 @@ object ScreenPolicy {
      * coordinator reloads its event window (up to [ReminderPlanner.MAX_ALERT_DAYS] ahead) even while
      * the device sleeps in Doze. With reminders on, the rollover is kept even when nothing is due yet,
      * so calendar notifications on later days are still picked up.
+     * Only [reminderEvents] (events of calendars with reminder popups) get reminder alarms.
      * Reminders falling in [quiet] hours (Do not disturb) are dropped anyway, so they get no alarm.
      */
     fun nextAlarm(
@@ -58,11 +59,12 @@ object ScreenPolicy {
         events: List<CalendarEvent>,
         remindersEnabled: Boolean,
         reminderMinutes: List<Int>,
-        quiet: (Instant) -> Boolean = { false },
+        quiet: (ReminderPlanner.Reminder) -> Boolean = { false },
+        reminderEvents: List<CalendarEvent> = events,
     ): Instant? {
         if (mode == ScreenMode.ALWAYS_ON && !remindersEnabled) return null
         val nextWake = nextWake(now, mode, events)
-        val nextReminder = if (remindersEnabled) ReminderPlanner.next(now, events, reminderMinutes, quiet) else null
+        val nextReminder = if (remindersEnabled) ReminderPlanner.next(now, reminderEvents, reminderMinutes, quiet) else null
         val rollover = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
         return listOfNotNull(nextWake, nextReminder, rollover).minOrNull()
     }
@@ -104,22 +106,23 @@ object ReminderPlanner {
             .sortedBy { it.event.start }
             .toList()
 
-    /** Next reminder trigger after [now], skipping those that fall in [quiet] hours. */
-    fun next(now: Instant, events: List<CalendarEvent>, offsets: List<Int>, quiet: (Instant) -> Boolean = { false }): Instant? =
-        all(events, offsets).map { it.triggerAt }.filter { it.isAfter(now) && !quiet(it) }.minOrNull()
+    /** Next reminder trigger after [now], skipping those that fall in [quiet] hours at their trigger time. */
+    fun next(now: Instant, events: List<CalendarEvent>, offsets: List<Int>, quiet: (Reminder) -> Boolean = { false }): Instant? =
+        all(events, offsets).filter { it.triggerAt.isAfter(now) && !quiet(it) }.map { it.triggerAt }.minOrNull()
 
     /**
      * The popup queue after time passes or new reminders fire. Only the first reminder is on screen.
      * - Newly [due] reminders replace the whole queue, so a popup closes as soon as the next one fires.
      *   Each event gets at most one popup.
-     * - During [quiet] hours (Do not disturb), real reminders are cleared while manual preview popups stay until timeout.
+     * - Real reminders in [quiet] hours right now (Do not disturb of their calendar) are cleared or not shown,
+     *   while manual preview popups stay until timeout.
      * - The popup on screen closes [POPUP_TIMEOUT] after it appeared (or once its event started that
      *   long ago); the next one in the queue then gets its own full time on screen.
      */
-    fun queue(now: Instant, current: List<Reminder>, due: List<Reminder>, quiet: Boolean = false): List<Reminder> {
-        val active = if (quiet) current.filter { it.preview } else current
+    fun queue(now: Instant, current: List<Reminder>, due: List<Reminder>, quiet: (Reminder) -> Boolean = { false }): List<Reminder> {
+        val active = current.filter { it.preview || !quiet(it) }
         // One popup per event: if several offsets fired together (e.g. after doze), keep the latest.
-        val fresh = if (quiet) emptyList() else due.groupBy { it.event.key }.values.map { rs -> rs.minBy { it.minutesBefore } }
+        val fresh = due.filterNot(quiet).groupBy { it.event.key }.values.map { rs -> rs.minBy { it.minutesBefore } }
         var q = if (fresh.isNotEmpty()) fresh.sortedBy { it.event.start }.showFirst(now) else active
         while (q.isNotEmpty() && !now.isBefore(expiry(q.first()))) q = q.drop(1).showFirst(now)
         return q
@@ -151,9 +154,12 @@ object DoNotDisturb {
         else -> minuteOfDay >= startMinute || minuteOfDay < endMinute
     }
 
-    fun isActive(now: Instant, zone: ZoneId, s: Settings): Boolean {
-        if (!s.dndEnabled) return false
+    /** Whether [now] is in the quiet hours of [calendarId]: its own override, or the global setting when it has none. */
+    fun isActive(now: Instant, zone: ZoneId, s: Settings, calendarId: Long? = null): Boolean {
+        val own = calendarId?.let { s.calendarAlerts[it] }?.takeIf { it.dnd != null }
+        if (!(own?.dnd ?: s.dndEnabled)) return false
         val t = now.atZone(zone).toLocalTime()
-        return isActive(t.hour * 60 + t.minute, s.dndStartMinute, s.dndEndMinute)
+        return if (own != null) isActive(t.hour * 60 + t.minute, own.dndStartMinute, own.dndEndMinute)
+        else isActive(t.hour * 60 + t.minute, s.dndStartMinute, s.dndEndMinute)
     }
 }

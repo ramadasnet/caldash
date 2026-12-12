@@ -172,7 +172,7 @@ struct DetailView: View {
 
     /// The event's own alerts or, when it has none, the Caldash lead times (only while event alerts are on).
     @ViewBuilder private func alerts(_ event: DayEntry) -> some View {
-        let defaults = dashboard.preferences.eventAlerts ? dashboard.preferences.leadTimes.filter { $0 > 0 } : []
+        let defaults = dashboard.preferences.eventAlerts(for: event.sourceID) ? dashboard.preferences.leadTimes.filter { $0 > 0 } : []
         let minutes = event.alertMinutes.isEmpty ? defaults : event.alertMinutes
         if !minutes.isEmpty {
             Label {

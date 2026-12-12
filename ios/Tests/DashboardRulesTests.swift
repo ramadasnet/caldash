@@ -108,6 +108,34 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(plan.triggers(after: date(14, 19), calendar: calendar).map(\.title), ["breakfast", "breakfast", "breakfast"])
     }
 
+    func testCalendarAlertsOverrideGlobalSettings() throws {
+        var settings = Preferences()
+        settings.quietHours = true
+        settings.alertSound = true
+        settings.setAlerts(CalendarAlerts(alertSound: true, sound: .kalimba, quietHours: false), for: "kids")
+        settings.setAlerts(CalendarAlerts(eventAlerts: false), for: "work")
+        let kids = DayEntry(id: "kids", sourceID: "kids", title: "Kids", start: date(15, 6), end: date(15, 7), allDay: false)
+        let work = DayEntry(id: "work", sourceID: "work", title: "Work", start: date(15, 10), end: date(15, 11), allDay: false)
+        let home = event("home", start: date(15, 6), end: date(15, 7))
+        let alerts = AlertPlan(events: [kids, work, home], preferences: settings).triggers(after: date(15, 4), calendar: calendar)
+        // Kids ignores the global quiet hours with its own sound, work has no alerts, home stays quiet before 7:00.
+        XCTAssertEqual(alerts.map(\.id), ["caldash.event.kids.60", "caldash.event.kids.30", "caldash.event.kids.5"])
+        XCTAssertEqual(Set(alerts.map(\.sound)), [.kalimba])
+        XCTAssertEqual(settings.sound(for: "home"), .chime)
+        // A calendar can have alerts while they are off globally.
+        settings.eventAlerts = false
+        XCTAssertFalse(settings.anyEventAlerts)
+        settings.setAlerts(CalendarAlerts(eventAlerts: true), for: "work")
+        XCTAssertTrue(settings.anyEventAlerts && settings.eventAlerts(for: "work") && !settings.eventAlerts(for: "home"))
+        // Back to all defaults removes the override.
+        settings.setAlerts(CalendarAlerts(), for: "work")
+        XCTAssertEqual(settings.calendarAlerts.map { Set($0.keys) }, ["kids"])
+        // Settings saved before per-calendar alerts still decode.
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Preferences())) as! [String: Any]
+        old.removeValue(forKey: "calendarAlerts")
+        XCTAssertNoThrow(try JSONDecoder().decode(Preferences.self, from: JSONSerialization.data(withJSONObject: old)))
+    }
+
     func testEventAlertsReplaceLeadTimes() {
         var own = event("own", start: date(15, 10), end: date(15, 11))
         own.alertMinutes = [10, 0]

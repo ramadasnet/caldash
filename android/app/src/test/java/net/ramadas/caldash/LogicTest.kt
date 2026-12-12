@@ -8,6 +8,8 @@ import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.weather.WeatherParser
 import net.ramadas.caldash.data.weather.WeatherSchedule
 import net.ramadas.caldash.data.weather.WeatherSigner
+import net.ramadas.caldash.data.settings.CalendarAlerts
+import net.ramadas.caldash.data.settings.ReminderSound
 import net.ramadas.caldash.data.settings.Settings
 import net.ramadas.caldash.system.DoNotDisturb
 import net.ramadas.caldash.system.ReminderPlanner
@@ -514,7 +516,7 @@ class LogicTest {
     fun nextAlarmSkipsRemindersInQuietHours() {
         val now = at(14, 0, dec7)
         val e = listOf(timed(at(16, 0, dec7), at(17, 0, dec7)))
-        val quietAround1555: (Instant) -> Boolean = { !it.isBefore(at(15, 50, dec7)) && it.isBefore(at(16, 0, dec7)) }
+        val quietAround1555: (ReminderPlanner.Reminder) -> Boolean = { !it.triggerAt.isBefore(at(15, 50, dec7)) && it.triggerAt.isBefore(at(16, 0, dec7)) }
         // Battery saver wakes at 15:59; the 5-minute reminder at 15:55 is quiet, so no alarm for it.
         assertEquals(at(15, 55, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.BATTERY_SAVER, e, true, listOf(5)))
         assertEquals(at(15, 59, dec7), ScreenPolicy.nextAlarm(now, zone, ScreenMode.BATTERY_SAVER, e, true, listOf(5), quietAround1555))
@@ -538,9 +540,46 @@ class LogicTest {
     fun doNotDisturbClearsRealRemindersButKeepsPreview() {
         val real = ReminderPlanner.Reminder(event("real", t0, t0 + min(60)), 5, t0 - min(5))
         val preview = ReminderPlanner.Reminder(event("preview-1", t0, t0 + min(60)), 5, t0 - min(5), preview = true)
-        assertTrue(ReminderPlanner.queue(t0 - min(4), listOf(real), emptyList(), quiet = true).isEmpty())
-        assertEquals(listOf(preview), ReminderPlanner.queue(t0 - min(4), listOf(preview), emptyList(), quiet = true))
-        assertTrue(ReminderPlanner.queue(t0, listOf(preview), emptyList(), quiet = true).isEmpty())
+        assertTrue(ReminderPlanner.queue(t0 - min(4), listOf(real), emptyList(), quiet = { true }).isEmpty())
+        assertEquals(listOf(preview), ReminderPlanner.queue(t0 - min(4), listOf(preview), emptyList(), quiet = { true }))
+        assertTrue(ReminderPlanner.queue(t0, listOf(preview), emptyList(), quiet = { true }).isEmpty())
+    }
+
+    @Test
+    fun quietHoursApplyPerCalendar() {
+        val quietCal = ReminderPlanner.Reminder(event("a", t0, t0 + min(60)), 5, t0 - min(5))
+        val loudCal = ReminderPlanner.Reminder(event("b", t0, t0 + min(60)).copy(calendarId = 2), 5, t0 - min(5))
+        val q = ReminderPlanner.queue(t0 - min(5), emptyList(), listOf(quietCal, loudCal), quiet = { it.event.calendarId == 1L })
+        assertEquals(listOf("b@5"), q.map { it.id })
+    }
+
+    @Test
+    fun calendarAlertsOverrideTheGlobalSettings() {
+        val zone = ZoneId.of("Europe/Lisbon")
+        val night = Instant.parse("2026-12-07T23:30:00Z")
+        val noon = Instant.parse("2026-12-07T12:30:00Z")
+        val s = Settings(dndEnabled = true, reminderSoundEnabled = true, reminderSound = ReminderSound.BELL)
+            .withCalendarAlerts(2, CalendarAlerts(popup = false, soundEnabled = false, dnd = false))
+            .withCalendarAlerts(3, CalendarAlerts(soundEnabled = true, sound = ReminderSound.KALIMBA, dnd = true, dndStartMinute = 12 * 60, dndEndMinute = 13 * 60))
+        // Calendar 1 has no overrides and follows the global settings.
+        assertTrue(s.popupFor(1))
+        assertEquals(ReminderSound.BELL, s.soundFor(1))
+        assertTrue(DoNotDisturb.isActive(night, zone, s, 1))
+        // Calendar 2 has no popups, no sound and ignores Do not disturb.
+        assertFalse(s.popupFor(2))
+        assertNull(s.soundFor(2))
+        assertFalse(DoNotDisturb.isActive(night, zone, s, 2))
+        // Calendar 3 has its own sound and quiet hours.
+        assertEquals(ReminderSound.KALIMBA, s.soundFor(3))
+        assertFalse(DoNotDisturb.isActive(night, zone, s, 3))
+        assertTrue(DoNotDisturb.isActive(noon, zone, s, 3))
+        // A calendar can have popups while they are off globally.
+        val onlyOne = Settings(remindersEnabled = false).withCalendarAlerts(4, CalendarAlerts(popup = true))
+        assertTrue(onlyOne.anyPopups)
+        assertTrue(onlyOne.popupFor(4))
+        assertFalse(onlyOne.popupFor(1))
+        // Back to all defaults removes the entry.
+        assertTrue(s.withCalendarAlerts(2, CalendarAlerts()).calendarAlerts.keys == setOf(3L))
     }
 
     @Test

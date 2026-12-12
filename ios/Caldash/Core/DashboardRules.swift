@@ -145,10 +145,14 @@ enum DashboardRules {
         }
     }
 
-    static func isQuiet(_ date: Date, preferences: Preferences, calendar: Calendar) -> Bool {
-        guard preferences.quietHours else { return false }
-        let start = preferences.quietStart
-        let end = preferences.quietEnd
+    /// Quiet hours of `source`: its own override, or the global setting when it has none.
+    static func isQuiet(_ date: Date, preferences: Preferences, calendar: Calendar, source: String? = nil) -> Bool {
+        let own = source.flatMap { preferences.calendarAlerts?[$0] }
+        guard own?.quietHours ?? preferences.quietHours else { return false }
+        // Reaching here with an override means the calendar has its own hours.
+        let custom = own?.quietHours ?? false
+        let start = custom ? own?.quietStart ?? preferences.quietStart : preferences.quietStart
+        let end = custom ? own?.quietEnd ?? preferences.quietEnd : preferences.quietEnd
         let minute = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
         if start == end { return true }
         return start < end ? (start..<end).contains(minute) : minute >= start || minute < end

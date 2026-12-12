@@ -35,7 +35,7 @@ For the App Store, configure a non-consumable in-app purchase named `caldash_pro
 | Event and task detail popups and editing | SwiftUI detail sheets and Apple’s EventKit event editor; optional device Reminders completion |
 | Glass, Material, Starlight, Paper | Default Liquid Glass, Classic (opaque iOS grouped surfaces) instead of Material, Starlight (rounded type, solid chips) and Paper (ink outlines, grain, no animation); Settings stays Glass |
 | Dashboard spacing, type size, clock and auto-hide settings | Available, with a Reduce Motion override and locale-aware dates/times |
-| Event countdown popup, sound and do not disturb | Foreground alerts, five sounds and quiet hours; optional system notifications for the next scheduled alerts, subject to iOS Focus and delivery limits |
+| Event countdown popup, sound and do not disturb | Foreground alerts, ten sounds and quiet hours, each overridable per calendar; optional system notifications for the next scheduled alerts, subject to iOS Focus and delivery limits |
 | Always on, Smart, Battery saver | Foreground idle-timer controls using the same event and touch windows |
 | Current conditions and six-day forecast | Apple WeatherKit with coarse location, cache, Celsius/Fahrenheit and Apple Weather attribution |
 | Free tier, PRO and trial | One calendar and one list on the free tier; StoreKit non-consumable and verified App Store acquisition date for the trial |
