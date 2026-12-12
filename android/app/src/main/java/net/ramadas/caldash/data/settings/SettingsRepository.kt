@@ -56,6 +56,9 @@ class SettingsRepository(context: Context) {
             fullScreen = this[K.fullScreen] ?: d.fullScreen,
             autoHideControls = this[K.autoHideControls] ?: d.autoHideControls,
             selectedLauncherApps = this[K.launcherApps] ?: d.selectedLauncherApps,
+            autoAnswerEnabled = this[K.autoAnswer] ?: d.autoAnswerEnabled,
+            autoAnswerDelaySeconds = this[K.autoAnswerDelay]?.takeIf { it in Settings.AUTO_ANSWER_DELAYS } ?: d.autoAnswerDelaySeconds,
+            autoAnswerCallers = this[K.autoAnswerCallers] ?: d.autoAnswerCallers,
             weatherEnabled = this[K.weather] ?: d.weatherEnabled,
             temperatureUnit = enumOr(this[K.tempUnit], d.temperatureUnit),
             defaultView = enumOr(this[K.defaultView], d.defaultView),
@@ -102,6 +105,9 @@ class SettingsRepository(context: Context) {
         put(K.fullScreen, Settings::fullScreen) { it }
         put(K.autoHideControls, Settings::autoHideControls) { it }
         put(K.launcherApps, Settings::selectedLauncherApps) { it }
+        put(K.autoAnswer, Settings::autoAnswerEnabled) { it }
+        put(K.autoAnswerDelay, Settings::autoAnswerDelaySeconds) { it }
+        put(K.autoAnswerCallers, Settings::autoAnswerCallers) { it }
         put(K.weather, Settings::weatherEnabled) { it }
         put(K.tempUnit, Settings::temperatureUnit) { it.name }
         put(K.defaultView, Settings::defaultView) { it.name }
@@ -170,6 +176,9 @@ class SettingsRepository(context: Context) {
         val fullScreen = booleanPreferencesKey("full_screen")
         val autoHideControls = booleanPreferencesKey("auto_hide_controls")
         val launcherApps = stringSetPreferencesKey("launcher_apps")
+        val autoAnswer = booleanPreferencesKey("auto_answer")
+        val autoAnswerDelay = intPreferencesKey("auto_answer_delay_seconds")
+        val autoAnswerCallers = stringSetPreferencesKey("auto_answer_callers")
         val weather = booleanPreferencesKey("weather")
         val tempUnit = stringPreferencesKey("temp_unit")
         val defaultView = stringPreferencesKey("default_view")

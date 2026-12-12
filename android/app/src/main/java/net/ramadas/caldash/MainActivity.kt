@@ -45,6 +45,8 @@ import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.settings.ReminderSound
 import net.ramadas.caldash.data.tasks.GoogleTasksAuth
 import net.ramadas.caldash.data.tasks.OpenTasksSource
+import net.ramadas.caldash.system.CallAutoAnswerService
+import net.ramadas.caldash.system.PhoneAutoAnswerReceiver
 import net.ramadas.caldash.ui.CaldashRoot
 import net.ramadas.caldash.ui.DashboardViewModel
 import net.ramadas.caldash.ui.components.Formats
@@ -166,6 +168,9 @@ class MainActivity : ComponentActivity() {
             calendarPermission = granted(Manifest.permission.READ_CALENDAR),
             locationPermission = granted(Manifest.permission.ACCESS_COARSE_LOCATION),
             notificationPermission = Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS),
+            callNotificationAccess = CallAutoAnswerService.hasAccess(this),
+            canMakePhoneCalls = packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+            phoneCallPermissions = PhoneAutoAnswerReceiver.hasPermissions(this),
             screenOffAllowed = container.screenWaker.canTurnOff(),
             homeEnabled = container.launcher.isHomeAliasEnabled(),
             isDefaultHome = container.launcher.isDefaultHome(),
@@ -235,6 +240,12 @@ class MainActivity : ComponentActivity() {
         override fun requestNotificationPermission() {
             if (Build.VERSION.SDK_INT >= 33) multiPermission.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
         }
+
+        override fun openCallNotificationSettings() {
+            runCatching { startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        }
+
+        override fun requestPhoneCallPermissions() = multiPermission.launch(PhoneAutoAnswerReceiver.permissions)
 
         override fun connectGoogleTasks() {
             val current = container.settings.value?.googleTasksAccount?.takeIf { it.isNotBlank() }
