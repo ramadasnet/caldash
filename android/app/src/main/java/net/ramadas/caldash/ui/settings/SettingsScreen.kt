@@ -727,21 +727,21 @@ private fun CalendarAlertsList(settings: Settings, calendars: List<CalendarInfo>
                 Icon(if (editing == cal.id) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = c.textSecondary)
             }
             AnimatedVisibility(editing == cal.id, enter = expandVertically(), exit = shrinkVertically()) {
-                CalendarAlertsEditor(alerts, actions) { a -> onUpdate { it.withCalendarAlerts(cal.id, a) } }
+                CalendarAlertsEditor(alerts, actions) { update -> onUpdate { it.withCalendarAlerts(cal.id, update(it.alertsFor(cal.id))) } }
             }
         }
     }
 }
 
 @Composable
-private fun CalendarAlertsEditor(alerts: CalendarAlerts, actions: SettingsActions, onChange: (CalendarAlerts) -> Unit) {
+private fun CalendarAlertsEditor(alerts: CalendarAlerts, actions: SettingsActions, onChange: ((CalendarAlerts) -> CalendarAlerts) -> Unit) {
     val c = Caldash.colors
     val default = stringResource(R.string.alerts_default)
     val on = stringResource(R.string.alerts_on)
     val off = stringResource(R.string.alerts_off)
     Column(Modifier.padding(start = 28.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.reminder_popup), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-        ChoiceRow(listOf(null to default, true to on, false to off), alerts.popup) { v -> onChange(alerts.copy(popup = v)) }
+        ChoiceRow(listOf(null to default, true to on, false to off), alerts.popup) { v -> onChange { it.copy(popup = v) } }
 
         // Default follows the global sound, Off mutes this calendar, a sound plays only for this calendar.
         Text(stringResource(R.string.reminder_sound), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
@@ -751,17 +751,17 @@ private fun CalendarAlertsEditor(alerts: CalendarAlerts, actions: SettingsAction
             soundChoice,
         ) { v ->
             when (v) {
-                is ReminderSound -> { onChange(alerts.copy(soundEnabled = true, sound = v)); actions.previewSound(v) }
-                else -> onChange(alerts.copy(soundEnabled = v as Boolean?, sound = null))
+                is ReminderSound -> { onChange { it.copy(soundEnabled = true, sound = v) }; actions.previewSound(v) }
+                else -> onChange { it.copy(soundEnabled = v as Boolean?, sound = null) }
             }
         }
 
         Text(stringResource(R.string.dnd), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
-        ChoiceRow(listOf(null to default, false to off, true to stringResource(R.string.dnd_own_hours)), alerts.dnd) { v -> onChange(alerts.copy(dnd = v)) }
+        ChoiceRow(listOf(null to default, false to off, true to stringResource(R.string.dnd_own_hours)), alerts.dnd) { v -> onChange { it.copy(dnd = v) } }
         if (alerts.dnd == true) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TimeField(stringResource(R.string.dnd_from), alerts.dndStartMinute) { m -> onChange(alerts.copy(dndStartMinute = m)) }
-                TimeField(stringResource(R.string.dnd_until), alerts.dndEndMinute) { m -> onChange(alerts.copy(dndEndMinute = m)) }
+                TimeField(stringResource(R.string.dnd_from), alerts.dndStartMinute) { m -> onChange { it.copy(dndStartMinute = m) } }
+                TimeField(stringResource(R.string.dnd_until), alerts.dndEndMinute) { m -> onChange { it.copy(dndEndMinute = m) } }
             }
         }
     }
