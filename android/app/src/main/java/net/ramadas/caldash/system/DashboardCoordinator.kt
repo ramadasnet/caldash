@@ -184,8 +184,8 @@ class DashboardCoordinator(
             waker.wakeScreen()
             lastInteraction = now
             _keepScreenOn.value = true
-            // The popup on screen is the first of the new reminders; its calendar picks the sound.
-            _reminders.value.firstOrNull()?.let { s.soundFor(it.event.calendarId) }?.let(sounds::play)
+            // Play the first arriving reminder's sound so a muted popup on screen does not silence another due with it.
+            _reminders.value.firstNotNullOfOrNull { s.soundFor(it.event.calendarId) }?.let(sounds::play)
             if (!activityVisible) due.forEach { notify(it) }
         }
 
