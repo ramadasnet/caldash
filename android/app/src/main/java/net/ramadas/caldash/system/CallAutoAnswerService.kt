@@ -92,7 +92,10 @@ class CallAutoAnswerService : NotificationListenerService() {
         val caller = BundleCompat.getParcelable(extras, Notification.EXTRA_CALL_PERSON, Person::class.java)
         val people = BundleCompat.getParcelableArrayList(extras, Notification.EXTRA_PEOPLE_LIST, Person::class.java)
         return CallMatching.callerAllowed(
-            settings.autoAnswerCallers, caller?.name, caller?.uri, extras.getCharSequence(Notification.EXTRA_TITLE),
+            settings.autoAnswerCallers,
+            packageName,
+            names = listOf(caller?.name, extras.getCharSequence(Notification.EXTRA_TITLE)),
+            callerUri = caller?.uri,
             peopleUris = people.orEmpty().map { it.uri },
         )
     }

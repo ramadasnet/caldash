@@ -27,15 +27,31 @@ internal object CallMatching {
     fun answerActionIndex(labels: List<CharSequence?>): Int =
         labels.indexOfFirst { it?.toString()?.trim()?.lowercase(Locale.ROOT) in answerLabels }
 
-    fun callerAllowed(allowlist: Set<String>, vararg callers: CharSequence?, peopleUris: List<String?> = emptyList()): Boolean {
-        val listedNumber = peopleUris.singleOrNull()?.takeIf { it.startsWith("tel:", ignoreCase = true) }
-        return allowlist.isEmpty() || (callers.asSequence() + listedNumber).filterNotNull().any { caller ->
-            val value = stripFormatting(caller.toString())
-            allowlist.any { entry ->
-                val allowed = stripFormatting(entry)
-                val number = phoneNumber(allowed)
-                value.isNotEmpty() && (value.equals(allowed, ignoreCase = true) || (number != null && phoneNumber(value) == number))
-            }
+    /** Apps where any account can call and choose its own display name, so names don't identify a caller. */
+    private val untrustedNameApps = setOf("org.telegram.messenger", "org.telegram.messenger.web")
+
+    /**
+     * Phone-number entries match only `tel:` URIs the calling app attaches (the caller person, or the only person
+     * in the notification's people list), never free-text names, which a caller can set to any number. Other
+     * entries match the caller's display names or app-provided URIs exactly, except in [untrustedNameApps].
+     */
+    fun callerAllowed(
+        allowlist: Set<String>,
+        packageName: String,
+        names: List<CharSequence?>,
+        callerUri: String?,
+        peopleUris: List<String?> = emptyList(),
+    ): Boolean {
+        if (allowlist.isEmpty()) return true
+        val uris = listOfNotNull(callerUri, peopleUris.singleOrNull())
+        val numbers = uris.filter { stripFormatting(it).startsWith("tel:", ignoreCase = true) }.mapNotNull(::phoneNumber).toSet()
+        val labels = (uris + if (packageName in untrustedNameApps) emptyList() else names.filterNotNull())
+            .map { stripFormatting(it.toString()) }
+            .filter { it.isNotEmpty() }
+        return allowlist.any { entry ->
+            val allowed = stripFormatting(entry)
+            val number = phoneNumber(allowed)
+            if (number != null) number in numbers else allowed.isNotEmpty() && labels.any { it.equals(allowed, ignoreCase = true) }
         }
     }
 

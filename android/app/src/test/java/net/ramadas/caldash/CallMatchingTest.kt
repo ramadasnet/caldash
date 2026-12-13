@@ -37,26 +37,48 @@ class CallMatchingTest {
     }
 
     @Test
-    fun matchesWholeCallerNamesAndFormattedPhoneNumbers() {
+    fun matchesWholeCallerNamesAndVerifiedPhoneNumbers() {
         val callers = setOf("Alice", "+1 (555) 123-4567")
-        assertTrue(CallMatching.callerAllowed(emptySet(), null))
-        assertTrue(CallMatching.callerAllowed(callers, null, " alice "))
-        assertTrue(CallMatching.callerAllowed(callers, "tel:+15551234567"))
-        assertTrue(CallMatching.callerAllowed(callers, "tel:%2B15551234567"))
-        assertTrue(CallMatching.callerAllowed(callers, "TEL:%2B1%20555-123-4567"))
-        assertTrue(CallMatching.callerAllowed(callers, "\u202A+1\u00A0555-123-4567\u202C"))
-        assertTrue(CallMatching.callerAllowed(callers, "\u200EAlice\u200E"))
-        assertFalse(CallMatching.callerAllowed(callers, null, "Alice Smith", "1234567"))
-        assertFalse(CallMatching.callerAllowed(callers, null))
+        assertTrue(allowed(emptySet(), WHATSAPP))
+        assertTrue(allowed(callers, WHATSAPP, names = listOf(null, " alice ")))
+        assertTrue(allowed(callers, WHATSAPP, names = listOf("\u200EAlice\u200E")))
+        assertTrue(allowed(callers, WHATSAPP, uri = "tel:+15551234567"))
+        assertTrue(allowed(callers, WHATSAPP, uri = "tel:%2B15551234567"))
+        assertTrue(allowed(callers, WHATSAPP, uri = "TEL:%2B1%20555-123-4567"))
+        assertTrue(allowed(callers, WHATSAPP, uri = "\u202Atel:+1\u00A0555-123-4567\u202C"))
+        assertFalse(allowed(callers, WHATSAPP, names = listOf("Alice Smith", "1234567")))
+        assertFalse(allowed(callers, WHATSAPP))
     }
 
     @Test
-    fun matchesTelegramNumberWhenOnlyTheNotificationPeopleListContainsIt() {
+    fun phoneNumberEntriesIgnoreDisplayNames() {
+        val callers = setOf("+1 (555) 123-4567")
+        assertFalse(allowed(callers, WHATSAPP, names = listOf("+1 555 123 4567", "tel:+15551234567")))
+        assertFalse(allowed(callers, SIGNAL, names = listOf("+15551234567"), uri = "tel:+15550000000"))
+        assertFalse(allowed(callers, WHATSAPP, uri = "mailto:+15551234567"))
+    }
+
+    @Test
+    fun telegramIgnoresDisplayNamesAndNeedsANumber() {
+        assertFalse(allowed(setOf("Alice"), TELEGRAM, names = listOf("Alice", "Alice")))
+        assertFalse(allowed(setOf("Alice"), TELEGRAM, names = listOf("Alice"), people = listOf("tel:15551234567")))
         val callers = setOf("1 (555) 123-4567")
-        assertFalse(CallMatching.callerAllowed(callers, "Alice", null, "Alice"))
-        assertTrue(CallMatching.callerAllowed(callers, "Alice", null, "Alice", peopleUris = listOf("tel:15551234567")))
-        assertFalse(CallMatching.callerAllowed(
-            callers, "Alice", null, "Alice", peopleUris = listOf("tel:15551234567", "tel:15551230000"),
-        ))
+        assertFalse(allowed(callers, TELEGRAM, names = listOf("Alice", "1 (555) 123-4567")))
+        assertTrue(allowed(callers, TELEGRAM, names = listOf("Alice"), people = listOf("tel:15551234567")))
+        assertFalse(allowed(callers, TELEGRAM, people = listOf("tel:15551234567", "tel:15551230000")))
+    }
+
+    private fun allowed(
+        callers: Set<String>,
+        packageName: String,
+        names: List<CharSequence?> = emptyList(),
+        uri: String? = null,
+        people: List<String?> = emptyList(),
+    ) = CallMatching.callerAllowed(callers, packageName, names, uri, people)
+
+    private companion object {
+        const val WHATSAPP = "com.whatsapp"
+        const val SIGNAL = "org.thoughtcrime.securesms"
+        const val TELEGRAM = "org.telegram.messenger"
     }
 }
