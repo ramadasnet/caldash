@@ -2,6 +2,10 @@ name: iOS Simulator
 
 on:
   push:
+    # Path filters are not applied to tag pushes. Listing branches keeps a Play
+    # release tag from starting an iOS build. "**" still matches every branch.
+    branches:
+      - "**"
     paths:
       - "ios/**"
       - ".github/workflows/ios.yml"

@@ -163,9 +163,9 @@ Relative paths for the keystore and Play service-account file are resolved from 
 
 If the four signing properties are absent, `bundleRelease` still assembles an unsigned bundle, so a development machine can build a release without the upload key. Do not commit the keystore or the service-account JSON. `*.p12` and `*.jks` are git-ignored.
 
-[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. The default track is `internal`, and publishing uploads an Android App Bundle. Store listing text lives in `android/app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `en-GB/default.txt` and `de-DE/default.txt` under `android/app/src/main/play/release-notes/` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` when one track needs different notes.
+[Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher) 4.1.2 publishes the app. It supports Android Gradle Plugin 9 and Gradle 9. A local `publishBundle` uses the `internal` track unless you pass `--track`. The publish workflow uploads to open testing (`beta`). Publishing uploads an Android App Bundle. Store listing text lives in `android/app/src/main/play/` (default language `en-GB`, matching the listing already on Play). Graphics folders are intentionally absent. Release notes for each upload are `en-GB/default.txt` and `de-DE/default.txt` under `android/app/src/main/play/release-notes/` (Play's limit is 500 characters). Replace those files for a release, or add `<track>.txt` (for example `beta.txt`) when one track needs different notes. Open testing uses `beta.txt` when that file exists, and `default.txt` otherwise.
 
-When `caldash.play.serviceAccountFile` is set, `resolutionStrategy` is `AUTO`. Publishing then sets `versionCode` to one higher than the highest code already on any track, so each upload is newer than what Play has. That replaces the git `versionCode` for the upload. Without the service account, `bundleRelease` keeps the git `versionCode` (the first-parent commit count, or `caldash.versionCode`) and does not call Play. The publish workflow checks out full history, because a shallow clone cannot compute that count, and it sets the service-account secret, so a tag publish uses `AUTO`.
+When `caldash.play.serviceAccountFile` is set, `resolutionStrategy` is `AUTO`. Publishing then sets `versionCode` to one higher than the highest code already on any track, so each upload is newer than what Play has. That replaces the git `versionCode` for the upload. Without the service account, `bundleRelease` keeps the git `versionCode` (the first-parent commit count, or `caldash.versionCode`) and does not call Play. The publish workflow checks out full history, because a shallow clone cannot compute that count, and it sets the service-account secret, so a master publish uses `AUTO`.
 
 R8 minification is on for release. AGP packs `mapping.txt` into the bundle, and Play reads that mapping when the bundle is published. GPP does not upload a separate mapping file for an app bundle.
 
@@ -174,14 +174,18 @@ From the repository root:
 ```sh
 cd android
 ./gradlew :app:bundleRelease     # build the AAB (app/build/outputs/bundle/release)
-./gradlew :app:publishBundle     # upload it; add --track alpha|beta|production to leave internal
+./gradlew :app:publishBundle     # local upload to internal; CI uses --track beta
 ./gradlew :app:publishListing    # upload the text listing under app/src/main/play
 ./gradlew :app:promoteArtifact   # e.g. --from-track internal --promote-track beta
 ```
 
 For a new app, the first AAB has to be uploaded manually in Play Console. The Play Developer API cannot register an app that has never had an artifact. After that, Gradle can publish once a service account with access to the app is invited in Play Console.
 
-Pushing a tag that matches `v*` runs `.github/workflows/publish.yml` on JDK 21. It runs `:app:testDebugUnitTest`, then publishes a signed bundle to the internal track. `workflow_dispatch` can target `internal`, `alpha`, `beta` or `production`. The workflow reads these repository secrets, and none of them belong in the repo:
+A push to `master` that changes `android/**` or `.github/workflows/publish.yml` runs `.github/workflows/publish.yml` on JDK 21. Doc-only and iOS-only pushes do not. The workflow runs `:app:testDebugUnitTest`, then publishes a signed bundle to open testing (`beta`). After that upload succeeds, it pushes an annotated tag `v<versionName>-<versionCode>`, for example `v1.3.26346-21` (`versionName` `1.<featureCount>.<YY><DDD>` from the HEAD commit date, `versionCode` the first-parent commit count). The tag job's token has `contents: write` so that push is allowed. The tag names the commit. Play's uploaded `versionCode` may be higher because of `AUTO`. The tag is not created when the upload fails, and an existing tag is not moved. `v1.0.26344` is the previous tag and is left as it is.
+
+Pushing a tag does not run the workflow, so the tag push does not publish again. One publish runs at a time. An in-progress run finishes; if several pushes are waiting, the newest one runs after it and the skipped commits are not uploaded.
+
+`workflow_dispatch` runs the same publish and can target `internal`, `alpha`, `beta` or `production`. It defaults to `beta`. A manual run of a commit that already has its tag publishes again and does not move the tag. The workflow reads these repository secrets, and none of them belong in the repo:
 
 | Secret | Use |
 | --- | --- |
