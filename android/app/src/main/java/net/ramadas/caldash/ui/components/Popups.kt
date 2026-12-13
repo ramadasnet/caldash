@@ -351,7 +351,7 @@ fun UpgradeDialog(entitlement: Entitlement, price: String?, billingAvailable: Bo
             Button(
                 onClick = onBuy,
                 enabled = billingAvailable && price != null,
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 shape = RoundedCornerShape(28.dp),
             ) { Text(if (price != null) stringResource(R.string.buy_pro_price, price) else stringResource(R.string.buy_pro_unavailable), style = MaterialTheme.typography.titleMedium) }
             Text(stringResource(R.string.pro_one_time), style = MaterialTheme.typography.bodySmall, color = c.textSecondary, modifier = Modifier.align(Alignment.CenterHorizontally))
