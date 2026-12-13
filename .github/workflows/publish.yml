@@ -25,13 +25,14 @@ on:
           - beta
           - production
 
-# One publish at a time, so resolutionStrategy AUTO cannot hand out the same
-# versionCode twice and a later push cannot upload before an older in-progress
-# one finishes. GitHub keeps that in-progress run and only the newest pending
-# run, so a burst publishes the running commit and then the latest, skipping
-# the ones in between, and never publishes an older commit afterwards.
+# Master publishes share one group, so resolutionStrategy AUTO cannot hand out
+# the same versionCode twice and a later push cannot upload before an older
+# in-progress one finishes. GitHub keeps that in-progress run and only the
+# newest pending run, so a burst publishes the running commit and then the
+# latest. A run from any other ref gets its own group: it fails the master
+# check and must not cancel a master publish that is waiting.
 concurrency:
-  group: play-publish-${{ github.repository }}
+  group: ${{ github.ref == 'refs/heads/master' && format('play-publish-{0}', github.repository) || format('play-publish-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
@@ -134,15 +135,29 @@ jobs:
             echo "Tag $TAG already points at $existing, not $head_sha. Not moving it and not publishing." >&2
             exit 1
           fi
-          # A master push of a commit that already has its tag was published.
-          # Skip so a re-run does not upload a second bundle. workflow_dispatch
-          # still publishes; the tag step leaves an existing tag where it is.
+          # The version tag is created only for an open-testing upload, so a manual
+          # internal, alpha, or production upload does not suppress beta.
+          # A master push of a commit that already has its tag was published to
+          # beta. Skip so a re-run does not upload a second bundle.
+          # workflow_dispatch still publishes; the tag step leaves an existing tag.
+          # A re-run of an older master push also skips when a newer master
+          # commit already has an open-testing tag, so AUTO cannot make the
+          # older source the newest beta build.
+          publish=true
           if [ -n "$existing" ] && [ "$EVENT_NAME" = "push" ]; then
-            echo "publish=false" >> "$GITHUB_OUTPUT"
+            publish=false
             echo "Commit $head_sha is already tagged $TAG. Skipping Play upload."
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            git fetch origin master '+refs/tags/*:refs/tags/*'
+            master_sha=$(git rev-parse origin/master)
+            if [ "$head_sha" != "$master_sha" ] && git merge-base --is-ancestor "$head_sha" "$master_sha"; then
+              if git log --first-parent --pretty=%D "$head_sha".."$master_sha" | grep -Eq 'tag: v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+'; then
+                publish=false
+                echo "A newer master commit already has an open-testing tag. Skipping this older upload."
+              fi
+            fi
           fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: gate
@@ -233,9 +248,10 @@ jobs:
   tag:
     needs: [gate, publish]
     # A custom if replaces the default success check. Require the upload job
-    # to have succeeded so a failed upload does not create a tag. Re-running
-    # only this failed job retries the tag push and does not upload again.
-    if: needs.gate.outputs.publish == 'true' && needs.publish.result == 'success'
+    # to have succeeded so a failed upload does not create a tag. Only an
+    # open-testing upload is tagged, so another track cannot block beta.
+    # Re-running only this failed job retries the tag push and does not upload again.
+    if: needs.gate.outputs.publish == 'true' && needs.publish.result == 'success' && needs.publish.outputs.track == 'beta'
     runs-on: ubuntu-latest
     permissions:
       contents: write
