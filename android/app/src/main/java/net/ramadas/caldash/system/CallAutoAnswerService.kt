@@ -23,22 +23,31 @@ class CallAutoAnswerService : NotificationListenerService() {
     private val attempts = mutableMapOf<String, Job>()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        val originalAction = sbn.answerAction() ?: return
+        val originalAction = sbn.answerAction()
+        if (originalAction == null) {
+            attempts.remove(sbn.key)?.cancel()
+            return
+        }
         if (sbn.key in attempts) return
         val container = (application as CaldashApp).container
-        val job = container.scope.launch(start = CoroutineStart.LAZY) {
-            val settings = container.settings.filterNotNull().first()
-            if (!settings.autoAnswerEnabled || !container.entitlementFor(settings).unlocked || !sbn.callerAllowed(settings)) {
-                attempts.remove(sbn.key)
-                return@launch
-            }
-            delay(settings.autoAnswerDelaySeconds * 1_000L)
-            val current = container.settings.value ?: return@launch
-            if (!current.autoAnswerEnabled || !container.entitlementFor(current).unlocked || !hasAccess(this@CallAutoAnswerService)) return@launch
-            val active = runCatching { getActiveNotifications(arrayOf(sbn.key)) }.getOrNull()?.singleOrNull() ?: return@launch
-            val action = active.answerAction() ?: return@launch
-            if (action == originalAction && active.callerAllowed(current)) {
-                runCatching { action.send() }
+        var job: Job? = null
+        job = container.scope.launch(start = CoroutineStart.LAZY) {
+            var sent = false
+            try {
+                val settings = container.settings.filterNotNull().first()
+                if (!settings.autoAnswerEnabled || !container.entitlementFor(settings).unlocked || !sbn.callerAllowed(settings)) {
+                    return@launch
+                }
+                delay(settings.autoAnswerDelaySeconds * 1_000L)
+                val current = container.settings.value ?: return@launch
+                if (!current.autoAnswerEnabled || !container.entitlementFor(current).unlocked || !hasAccess(this@CallAutoAnswerService)) return@launch
+                val active = runCatching { getActiveNotifications(arrayOf(sbn.key)) }.getOrNull()?.singleOrNull() ?: return@launch
+                val action = active.answerAction() ?: return@launch
+                if (action == originalAction && active.callerAllowed(current)) {
+                    sent = runCatching { action.send() }.isSuccess
+                }
+            } finally {
+                if (!sent && attempts[sbn.key] === job) attempts.remove(sbn.key)
             }
         }
         attempts[sbn.key] = job
