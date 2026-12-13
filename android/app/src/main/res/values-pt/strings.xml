@@ -60,8 +60,6 @@
     <string name="now">Agora</string>
     <string name="min_short">min</string>
     <string name="got_it">Percebi</string>
-    <string name="portrait_notice_title">Melhor na horizontal</string>
-    <string name="portrait_notice_body">O Caldash está otimizado para a orientação horizontal e ecrãs de 7 polegadas ou mais. Rode o dispositivo para uma melhor visualização.</string>
     <string name="starting_now">Começa agora</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">começa daqui a %1$d minuto</item>
@@ -274,4 +272,6 @@
     <string name="call_allowlist_help">Escreve um nome ou número por linha. Os nomes têm de coincidir exatamente com a notificação da chamada, mas outras contas podem copiar um nome, por isso as chamadas do Telegram precisam de um número. Os números só coincidem se a app partilhar o número de quem liga. Deixa em branco para atender qualquer chamada compatível.</string>
     <string name="call_allowlist_entries">Nomes ou números de telefone</string>
     <string name="call_allowlist_save">Guardar</string>
+    <string name="schedule_show_more">Mostrar mais %d</string>
+    <string name="schedule_show_fewer">Mostrar menos</string>
 </resources>

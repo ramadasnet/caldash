@@ -57,8 +57,6 @@
     <string name="now">Nu</string>
     <string name="min_short">min</string>
     <string name="got_it">Begrepen</string>
-    <string name="portrait_notice_title">Het beste in liggende stand</string>
-    <string name="portrait_notice_body">Caldash is geoptimaliseerd voor liggende stand en schermen van 7 inch of groter. Draai je apparaat voor de beste weergave.</string>
     <string name="starting_now">Begint nu</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">begint over %1$d minuut</item>
@@ -264,4 +262,6 @@
     <string name="call_allowlist_help">Voer per regel één naam of telefoonnummer in. Namen moeten precies overeenkomen met de oproepmelding, maar andere accounts kunnen een naam overnemen, dus Telegram-oproepen hebben een telefoonnummer nodig. Nummers komen alleen overeen als de app het nummer van de beller deelt. Laat dit veld leeg om elke ondersteunde oproep te beantwoorden.</string>
     <string name="call_allowlist_entries">Namen of telefoonnummers</string>
     <string name="call_allowlist_save">Opslaan</string>
+    <string name="schedule_show_more">Nog %d tonen</string>
+    <string name="schedule_show_fewer">Minder tonen</string>
 </resources>

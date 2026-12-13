@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
@@ -40,8 +40,8 @@ fun CaldashBackground(modifier: Modifier = Modifier, content: @Composable () -> 
     }
     Box(modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxSize().background(c.canvas)
-                .then(if (haze != null) Modifier.hazeSource(haze, zIndex = 0f) else Modifier),
+            Modifier.fillMaxSize().then(if (haze != null) Modifier.hazeSource(haze, zIndex = 0f) else Modifier)
+                .background(c.canvas),
         ) {
             if (glass) GlassGlow(c)
         }
@@ -54,15 +54,15 @@ fun CaldashBackground(modifier: Modifier = Modifier, content: @Composable () -> 
 
 @Composable
 private fun GlassGlow(c: CaldashColors) {
-    // Large soft colour fields; blurred once by RenderEffect (API 31+), static afterwards.
-    Canvas(Modifier.fillMaxSize().blur(90.dp)) {
-        val w = size.width
-        val h = size.height
-        val spots = listOf(Offset(0.15f, 0.2f), Offset(0.85f, 0.15f), Offset(0.75f, 0.85f), Offset(0.2f, 0.9f))
-        c.glow.forEachIndexed { i, color ->
-            val p = spots[i % spots.size]
-            drawCircle(color.copy(alpha = if (c.isDark) 0.75f else 0.85f), radius = maxOf(w, h) * 0.38f, center = Offset(p.x * w, p.y * h))
-        }
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Brush.radialGradient(
+            0f to c.glow[0], (50f / 870f) to c.glow[0], 1f to c.glow[0].copy(alpha = 0f),
+            center = Offset.Zero, radius = 870.dp.toPx(),
+        ))
+        drawRect(Brush.radialGradient(
+            0f to c.glow[1], (10f / 650f) to c.glow[1], 1f to c.glow[1].copy(alpha = 0f),
+            center = Offset(size.width, size.height), radius = 650.dp.toPx(),
+        ))
     }
 }
 

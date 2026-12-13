@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Caldash</string>
 
     <!-- Views -->
@@ -59,8 +59,6 @@
     <string name="now">Now</string>
     <string name="min_short">min</string>
     <string name="got_it">Got it</string>
-    <string name="portrait_notice_title">Best in landscape</string>
-    <string name="portrait_notice_body">Caldash is optimised for landscape and for screens of 7 inches or larger. Rotate your device for the best view.</string>
     <string name="starting_now">Starting now</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">starts in %1$d minute</item>
@@ -266,4 +264,6 @@
     <string name="call_allowlist_help">Enter one caller name or phone number per line. Names must match the call notification exactly, but other accounts can copy a name, so Telegram calls need a phone number. Numbers match only when the app shares the caller\'s number. Leave blank to answer any supported caller.</string>
     <string name="call_allowlist_entries">Names or phone numbers</string>
     <string name="call_allowlist_save">Save</string>
+    <string name="schedule_show_more" tools:ignore="PluralsCandidate">Show %d more</string>
+    <string name="schedule_show_fewer">Show fewer</string>
 </resources>

@@ -78,6 +78,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.BuildConfig
 import net.ramadas.caldash.R
@@ -245,30 +248,45 @@ private fun ChipIconButton(icon: ImageVector, contentDescription: String, onClic
     }
 }
 
+/** Keeps a minimum wrap gap in FlowRow while pushing a two-item single line to opposite edges. */
+private data class SpaceBetweenAtLeast(override val spacing: Dp) : Arrangement.Horizontal {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) {
+        with(Arrangement.SpaceBetween) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Hint(text: String, action: String? = null, onAction: () -> Unit = {}) {
     val c = Caldash.colors
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.cardMuted).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = SpaceBetweenAtLeast(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary, modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
         action?.let { TextButton(onClick = onAction) { Text(it) } }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProSection(entitlement: Entitlement, price: String?, onBuy: () -> Unit) {
     val c = Caldash.colors
     Section(stringResource(R.string.pro_title)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = SpaceBetweenAtLeast(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 when {
                     entitlement.purchased -> stringResource(R.string.pro_owned)
                     entitlement.trialActive -> pluralStringResource(R.plurals.trial_days_left, entitlement.trialDaysLeft, entitlement.trialDaysLeft)
                     else -> stringResource(R.string.free_version_limits)
                 },
-                style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge, color = c.textPrimary,
             )
             if (!entitlement.purchased) {
                 Button(onClick = onBuy, enabled = price != null) {
@@ -359,6 +377,7 @@ private fun ColorPicker(current: Int, deviceColor: Int, onPick: (Int?) -> Unit) 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TasksSection(
     settings: Settings, entitlement: Entitlement, tasks: TasksState, actions: SettingsActions,
@@ -367,8 +386,13 @@ private fun TasksSection(
     val c = Caldash.colors
     Section(stringResource(R.string.task_lists), stringResource(R.string.task_lists_subtitle)) {
         // Google Tasks
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = SpaceBetweenAtLeast(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
                 Text(stringResource(R.string.google_tasks), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
                 Text(
                     when {
@@ -383,9 +407,10 @@ private fun TasksSection(
             if (settings.googleTasksAccount == null || tasks.google == GoogleTasksStatus.NEEDS_CONSENT) {
                 Button(onClick = actions::connectGoogleTasks) { Text(stringResource(R.string.connect)) }
             } else {
-                TextButton(onClick = actions::connectGoogleTasks) { Text(stringResource(R.string.change_account)) }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = actions::disconnectGoogleTasks) { Text(stringResource(R.string.disconnect)) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = actions::connectGoogleTasks) { Text(stringResource(R.string.change_account)) }
+                    OutlinedButton(onClick = actions::disconnectGoogleTasks) { Text(stringResource(R.string.disconnect)) }
+                }
             }
         }
         // OpenTasks / Tasks.org
@@ -683,7 +708,7 @@ private fun GlobalReminderSettings(settings: Settings, env: SettingsEnv, actions
         }
         ToggleRow(stringResource(R.string.dnd), settings.dndEnabled, stringResource(R.string.dnd_desc)) { v -> onUpdate { it.copy(dndEnabled = v) } }
         if (settings.dndEnabled) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimeField(stringResource(R.string.dnd_from), settings.dndStartMinute) { m -> onUpdate { it.copy(dndStartMinute = m) } }
                 TimeField(stringResource(R.string.dnd_until), settings.dndEndMinute) { m -> onUpdate { it.copy(dndEndMinute = m) } }
             }
@@ -739,6 +764,7 @@ private fun CalendarAlertsList(settings: Settings, calendars: List<CalendarInfo>
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CalendarAlertsEditor(alerts: CalendarAlerts, actions: SettingsActions, onChange: ((CalendarAlerts) -> CalendarAlerts) -> Unit) {
     val c = Caldash.colors
@@ -765,7 +791,7 @@ private fun CalendarAlertsEditor(alerts: CalendarAlerts, actions: SettingsAction
         Text(stringResource(R.string.dnd), style = MaterialTheme.typography.labelLarge, color = c.textSecondary)
         ChoiceRow(listOf(null to default, false to off, true to stringResource(R.string.dnd_own_hours)), alerts.dnd) { v -> onChange { it.copy(dnd = v) } }
         if (alerts.dnd == true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimeField(stringResource(R.string.dnd_from), alerts.dndStartMinute) { m -> onChange { it.copy(dndStartMinute = m) } }
                 TimeField(stringResource(R.string.dnd_until), alerts.dndEndMinute) { m -> onChange { it.copy(dndEndMinute = m) } }
             }

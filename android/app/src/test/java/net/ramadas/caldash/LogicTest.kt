@@ -25,13 +25,18 @@ import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.components.periodBarTrailingBudget
 import net.ramadas.caldash.ui.views.TimelineLayout
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import net.ramadas.caldash.ui.theme.caldashColors
 import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.contrast
 import net.ramadas.caldash.ui.theme.filled
 import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
+import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.overdueBadge
+import net.ramadas.caldash.ui.theme.todayBadge
+import net.ramadas.caldash.ui.theme.todayCellOutline
+import net.ramadas.caldash.ui.theme.todayCellTint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -182,6 +187,12 @@ class LogicTest {
         // Compact layout as before: 60dp, rows of 24 -> two chips, or one plus "+N more".
         assertEquals(2, DashboardRules.chipsShown(2, available = 60f, row = 24f, gap = 2f, moreLine = 16f))
         assertEquals(1, DashboardRules.chipsShown(4, available = 60f, row = 24f, gap = 2f, moreLine = 16f))
+    }
+
+    @Test
+    fun narrowMonthCellKeepsAtLeastHalfItsHeightForTheDate() {
+        assertEquals(24f, DashboardRules.narrowMonthCountHeight(64f, preferred = 24f))
+        assertEquals(11f, DashboardRules.narrowMonthCountHeight(22f, preferred = 24f))
     }
 
     @Test
@@ -376,6 +387,30 @@ class LogicTest {
     }
 
     @Test
+    fun glassTodayAndOverdueMarkersMeetContrastInBothModes() {
+        listOf(false, true).forEach { dark ->
+            val colors = caldashColors(ThemeStyle.GLASS, dark)
+            val today = colors.todayBadge
+            val overdue = colors.overdueBadge(onSolid = false)
+            assertEquals(1f, today.background.alpha)
+            assertEquals(1f, overdue.background.alpha)
+            assertTrue(contrast(today.content, today.background) >= 4.5f)
+            assertTrue(contrast(overdue.content, overdue.background) >= 4.5f)
+            val header = colors.textPrimary.copy(alpha = if (dark) 0.08f else 0.02f).compositeOver(colors.surface)
+            assertTrue(contrast(colors.today, header) >= 4.5f)
+            (colors.glow + colors.canvas).forEach { backdrop ->
+                val panel = colors.card.compositeOver(backdrop)
+                val cell = colors.todayCellTint.compositeOver(panel)
+                val outline = colors.todayCellOutline.compositeOver(cell)
+                assertTrue(contrast(colors.today, panel) >= 4.5f)
+                assertTrue(contrast(colors.today, cell) >= 4.5f)
+                assertTrue(contrast(outline, cell) >= 3f)
+                assertTrue(contrast(outline, panel) >= 3f)
+            }
+        }
+    }
+
+    @Test
     fun popupHeadersUseSolidChipTextWithEnoughContrast() {
         // Google Calendar's event colours, plus extremes.
         val palette = listOf(
@@ -387,7 +422,8 @@ class LogicTest {
                 val colors = caldashColors(style, dark)
                 palette.forEach { color ->
                     val filled = colors.filled(color)
-                    assertEquals(colors.chip(color, solid = true).content, filled.content)
+                    val expectedContent = colors.chip(color, solid = true).let { if (it.solid) it.content else color.onColor() }
+                    assertEquals(expectedContent, filled.content)
                     assertTrue("Low contrast for $color in $style dark=$dark", contrast(filled.content, filled.background) >= 4.5f)
                 }
             }
@@ -395,6 +431,11 @@ class LogicTest {
         // Google's blue keeps white text like its solid chips; only the fill gets a little darker.
         val blue = caldashColors(ThemeStyle.MATERIAL, dark = false).filled(Color(0xFF039BE5))
         assertEquals(Color.White, blue.content)
+        // Translucent Glass chips keep solid popup headers paired with onColor() text.
+        val glassLight = caldashColors(ThemeStyle.GLASS, dark = false)
+        assertEquals(Color.White, glassLight.filled(glassLight.accent).content)
+        val glassDark = caldashColors(ThemeStyle.GLASS, dark = true)
+        assertEquals(Color(0xFF1F1F1F), glassDark.filled(Color(0xFFF6BF26)).content)
     }
 
     @Test
@@ -404,6 +445,22 @@ class LogicTest {
         assertEquals(0, DashboardRules.overdueDays(task("t", dec7), dec7))
         assertEquals(0, DashboardRules.overdueDays(task("d", dec7.minusDays(5), done = true), dec7))
         assertEquals(0, DashboardRules.overdueDays(task("u", null), dec7))
+    }
+
+    @Test
+    fun scheduleSeparatesOnlyOverdueTasksAndOrdersOldestFirst() {
+        val tasks = listOf(
+            task("newest", dec7.minusDays(1)), task("due_today", dec7),
+            task("oldest", dec7.minusDays(10)), task("undated", null),
+            task("middle", dec7.minusDays(2)), task("older", dec7.minusDays(5)),
+            task("completed", dec7.minusDays(4), done = true),
+        )
+        val entries = DashboardRules.tasksAsEvents(tasks, dec7, zone, emptyMap())
+        val meeting = event("meeting", at(10), at(11))
+        val (other, overdue) = DashboardRules.splitScheduleOverdue(entries + meeting, dec7, dec7)
+        assertEquals(listOf("due_today", "undated", "completed"), other.mapNotNull { it.task?.key })
+        assertEquals(meeting, other.last())
+        assertEquals(listOf("oldest", "older", "middle", "newest"), overdue.mapNotNull { it.task?.key })
     }
 
     @Test

@@ -16,16 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,15 +63,20 @@ fun CaldashPanel(
     onTask: (TaskItem) -> Unit,
     onToggle: (TaskItem) -> Unit,
     showTasksTab: Boolean,
+    tasksSelected: Boolean,
+    onTasksSelectedChange: (Boolean) -> Unit,
+    scheduleListState: LazyListState,
+    expandedOverdueDate: String?,
+    onExpandedOverdueDateChange: (String?) -> Unit,
     textScale: Float = 1f,
     modifier: Modifier = Modifier,
+    compactSchedule: Boolean = false,
 ) {
     val c = Caldash.colors
     val animate = Caldash.animate
-    var tasksSelected by rememberSaveable { mutableStateOf(false) }
     val showTasks = showTasksTab && tasksSelected
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(if (compactSchedule && !showTasksTab) 32.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showTasksTab) {
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted).padding(4.dp),
@@ -82,19 +84,19 @@ fun CaldashPanel(
                 ) {
                     PanelTab(
                         stringResource(R.string.view_schedule), CaldashIcons.Schedule, !showTasks,
-                        { tasksSelected = false }, Modifier.weight(1f),
+                        { onTasksSelectedChange(false) }, Modifier.weight(1f),
                     )
                     PanelTab(
                         stringResource(R.string.tasks), CaldashIcons.Tasks, showTasks,
-                        { tasksSelected = true }, Modifier.weight(1f),
+                        { onTasksSelectedChange(true) }, Modifier.weight(1f),
                         count = tasks.count { !it.completed },
                     )
                 }
             } else {
-                Text(stringResource(R.string.view_schedule), style = MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.view_schedule), style = if (compactSchedule) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Spacer(Modifier.height(12.dp.spaced()))
+        Spacer(Modifier.height((if (compactSchedule) 6.dp else 12.dp).spaced()))
         AnimatedContent(
             targetState = showTasks,
             transitionSpec = { fadeIn(motionOf(animate, 220)) togetherWith fadeOut(motionOf(animate, 160)) },
@@ -105,7 +107,14 @@ fun CaldashPanel(
                 if (taskTab) {
                     TasksPanel(tasks, today, allowTaskCompletion, onTask, onToggle, Modifier.fillMaxSize(), showHeader = false)
                 } else {
-                    ScheduleView(today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize())
+                    ScheduleView(
+                        today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize(),
+                        compact = compactSchedule,
+                        collapseOverdue = true,
+                        listState = scheduleListState,
+                        expandedOverdueDate = expandedOverdueDate,
+                        onExpandedOverdueDateChange = onExpandedOverdueDateChange,
+                    )
                 }
             }
         }

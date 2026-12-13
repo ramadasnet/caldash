@@ -59,7 +59,7 @@ data class CaldashColors(
     val cardElevation: Dp = 2.dp,
     val radius: Dp = 20.dp,
     val chipMode: ChipMode = ChipMode.TINTED,
-    /** Background blobs for the Glass style. */
+    /** Top-leading and bottom-trailing light fields for Glass. */
     val glow: List<Color> = emptyList(),
     val paperGrain: Boolean = false,
     /** Skylight-inspired visuals: date-first clock and a ruled month grid (layout and navigation stay the same). */
@@ -82,22 +82,22 @@ private val MaterialDark = CaldashColors(
 
 private val GlassLight = CaldashColors(
     style = ThemeStyle.GLASS,
-    canvas = Color(0xFFE8EDF8), card = Color(0xB8FFFFFF), cardMuted = Color(0x66FFFFFF), outline = Color(0x1F3C3C43),
-    textPrimary = Color(0xFF1C1C1E), textSecondary = Color(0xFF636369), accent = Color(0xFF007AFF),
-    today = Color(0xFFFF3B30), nowLine = Color(0xFFFF3B30), weekend = Color(0x1FFFFFFF), isDark = false,
-    surface = Color(0xFFF7F8FC), cardBorder = Color(0x80FFFFFF), cardElevation = 2.dp, radius = 26.dp,
+    canvas = Color(0xFFE6EEEB), card = Color(0x8CFFFFFF), cardMuted = Color(0x66FFFFFF), outline = Color(0x0F1C1C1E),
+    textPrimary = Color(0xFF1C1C1E), textSecondary = Color(0xFF515956), accent = Color(0xFF2A786B),
+    today = Color(0xFFA92320), nowLine = Color(0xFFFF3B30), weekend = Color(0x1FFFFFFF), isDark = false,
+    surface = Color(0xFFEDF3F0), cardBorder = Color(0x171C1C1E), cardElevation = 0.dp,
     chipMode = ChipMode.TRANSLUCENT,
-    glow = listOf(Color(0xFF8EC5FC), Color(0xFFE0C3FC), Color(0xFFFBC2EB), Color(0xFFA6E3E9)),
+    glow = listOf(Color(0xFFB3DBD1), Color(0xFFEBD9B3)),
 )
 
 private val GlassDark = CaldashColors(
     style = ThemeStyle.GLASS,
-    canvas = Color(0xFF0B1020), card = Color(0x8C1C1C1E), cardMuted = Color(0x40FFFFFF), outline = Color(0x26FFFFFF),
-    textPrimary = Color(0xFFF2F2F7), textSecondary = Color(0xFFA1A1AA), accent = Color(0xFF0A84FF),
-    today = Color(0xFFFF453A), nowLine = Color(0xFFFF453A), weekend = Color(0x0DFFFFFF), isDark = true,
-    surface = Color(0xFF1A1F2E), cardBorder = Color(0x1FFFFFFF), cardElevation = 2.dp, radius = 26.dp,
+    canvas = Color(0xFF132423), card = Color(0x8C1C1C1E), cardMuted = Color(0x29FFFFFF), outline = Color(0x0FFFFFFF),
+    textPrimary = Color(0xFFF2F2F7), textSecondary = Color(0xFFB0BAB6), accent = Color(0xFF78BFAF),
+    today = Color(0xFFFF958A), nowLine = Color(0xFFFF453A), weekend = Color(0x0DFFFFFF), isDark = true,
+    surface = Color(0xFF202C29), cardBorder = Color(0x17FFFFFF), cardElevation = 0.dp,
     chipMode = ChipMode.TRANSLUCENT,
-    glow = listOf(Color(0xFF3A1C71), Color(0xFF2B5876), Color(0xFF6A3093), Color(0xFF1F4068)),
+    glow = listOf(Color(0xFF264641), Color(0xFF413826)),
 )
 
 private val StarlightLight = CaldashColors(
@@ -235,19 +235,25 @@ data class ChipColors(val background: Color, val content: Color, val border: Col
 @Immutable
 data class BadgeColors(val background: Color, val content: Color)
 
-/** Overdue pill colours: translucent on cards, opaque contrasting pill on solid chips. */
+val CaldashColors.todayBadge: BadgeColors
+    get() = BadgeColors(today, if (style == ThemeStyle.GLASS) today.legibleContent() else today.onColor())
+
+val CaldashColors.todayCellTint: Color get() = today.copy(alpha = 0.07f)
+val CaldashColors.todayCellOutline: Color get() = today.copy(alpha = if (style == ThemeStyle.GLASS) 0.82f else 0.5f)
+
+/** Glass uses a solid pill so the tinted event chip beneath it cannot affect contrast. */
 fun CaldashColors.overdueBadge(onSolid: Boolean): BadgeColors =
-    if (onSolid) BadgeColors(surface, today.legibleOn(surface))
-    else BadgeColors(today.copy(alpha = 0.15f), today)
+    when {
+        style == ThemeStyle.GLASS -> todayBadge
+        onSolid -> BadgeColors(surface, today.legibleOn(surface))
+        else -> BadgeColors(today.copy(alpha = 0.15f), today)
+    }
 
 /** Event chip colours for the current style. [solid] is used for all-day and multi-day events. */
 fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when {
+    chipMode == ChipMode.TRANSLUCENT -> ChipColors(color.copy(alpha = 0.19f), textPrimary, null)
     solid && chipMode != ChipMode.OUTLINED -> ChipColors(color, color.onColor(), null, solid = true)
     chipMode == ChipMode.SOLID -> ChipColors(color, color.onColor(), null, solid = true)
-    chipMode == ChipMode.TRANSLUCENT -> ChipColors(
-        color.copy(alpha = if (isDark) 0.32f else 0.22f),
-        if (isDark) textPrimary else lerp(color, Color.Black, 0.5f), null,
-    )
     chipMode == ChipMode.PASTEL -> if (isDark) ChipColors(lerp(color, Color.Black, 0.35f), Color.White, null, solid = true)
     else ChipColors(lerp(color, Color.White, 0.6f), Color(0xFF2D2A32), null)
     // Paper: the calendar colour (already near-greyscale via tint()) fills solid chips and washes
@@ -260,11 +266,13 @@ fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when 
 
 /**
  * Colours for a surface filled with [color] (popup headers and their buttons): the same text colour as
- * solid event chips, with the fill darkened or lightened (same hue) just enough for that text to reach
- * [minContrast]. A mid-tone blue keeps white text, like its chips, instead of switching to black.
+ * solid event chips (or [Color.onColor] when the style keeps chips translucent), with the fill darkened or
+ * lightened (same hue) just enough for that text to reach [minContrast]. A mid-tone blue keeps white text,
+ * like its chips, instead of switching to black.
  */
 fun CaldashColors.filled(color: Color, minContrast: Float = 4.5f): ChipColors {
-    val content = chip(color, solid = true).content
+    val solidChip = chip(color, solid = true)
+    val content = if (solidChip.solid) solidChip.content else color.onColor()
     return ChipColors(color.legibleOn(content, minContrast), content, null, solid = true)
 }
 

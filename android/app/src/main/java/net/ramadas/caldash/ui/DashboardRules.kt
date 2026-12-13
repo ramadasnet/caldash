@@ -16,6 +16,9 @@ import java.time.temporal.ChronoUnit
 /** Pure rules that decide which day the dashboard treats as "today" and how tasks are shown. */
 object DashboardRules {
 
+    fun narrowMonthCountHeight(available: Float, preferred: Float): Float =
+        minOf(preferred, available / 2)
+
     /**
      * How many event chips fit in a month cell. [row] is one chip plus the gap below it.
      * All chips are shown if they fit (the last one needs no gap); otherwise as many as fit
@@ -62,6 +65,14 @@ object DashboardRules {
     /** Whole days since an open task was due, or 0 when it is done, undated or not overdue. */
     fun overdueDays(task: TaskItem, today: LocalDate): Int =
         if (task.completed || task.due == null || !task.due.isBefore(today)) 0 else ChronoUnit.DAYS.between(task.due, today).toInt()
+
+    fun splitScheduleOverdue(entries: List<CalendarEvent>, date: LocalDate, today: LocalDate): Pair<List<CalendarEvent>, List<CalendarEvent>> {
+        val (overdue, other) = entries.partition { entry ->
+            val task = entry.task
+            task != null && overdueDays(task, minOf(date, today)) > 0
+        }
+        return other to overdue.sortedBy { it.task?.due }
+    }
 
     /** Date on which a task is drawn in calendar views. */
     fun taskDate(task: TaskItem, focusDay: LocalDate, zone: ZoneId): LocalDate = when {
