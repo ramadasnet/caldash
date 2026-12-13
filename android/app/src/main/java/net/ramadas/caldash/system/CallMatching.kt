@@ -1,6 +1,7 @@
 package net.ramadas.caldash.system
 
 import android.app.Notification
+import java.util.Locale
 
 internal object CallMatching {
     private val supportedApps = setOf(
@@ -14,6 +15,8 @@ internal object CallMatching {
         "aceptar", "atender", "aceitar",
     )
 
+    private val percentEncoded = Regex("%([0-9A-Fa-f]{2})")
+
     fun isIncoming(packageName: String, category: String?, callType: Int): Boolean =
         packageName in supportedApps && when (callType) {
             Notification.CallStyle.CALL_TYPE_INCOMING -> true
@@ -22,20 +25,29 @@ internal object CallMatching {
         }
 
     fun answerActionIndex(labels: List<CharSequence?>): Int =
-        labels.indexOfFirst { it?.toString()?.trim()?.lowercase() in answerLabels }
+        labels.indexOfFirst { it?.toString()?.trim()?.lowercase(Locale.ROOT) in answerLabels }
 
     fun callerAllowed(allowlist: Set<String>, vararg callers: CharSequence?): Boolean =
         allowlist.isEmpty() || callers.filterNotNull().any { caller ->
-            val value = caller.toString().trim()
+            val value = stripFormatting(caller.toString())
             allowlist.any { entry ->
-                val number = phoneNumber(entry)
-                value.isNotEmpty() && (value.equals(entry.trim(), ignoreCase = true) || (number != null && phoneNumber(value) == number))
+                val allowed = stripFormatting(entry)
+                val number = phoneNumber(allowed)
+                value.isNotEmpty() && (value.equals(allowed, ignoreCase = true) || (number != null && phoneNumber(value) == number))
             }
         }
 
+    private fun stripFormatting(value: String): String =
+        value.filterNot { it.category == CharCategory.FORMAT }.trim()
+
     private fun phoneNumber(value: String): String? {
-        val trimmed = value.trim().removePrefix("tel:")
-        return trimmed.filterNot { it.isWhitespace() || it in "-()." }
+        val stripped = stripFormatting(value)
+        val raw = if (stripped.startsWith("tel:", ignoreCase = true)) {
+            percentEncoded.replace(stripped.substring(4)) { it.groupValues[1].toInt(16).toChar().toString() }
+        } else {
+            stripped
+        }
+        return raw.filterNot { it.isWhitespace() || it in "-()." || it.category == CharCategory.FORMAT }
             .takeIf { it.isNotEmpty() && it.removePrefix("+").isNotEmpty() && it.removePrefix("+").all { c -> c in '0'..'9' } }
     }
 }

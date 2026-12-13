@@ -42,6 +42,10 @@ class CallMatchingTest {
         assertTrue(CallMatching.callerAllowed(emptySet(), null))
         assertTrue(CallMatching.callerAllowed(callers, null, " alice "))
         assertTrue(CallMatching.callerAllowed(callers, "tel:+15551234567"))
+        assertTrue(CallMatching.callerAllowed(callers, "tel:%2B15551234567"))
+        assertTrue(CallMatching.callerAllowed(callers, "TEL:%2B1%20555-123-4567"))
+        assertTrue(CallMatching.callerAllowed(callers, "\u202A+1\u00A0555-123-4567\u202C"))
+        assertTrue(CallMatching.callerAllowed(callers, "\u200EAlice\u200E"))
         assertFalse(CallMatching.callerAllowed(callers, null, "Alice Smith", "1234567"))
         assertFalse(CallMatching.callerAllowed(callers, null))
     }
