@@ -189,6 +189,7 @@ fun CaldashRoot(
     } else Modifier
 
     var expandedOverdueDate by rememberSaveable(focusDay) { mutableStateOf<String?>(null) }
+    var caldashTasksSelected by rememberSaveable { mutableStateOf(false) }
     val caldashScheduleState = rememberLazyListState()
     Box(Modifier.fillMaxSize().then(touchObserver)) {
         // The "Density" setting widens paddings and gaps of the dashboard surface (Dp.spaced()).
@@ -265,6 +266,8 @@ fun CaldashRoot(
                                         tasks, settings.allowTaskCompletion, vm::openTask,
                                         { vm.setTaskCompleted(it, !it.completed) },
                                         showTasksTab = showTasks,
+                                        tasksSelected = caldashTasksSelected,
+                                        onTasksSelectedChange = { caldashTasksSelected = it },
                                         scheduleListState = caldashScheduleState,
                                         expandedOverdueDate = expandedOverdueDate,
                                         onExpandedOverdueDateChange = { expandedOverdueDate = it },
@@ -290,6 +293,8 @@ fun CaldashRoot(
                                     tasks, settings.allowTaskCompletion, vm::openTask,
                                     { vm.setTaskCompleted(it, !it.completed) },
                                     showTasksTab = showTasks,
+                                    tasksSelected = caldashTasksSelected,
+                                    onTasksSelectedChange = { caldashTasksSelected = it },
                                     scheduleListState = caldashScheduleState,
                                     expandedOverdueDate = expandedOverdueDate,
                                     onExpandedOverdueDateChange = { expandedOverdueDate = it },
