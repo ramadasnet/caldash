@@ -175,37 +175,39 @@ jobs:
           fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
+      # A custom if replaces the default success() check. Keep success() so a
+      # failed test or setup step cannot continue into the Play upload.
       - name: Set up JDK 21
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Gradle
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Set up Android SDK
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         # v3's default package list includes the removed SDK `tools` package, and
         # sdkmanager then exits 1 with "Failed to find package 'tools'". v4 installs
         # platform-tools, skips `tools`, and still puts sdkmanager on PATH.
         uses: android-actions/setup-android@v4
 
       - name: Install SDK packages
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Unit tests
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Prepare signing and Play credentials
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.CALDASH_UPLOAD_KEYSTORE_BASE64 }}
           SERVICE_ACCOUNT_JSON: ${{ secrets.CALDASH_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -218,7 +220,7 @@ jobs:
           test -s "$RUNNER_TEMP/caldash/play-service-account.json"
 
       - name: Select Play track
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         id: track
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -241,7 +243,7 @@ jobs:
           echo "Publishing to Play track $track."
 
       - name: Publish app bundle
-        if: steps.decide.outputs.publish == 'true'
+        if: success() && steps.decide.outputs.publish == 'true'
         working-directory: android
         env:
           CALDASH_SIGNING_STORE_FILE: ${{ runner.temp }}/caldash/upload.p12
