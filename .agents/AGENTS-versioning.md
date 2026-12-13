@@ -1,7 +1,7 @@
 # Versioning Conventions
 
 - Packages should have their version updated with each PR or deployment. If the version was not changed compared to the latest of the master branch, confirm with the user if you should auto-update before starting a new deployment. This doesn't apply when the build calculates the version automatically (see Mobile and Desktop Apps).
-- Do NOT generate a new Git tag when updating the version, unless the new version is meant to be deployed to production! For example the `npm version` command should be called with the `--no-git-tag-version` parameter by default.
+- Do NOT generate a new Git tag when updating the version, unless the new version is meant to be deployed to production! For example the `npm version` command should be called with the `--no-git-tag-version` parameter by default. The Android Play workflow is the exception: after a successful upload it pushes `v<versionName>-<versionCode>` itself. Do not add that tag in a PR, and do not add a tag push as a publish trigger.
 
 ### Semantic Versioning 2.0.0
 
@@ -38,3 +38,4 @@ VERSION := $(shell date '+%g %V %u %H %M' | awk '{print $$1"."($$2+0)$$3"."($$4*
 - Updates to the major version MUST be manually approved by the user.
 - When the build calculates the version (e.g. in Android's Gradle build), it uses the date of the HEAD commit, not the build date, so rebuilding a commit gives the same version. Do not edit the generated version by hand in PRs.
 - Android's `versionCode`, and iOS/macOS `CFBundleVersion`, should be the number of commits on master's main line (`git rev-list --count --first-parent HEAD`). Only change it manually if the build doesn't calculate it automatically.
+- The Android publish workflow tags each successful open-testing upload as `v<versionName>-<versionCode>` (the git version name plus that commit count). Uploads to other tracks are not tagged, so they do not block open testing. Play may store a higher `versionCode` when `resolutionStrategy` is `AUTO`. The tag keeps the git count. The older tag `v1.0.26344` stays as it is. A tag push does not publish. Manual runs (`workflow_dispatch`) publish only from `master`, so a branch build never takes a master commit's tag.

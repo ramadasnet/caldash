@@ -38,6 +38,7 @@ val gitVersionCode: Int = secret("caldash.versionCode").toIntOrNull() ?: run {
 // versionName = 1.<featureCount>.<YY><DDD> (2-digit year + zero-padded day of year, e.g. 1.4.26350, 1.4.27003). featureCount lives in gradle.properties and is bumped
 // by hand in PRs that ship meaningful new features; year and day are taken from the HEAD commit date
 // (not the build date) so rebuilding the same commit always yields the same version.
+// .github/workflows/publish.yml tags v<versionName>-<versionCode> with this same formula. Keep them together.
 val gitVersionName: String = run {
     val featureCount = secret("caldash.featureCount").toIntOrNull()
         ?: error("caldash.featureCount missing or not a number in gradle.properties")
@@ -107,6 +108,7 @@ android {
 // read only when present, so a machine without them can still configure and build.
 val playAccount = secret("caldash.play.serviceAccountFile")
 play {
+    // Local default. The publish workflow passes --track beta (open testing) for master pushes.
     track.set("internal")
     defaultToAppBundles.set(true)
     if (playAccount.isNotBlank()) {

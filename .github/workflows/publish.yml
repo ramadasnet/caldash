@@ -1,34 +1,63 @@
 name: Publish to Play
 
+# Pushes to master publish the Android app to Play open testing (track "beta").
+# The version tag is created only after that upload succeeds. Tag pushes are not
+# a trigger: a branches filter does not match refs/tags, and this file has no
+# tags filter. The tag is pushed with the job's GITHUB_TOKEN, which GitHub does
+# not allow to start another workflow run.
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - master
+    paths:
+      - "android/**"
+      - ".github/workflows/publish.yml"
   workflow_dispatch:
     inputs:
       track:
-        description: Play Console track
+        description: Play Console track (master only; pushes to master always use beta)
         required: true
         type: choice
-        default: internal
+        default: beta
         options:
           - internal
           - alpha
           - beta
           - production
 
-# One publish at a time, so resolutionStrategy AUTO cannot hand out the same versionCode twice.
+# Master publishes share one group, so resolutionStrategy AUTO cannot hand out
+# the same versionCode twice and a later push cannot upload before an older
+# in-progress one finishes. GitHub keeps that in-progress run and only the
+# newest pending run, so a burst publishes the running commit and then the
+# latest. A run from any other ref gets its own group: it fails the master
+# check and must not cancel a master publish that is waiting.
 concurrency:
-  group: play-publish-${{ github.repository }}
+  group: ${{ github.ref == 'refs/heads/master' && format('play-publish-{0}', github.repository) || format('play-publish-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  publish:
+  gate:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
+      - name: Require master
+        # versionCode is the first-parent commit count, so a branch build gets
+        # the same tag as a master commit with the same count on the same day.
+        # A branch run would push that tag to the branch commit and make the
+        # master publish fail, so manual runs only publish master.
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/master" ]; then
+            echo "Publishing runs only on master, not $REF. Merge to master first." >&2
+            exit 1
+          fi
+
       - name: Checkout
         # v6 asks GitHub for the object format and inits a SHA-256 repo with
         # --object-format=sha256. v4 always inits SHA-1, so fetch fails with
@@ -38,31 +67,147 @@ jobs:
           # versionCode counts first-parent commits, which a shallow clone cannot do.
           fetch-depth: 0
 
+      - name: Resolve version tag
+        id: version
+        run: |
+          set -euo pipefail
+          # Same formula as android/app/build.gradle.kts (gitVersionName / gitVersionCode).
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            echo "Shallow git clone: versionCode would be wrong. Fetch full history." >&2
+            exit 1
+          fi
+          feature_count=$(sed -n 's/^caldash\.featureCount=//p' android/gradle.properties | head -n1 | tr -d '[:space:]')
+          if [[ ! "$feature_count" =~ ^[0-9]+$ ]]; then
+            echo "caldash.featureCount missing or not a number in android/gradle.properties" >&2
+            exit 1
+          fi
+          commit_date=$(git log -1 --format=%cs)
+          if [[ ! "$commit_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Unexpected HEAD commit date: $commit_date" >&2
+            exit 1
+          fi
+          # Committer date, YY + zero-padded day of year, matching LocalDate in Gradle.
+          yddd=$(date -u -d "$commit_date" +%y%j)
+          version_name="1.${feature_count}.${yddd}"
+          version_code=$(git rev-list --count --first-parent HEAD)
+          if [[ ! "$version_code" =~ ^[0-9]+$ ]] || [ "$version_code" -lt 1 ]; then
+            echo "Unexpected versionCode: $version_code" >&2
+            exit 1
+          fi
+          tag="v${version_name}-${version_code}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
+            echo "Unexpected tag: $tag" >&2
+            exit 1
+          fi
+          {
+            echo "versionName=$version_name"
+            echo "versionCode=$version_code"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+          echo "Resolved $tag from versionName $version_name and versionCode $version_code."
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.decide.outputs.publish }}
+      track: ${{ steps.track.outputs.name }}
+    steps:
+      - name: Checkout
+        # v6 inits a SHA-256 repo. Full history: versionCode counts first-parent
+        # commits, and a shallow clone fails that check in android/app/build.gradle.kts.
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether to publish
+        id: decide
+        # Runs in this job, right before the upload, and not in gate: "Re-run
+        # failed jobs" reuses gate's outputs, so a check there would be stale
+        # after a newer master push was published and tagged meanwhile.
+        env:
+          TAG: ${{ needs.gate.outputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
+            echo "Refusing unexpected tag: $TAG" >&2
+            exit 1
+          fi
+          head_sha=$(git rev-parse HEAD)
+          # Annotated tags peel to the commit on the ^{} line. Lightweight tags
+          # have only the tag line, and that line is already the commit.
+          remote=$(git ls-remote --tags origin "refs/tags/${TAG}" "refs/tags/${TAG}^{}")
+          existing=$(printf '%s\n' "$remote" | awk -v peel="refs/tags/${TAG}^{}" -v plain="refs/tags/${TAG}" '
+            $2 == peel { peeled = $1 }
+            $2 == plain { commit = $1 }
+            END {
+              if (peeled != "") print peeled
+              else print commit
+            }
+          ')
+          echo "Tag $TAG on ${existing:-<none>}; HEAD is $head_sha; event is $EVENT_NAME."
+          if [ -n "$existing" ] && [ "$existing" != "$head_sha" ]; then
+            echo "Tag $TAG already points at $existing, not $head_sha. Not moving it and not publishing." >&2
+            exit 1
+          fi
+          # The version tag is created only for an open-testing upload, so a manual
+          # internal, alpha, or production upload does not suppress beta.
+          # A master push of a commit that already has its tag was published to
+          # beta. Skip so a re-run does not upload a second bundle.
+          # workflow_dispatch still publishes; the tag step leaves an existing tag.
+          # A re-run of an older master push also skips when a newer master
+          # commit already has an open-testing tag, so AUTO cannot make the
+          # older source the newest beta build.
+          publish=true
+          if [ -n "$existing" ] && [ "$EVENT_NAME" = "push" ]; then
+            publish=false
+            echo "Commit $head_sha is already tagged $TAG. Skipping Play upload."
+          elif [ "$EVENT_NAME" = "push" ]; then
+            git fetch origin master '+refs/tags/*:refs/tags/*'
+            master_sha=$(git rev-parse origin/master)
+            if [ "$head_sha" != "$master_sha" ] && git merge-base --is-ancestor "$head_sha" "$master_sha"; then
+              if git log --first-parent --pretty=%D "$head_sha".."$master_sha" | grep -Eq 'tag: v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+'; then
+                publish=false
+                echo "A newer master commit already has an open-testing tag. Skipping this older upload."
+              fi
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      # A custom if replaces the default success() check. Keep success() so a
+      # failed test or setup step cannot continue into the Play upload.
       - name: Set up JDK 21
+        if: success() && steps.decide.outputs.publish == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Gradle
+        if: success() && steps.decide.outputs.publish == 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Set up Android SDK
+        if: success() && steps.decide.outputs.publish == 'true'
         # v3's default package list includes the removed SDK `tools` package, and
         # sdkmanager then exits 1 with "Failed to find package 'tools'". v4 installs
         # platform-tools, skips `tools`, and still puts sdkmanager on PATH.
         uses: android-actions/setup-android@v4
 
       - name: Install SDK packages
+        if: success() && steps.decide.outputs.publish == 'true'
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Unit tests
+        if: success() && steps.decide.outputs.publish == 'true'
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Prepare signing and Play credentials
+        if: success() && steps.decide.outputs.publish == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.CALDASH_UPLOAD_KEYSTORE_BASE64 }}
           SERVICE_ACCOUNT_JSON: ${{ secrets.CALDASH_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -74,7 +219,31 @@ jobs:
           test -s "$RUNNER_TEMP/caldash/upload.p12"
           test -s "$RUNNER_TEMP/caldash/play-service-account.json"
 
+      - name: Select Play track
+        if: success() && steps.decide.outputs.publish == 'true'
+        id: track
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TRACK: ${{ github.event.inputs.track }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            track=$INPUT_TRACK
+          else
+            track=beta
+          fi
+          case "$track" in
+            internal|alpha|beta|production) ;;
+            *)
+              echo "Unexpected Play track: $track" >&2
+              exit 1
+              ;;
+          esac
+          echo "name=$track" >> "$GITHUB_OUTPUT"
+          echo "Publishing to Play track $track."
+
       - name: Publish app bundle
+        if: success() && steps.decide.outputs.publish == 'true'
         working-directory: android
         env:
           CALDASH_SIGNING_STORE_FILE: ${{ runner.temp }}/caldash/upload.p12
@@ -85,5 +254,63 @@ jobs:
           CALDASH_WEATHER_URL: ${{ secrets.CALDASH_WEATHER_URL }}
           CALDASH_WEATHER_CLIENT_ID: ${{ secrets.CALDASH_WEATHER_CLIENT_ID }}
           CALDASH_WEATHER_KEY: ${{ secrets.CALDASH_WEATHER_KEY }}
-          PLAY_TRACK: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.track || 'internal' }}
+          PLAY_TRACK: ${{ steps.track.outputs.name }}
         run: ./gradlew :app:publishBundle --track "$PLAY_TRACK"
+
+  tag:
+    needs: [gate, publish]
+    # A custom if replaces the default success check. Require the upload job
+    # to have succeeded so a failed upload does not create a tag. Only an
+    # open-testing upload is tagged, so another track cannot block beta.
+    # Re-running only this failed job retries the tag push and does not upload again.
+    if: needs.publish.result == 'success' && needs.publish.outputs.published == 'true' && needs.publish.outputs.track == 'beta'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        # v6 inits a SHA-256 repo. This job only tags the commit that was uploaded.
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+
+      - name: Tag the published commit
+        env:
+          TAG: ${{ needs.gate.outputs.tag }}
+          PLAY_TRACK: ${{ needs.publish.outputs.track }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]]; then
+            echo "Refusing unexpected tag: $TAG" >&2
+            exit 1
+          fi
+          case "$PLAY_TRACK" in
+            internal|alpha|beta|production) ;;
+            *)
+              echo "Unexpected Play track: $PLAY_TRACK" >&2
+              exit 1
+              ;;
+          esac
+          head_sha=$(git rev-parse HEAD)
+          remote=$(git ls-remote --tags origin "refs/tags/${TAG}" "refs/tags/${TAG}^{}")
+          existing=$(printf '%s\n' "$remote" | awk -v peel="refs/tags/${TAG}^{}" -v plain="refs/tags/${TAG}" '
+            $2 == peel { peeled = $1 }
+            $2 == plain { commit = $1 }
+            END {
+              if (peeled != "") print peeled
+              else print commit
+            }
+          ')
+          if [ -n "$existing" ]; then
+            if [ "$existing" = "$head_sha" ]; then
+              echo "Tag $TAG already points at $head_sha."
+              exit 0
+            fi
+            echo "Tag $TAG points at $existing, not $head_sha. Not moving it." >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Published to Google Play track ${PLAY_TRACK}."
+          git push origin "refs/tags/${TAG}"
+          echo "Pushed $TAG at $head_sha."
