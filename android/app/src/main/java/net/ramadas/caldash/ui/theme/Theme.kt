@@ -257,11 +257,13 @@ fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when 
 
 /**
  * Colours for a surface filled with [color] (popup headers and their buttons): the same text colour as
- * solid event chips, with the fill darkened or lightened (same hue) just enough for that text to reach
- * [minContrast]. A mid-tone blue keeps white text, like its chips, instead of switching to black.
+ * solid event chips (or [Color.onColor] when the style keeps chips translucent), with the fill darkened or
+ * lightened (same hue) just enough for that text to reach [minContrast]. A mid-tone blue keeps white text,
+ * like its chips, instead of switching to black.
  */
 fun CaldashColors.filled(color: Color, minContrast: Float = 4.5f): ChipColors {
-    val content = chip(color, solid = true).content
+    val solidChip = chip(color, solid = true)
+    val content = if (solidChip.solid) solidChip.content else color.onColor()
     return ChipColors(color.legibleOn(content, minContrast), content, null, solid = true)
 }
 

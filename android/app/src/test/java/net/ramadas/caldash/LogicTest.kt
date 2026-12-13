@@ -31,6 +31,7 @@ import net.ramadas.caldash.ui.theme.contrast
 import net.ramadas.caldash.ui.theme.filled
 import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
+import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.overdueBadge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -387,7 +388,8 @@ class LogicTest {
                 val colors = caldashColors(style, dark)
                 palette.forEach { color ->
                     val filled = colors.filled(color)
-                    assertEquals(colors.chip(color, solid = true).content, filled.content)
+                    val expectedContent = colors.chip(color, solid = true).let { if (it.solid) it.content else color.onColor() }
+                    assertEquals(expectedContent, filled.content)
                     assertTrue("Low contrast for $color in $style dark=$dark", contrast(filled.content, filled.background) >= 4.5f)
                 }
             }
@@ -395,6 +397,11 @@ class LogicTest {
         // Google's blue keeps white text like its solid chips; only the fill gets a little darker.
         val blue = caldashColors(ThemeStyle.MATERIAL, dark = false).filled(Color(0xFF039BE5))
         assertEquals(Color.White, blue.content)
+        // Translucent Glass chips keep solid popup headers paired with onColor() text.
+        val glassLight = caldashColors(ThemeStyle.GLASS, dark = false)
+        assertEquals(Color.White, glassLight.filled(glassLight.accent).content)
+        val glassDark = caldashColors(ThemeStyle.GLASS, dark = true)
+        assertEquals(Color(0xFF1F1F1F), glassDark.filled(Color(0xFFF6BF26)).content)
     }
 
     @Test
