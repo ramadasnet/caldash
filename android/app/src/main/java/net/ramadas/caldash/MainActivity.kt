@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.CalendarContract
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -254,7 +256,24 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        override fun requestPhoneCallPermissions() = multiPermission.launch(PhoneAutoAnswerReceiver.permissions)
+        override fun requestPhoneCallPermissions() {
+            val permissions = PhoneAutoAnswerReceiver.permissions
+            val missing = permissions.filterNot(::granted)
+            val prefs = getSharedPreferences(PERMISSION_PREFS, MODE_PRIVATE)
+            // After repeated denials Android stops showing the prompt (no rationale either), so send people to
+            // the app's settings page instead of launching a request that returns without any visible response.
+            if (missing.isNotEmpty() && prefs.getBoolean(PHONE_PERMISSIONS_REQUESTED, false) &&
+                missing.none(::shouldShowRequestPermissionRationale)
+            ) {
+                runCatching {
+                    startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                }
+                Toast.makeText(this@MainActivity, R.string.call_phone_permission_settings, Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.edit { putBoolean(PHONE_PERMISSIONS_REQUESTED, true) }
+            multiPermission.launch(permissions)
+        }
 
         override fun connectGoogleTasks() {
             val current = container.settings.value?.googleTasksAccount?.takeIf { it.isNotBlank() }
@@ -311,4 +330,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private companion object {
+        const val PERMISSION_PREFS = "permissions"
+        const val PHONE_PERMISSIONS_REQUESTED = "phone_permissions_requested"
+    }
 }

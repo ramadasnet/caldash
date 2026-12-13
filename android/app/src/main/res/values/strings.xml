@@ -257,6 +257,7 @@
     <string name="call_notification_access">Grant notification access to Caldash to answer calls from supported apps.</string>
     <string name="call_notification_settings_unavailable">Couldn\'t open notification access settings. Allow notification access for Caldash in Android Settings.</string>
     <string name="call_phone_permission">Grant phone permissions to detect and answer regular phone calls.</string>
+    <string name="call_phone_permission_settings">Phone permissions are turned off. Allow Phone in Caldash\'s app permissions to answer regular calls.</string>
     <string name="call_answer_delay">Answer after</string>
     <string name="call_delay_seconds">%1$d s</string>
     <string name="call_allowlist_all">Caller list is empty: any supported caller can be answered.</string>

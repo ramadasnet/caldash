@@ -255,6 +255,7 @@
     <string name="call_notification_access">Geef Caldash toegang tot meldingen om oproepen van ondersteunde apps te beantwoorden.</string>
     <string name="call_notification_settings_unavailable">Kan de instellingen voor meldingstoegang niet openen. Geef Caldash toegang tot meldingen in de Android-instellingen.</string>
     <string name="call_phone_permission">Geef telefoontoestemming om gewone telefoongesprekken te detecteren en te beantwoorden.</string>
+    <string name="call_phone_permission_settings">Telefoontoestemmingen staan uit. Sta \"Telefoon\" toe in de app-rechten van Caldash om gewone oproepen te beantwoorden.</string>
     <string name="call_answer_delay">Beantwoorden na</string>
     <string name="call_delay_seconds">%1$d s</string>
     <string name="call_allowlist_all">De bellerslijst is leeg: elke ondersteunde oproep kan worden beantwoord.</string>

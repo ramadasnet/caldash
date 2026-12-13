@@ -265,6 +265,7 @@
     <string name="call_notification_access">Concede a Caldash acceso a las notificaciones para contestar llamadas de aplicaciones compatibles.</string>
     <string name="call_notification_settings_unavailable">No se han podido abrir los ajustes de acceso a notificaciones. Concede a Caldash acceso a las notificaciones en los ajustes de Android.</string>
     <string name="call_phone_permission">Concede permisos de teléfono para detectar y contestar llamadas telefónicas normales.</string>
+    <string name="call_phone_permission_settings">Los permisos de teléfono están desactivados. Permite «Teléfono» en los permisos de la app Caldash para contestar llamadas normales.</string>
     <string name="call_answer_delay">Contestar después de</string>
     <string name="call_delay_seconds">%1$d s</string>
     <string name="call_allowlist_all">La lista está vacía: se puede contestar cualquier llamada compatible.</string>

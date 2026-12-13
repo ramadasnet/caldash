@@ -255,6 +255,7 @@
     <string name="call_notification_access">Erlaube Caldash den Zugriff auf Benachrichtigungen, um Anrufe unterstützter Apps anzunehmen.</string>
     <string name="call_notification_settings_unavailable">Die Einstellungen für den Benachrichtigungszugriff konnten nicht geöffnet werden. Erlaube Caldash den Zugriff auf Benachrichtigungen in den Android-Einstellungen.</string>
     <string name="call_phone_permission">Erlaube den Telefonzugriff, um normale Telefonanrufe zu erkennen und anzunehmen.</string>
+    <string name="call_phone_permission_settings">Der Telefonzugriff ist deaktiviert. Erlaube „Telefon“ in den App-Berechtigungen von Caldash, um normale Anrufe anzunehmen.</string>
     <string name="call_answer_delay">Annehmen nach</string>
     <string name="call_delay_seconds">%1$d s</string>
     <string name="call_allowlist_all">Die Anruferliste ist leer: Anrufe aller unterstützten Anrufer können angenommen werden.</string>
