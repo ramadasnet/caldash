@@ -2,7 +2,9 @@ package net.ramadas.caldash.ui.views
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,14 +12,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,12 +45,15 @@ import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.DailyForecast
 import net.ramadas.caldash.data.settings.TemperatureUnit
+import net.ramadas.caldash.ui.DashboardRules
+import net.ramadas.caldash.ui.components.EventChip
 import net.ramadas.caldash.ui.components.LocalFormats
 import net.ramadas.caldash.ui.components.TaskMark
 import net.ramadas.caldash.ui.components.WeatherIcon
 import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.components.pressable
 import net.ramadas.caldash.ui.theme.Caldash
+import net.ramadas.caldash.ui.theme.legibleOn
 import net.ramadas.caldash.ui.theme.spaced
 import java.time.Instant
 import java.time.LocalDate
@@ -84,22 +95,33 @@ fun ScheduleView(
     unit: TemperatureUnit,
     onEvent: (CalendarEvent) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    collapseOverdue: Boolean = false,
 ) {
     val c = Caldash.colors
     val f = LocalFormats.current
-    val grouped = remember(events, today, startDay, now) {
+    var expandedDate by rememberSaveable(startDay) { mutableStateOf<String?>(null) }
+    val grouped = remember(events, today, startDay, now, days, collapseOverdue) {
         (0 until days).map { startDay.plusDays(it.toLong()) }
             .map { d -> d to events.filter { it.occursOn(d) && (d != today || it.allDay || it.end.isAfter(now)) } }
             .filter { (d, l) -> l.isNotEmpty() || d == startDay }
+            .map { (date, entries) ->
+                val (other, overdue) = if (collapseOverdue) DashboardRules.splitScheduleOverdue(entries, date, today) else entries to emptyList()
+                Triple(date, other, overdue)
+            }
     }
     val timeColumn = timeColumnWidth()
     val headerBackground = c.textPrimary.copy(alpha = if (c.isDark) 0.08f else 0.02f).compositeOver(c.surface)
-    Box(modifier.card()) {
+    BoxWithConstraints(modifier.card()) {
+        val columns = if (compact && maxWidth >= 280.dp * LocalDensity.current.fontScale) 2 else 1
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 8.dp.spaced()),
         ) {
-            grouped.forEachIndexed { index, (date, list) ->
+            grouped.forEachIndexed { index, (date, other, overdue) ->
+                val expanded = expandedDate == date.toString()
+                val remaining = (overdue.size - 3).coerceAtLeast(0)
+                val list = other + if (expanded) overdue else overdue.take(3)
                 stickyHeader(key = "h$date") {
                     Row(
                         Modifier.fillMaxWidth()
@@ -109,7 +131,7 @@ fun ScheduleView(
                                 if (index > 0) drawLine(c.outline, Offset(0f, 0f), Offset(size.width, 0f), stroke)
                                 drawLine(c.outline, Offset(0f, size.height), Offset(size.width, size.height), stroke)
                             }
-                            .padding(horizontal = 16.dp.spaced(), vertical = 10.dp.spaced()),
+                            .padding(horizontal = (if (compact) 10.dp else 16.dp).spaced(), vertical = (if (compact) 5.dp else 10.dp).spaced()),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val label = when (date) {
@@ -149,6 +171,31 @@ fun ScheduleView(
                             color = c.textSecondary,
                         )
                     }
+                } else if (compact) {
+                    list.chunked(columns).forEach { entries ->
+                        item(key = "c$date-${entries.first().key}") {
+                            Row(
+                                Modifier.padding(horizontal = 8.dp.spaced(), vertical = 3.dp.spaced()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp.spaced()),
+                            ) {
+                                entries.forEach { event ->
+                                    EventChip(
+                                        event, Modifier.weight(1f).heightIn(min = 48.dp),
+                                        timeLabel = when {
+                                            event.allDay -> null
+                                            event.startDate == date -> f.time(event.start)
+                                            event.endDate == date -> f.time(event.end)
+                                            else -> null
+                                        },
+                                        compact = true,
+                                        today = today,
+                                        maxTitleLines = 2,
+                                    ) { onEvent(event) }
+                                }
+                                repeat(columns - entries.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
                 } else {
                     list.forEachIndexed { i, e ->
                         item(key = "r$date-${e.key}") {
@@ -156,6 +203,19 @@ fun ScheduleView(
                                 ScheduleRow(e, date, today, timeColumn, onEvent)
                                 if (i < list.lastIndex) Box(Modifier.padding(start = 32.dp.spaced() + timeColumn).fillMaxWidth().height(1.dp).background(c.outline))
                             }
+                        }
+                    }
+                }
+                if (remaining > 0) {
+                    item(key = "more$date") {
+                        TextButton(
+                            onClick = { expandedDate = if (expanded) null else date.toString() },
+                            modifier = Modifier.padding(horizontal = 8.dp.spaced()),
+                        ) {
+                            Text(
+                                if (expanded) stringResource(R.string.schedule_show_fewer) else stringResource(R.string.schedule_show_more, remaining),
+                                color = c.accent.legibleOn(c.surface),
+                            )
                         }
                     }
                 }

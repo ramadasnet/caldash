@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.glass.ContinuousRoundedCornerShape
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.TaskItem
@@ -84,17 +85,16 @@ fun Modifier.pressableWithSource(
 /** Themed card. [opaque] uses the solid [dialog] colour, for popups that must not show the dashboard through. */
 fun Modifier.card(radius: Dp? = null, elevation: Dp? = null, opaque: Boolean = false): Modifier = composed {
     val c = Caldash.colors
+    if (LocalGlassBackdrop.current != null) {
+        return@composed glassSurface(ContinuousRoundedCornerShape(radius ?: c.radius), c.dialog, panel = opaque, frosted = !opaque)
+    }
     val shape = RoundedCornerShape(radius ?: c.radius)
     // Styles without shadows (e.g. Paper) ignore requested elevation.
     val shadow = if (c.cardElevation == 0.dp || (c.isDark && c.cardBorder == null)) 0.dp else elevation ?: c.cardElevation
     val base = this.shadow(shadow, shape, clip = false, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
-    if (opaque && LocalGlassBackdrop.current != null) {
-        base.glassSurface(shape, c.dialog, panel = true)
-    } else {
-        base.clip(shape)
-            .background(if (opaque) c.dialog else c.card)
-            .then(if (c.cardBorder != null) Modifier.border(1.dp, c.cardBorder, shape) else Modifier)
-    }
+    base.clip(shape)
+        .background(if (opaque) c.dialog else c.card)
+        .then(if (c.cardBorder != null) Modifier.border(1.dp, c.cardBorder, shape) else Modifier)
 }
 
 @Composable
@@ -143,6 +143,7 @@ fun EventChip(
     timeLabel: String? = null,
     compact: Boolean = false,
     today: LocalDate? = null,
+    maxTitleLines: Int = 1,
     onClick: () -> Unit,
 ) {
     val c = Caldash.colors
@@ -170,7 +171,7 @@ fun EventChip(
         if (task != null) {
             TaskRing(task.completed, color, if (compact) 9.dp else 12.dp)
             Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
-        } else if (!solid) {
+        } else if (!solid || !chip.solid) {
             ColorDot(color, if (compact) 6.dp else 8.dp)
             Spacer(Modifier.width(if (compact) 4.dp else 6.dp))
         }
@@ -185,7 +186,7 @@ fun EventChip(
             fontWeight = FontWeight.SemiBold,
             color = if (task?.completed == true) fg.copy(alpha = 0.6f) else fg,
             textDecoration = if (task?.completed == true) TextDecoration.LineThrough else null,
-            maxLines = 1,
+            maxLines = maxTitleLines,
             overflow = TextOverflow.Ellipsis,
         )
         if (task != null && today != null && DashboardRules.overdueDays(task, today) > 0) {

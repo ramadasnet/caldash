@@ -48,7 +48,7 @@ The sections below cover Android. See the [iOS guide](ios/README.md) for Apple p
   - For WhatsApp (including Business), Signal, Google Meet/Duo and Telegram, grant Caldash **notification access** in Android settings. This works only when the app exposes a recognizable incoming-call notification with an Answer action. Support can vary by app version, device, or language. Caldash uses the notification locally and does not transmit call details.
   - For regular phone calls, grant the **Phone** permissions (`READ_PHONE_STATE` and `ANSWER_PHONE_CALLS`). Regular calls are skipped when the caller list is not empty because Caldash cannot verify caller ID through these permissions.
 - **Launcher**: Turn on **Use as home screen** in Settings to show the **Apps** button to the right of Settings on the calendar. Tap **+** to add launchable apps to your list, tap an app to open it, or press and hold an app and choose **Remove**. The list is saved and sorted alphabetically. You can also choose Caldash as Android's default home app. Full-screen immersive mode is available either way.
-- **Orientation**: Caldash locks to landscape. On Android 16+ tablets the lock relies on the restricted-resizability opt-out. If the app runs in portrait anyway, it shows a dismissable notice.
+- **Orientation**: Caldash supports landscape and portrait. In portrait, the Caldash view gives two thirds of its content area to the month and one third to the schedule or tasks. The schedule shows two entries per row when there is room.
 - **Free and PRO**:
   - The free version shows 1 calendar and 1 task list, and has no weather.
   - PRO is a one-time Google Play purchase of 2.99 EUR. PRO has no calendar or task list limits and adds weather and auto-answer.

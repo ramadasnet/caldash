@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -69,6 +71,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import net.ramadas.caldash.R
 import net.ramadas.caldash.data.DailyForecast
 import net.ramadas.caldash.data.Weather
@@ -84,6 +87,7 @@ import java.time.ZoneId
 @Composable
 fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = true, inline: Boolean = false, weather: Weather? = null, unit: TemperatureUnit = TemperatureUnit.CELSIUS) {
     val c = Caldash.colors
+    val glass = LocalGlassBackdrop.current != null
     val f = LocalFormats.current
     val animate = Caldash.animate
     val dateAndWeather: @Composable RowScope.() -> Unit = {
@@ -103,6 +107,7 @@ fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = tru
     }
     if (inline) {
         val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+            .let { if (glass) it.copy(fontSize = 21.sp) else it }
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
         val clockWidth = remember(f, style, density) {
@@ -146,7 +151,12 @@ fun ClockBlock(now: Instant, modifier: Modifier = Modifier, large: Boolean = tru
                 },
                 label = "clock",
             ) { t ->
-                Text(t, style = if (large) MaterialTheme.typography.displayMedium else MaterialTheme.typography.headlineLarge, color = c.textPrimary)
+                val style = if (large) MaterialTheme.typography.displayMedium else MaterialTheme.typography.headlineLarge
+                Text(
+                    t,
+                    style = if (glass) style.copy(fontSize = (if (large) 38 else 32).sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum", letterSpacing = 0.sp) else style,
+                    color = c.textPrimary,
+                )
             }
             f.amPm(now)?.let {
                 Text(it, style = MaterialTheme.typography.titleMedium, color = c.textSecondary, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
@@ -217,10 +227,10 @@ fun ViewMenuButton(
         ) {
             Icon(current.icon, if (showLabel) null else stringResource(current.label), tint = c.textPrimary, modifier = Modifier.size(22.dp))
             if (showLabel) Text(stringResource(current.label), modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = c.textPrimary, maxLines = 1)
-            Icon(Icons.Filled.ArrowDropDown, null, tint = c.textSecondary, modifier = Modifier.padding(start = 2.dp).size(20.dp))
+            if (glassState == null) Icon(Icons.Filled.ArrowDropDown, null, tint = c.textSecondary, modifier = Modifier.padding(start = 2.dp).size(20.dp))
         }
         val glass = glassState != null
-        val menuShape = RoundedCornerShape(if (glass) 24.dp else 16.dp)
+        val menuShape = RoundedCornerShape(if (glass) 20.dp else 16.dp)
         // DropdownMenu animates via MaterialTheme.motionScheme; swap in an instant scheme when effects are off.
         MaterialTheme(motionScheme = if (Caldash.animate) MaterialTheme.motionScheme else InstantMotionScheme) {
             DropdownMenu(
@@ -308,6 +318,7 @@ fun PeriodBar(
     modifier: Modifier = Modifier,
     showNavigation: Boolean = true,
     trailingYields: Boolean = true,
+    compactTitle: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
     val c = Caldash.colors
@@ -325,7 +336,11 @@ fun PeriodBar(
                 ) { t ->
                     Text(
                         t,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = when {
+                            compactTitle -> MaterialTheme.typography.titleMedium
+                            glass -> MaterialTheme.typography.titleLarge
+                            else -> MaterialTheme.typography.headlineMedium
+                        },
                         color = c.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -338,16 +353,21 @@ fun PeriodBar(
                     Spacer(Modifier.width(8.dp))
                     RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous), onPrev)
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(R.string.today),
+                    Box(
                         modifier = Modifier.height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted, todaySource)
                             .pressableWithSource(todaySource, scaleOnPress = !glass, onClick = onToday)
-                            .padding(horizontal = 18.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = c.textPrimary,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                            .padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(R.string.today),
+                            modifier = Modifier.offset(y = 2.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                     Spacer(Modifier.width(8.dp))
                     RoundIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next), onNext)
                 }
@@ -429,4 +449,8 @@ fun CalendarLabels(
 
 @Composable
 fun SettingsButton(onClick: () -> Unit) =
-    RoundIconButton(Icons.Filled.Settings, stringResource(R.string.settings), onClick)
+    RoundIconButton(
+        if (LocalGlassBackdrop.current != null) Icons.Outlined.Settings else Icons.Filled.Settings,
+        stringResource(R.string.settings),
+        onClick,
+    )

@@ -68,13 +68,14 @@ fun CaldashPanel(
     showTasksTab: Boolean,
     textScale: Float = 1f,
     modifier: Modifier = Modifier,
+    compactSchedule: Boolean = false,
 ) {
     val c = Caldash.colors
     val animate = Caldash.animate
     var tasksSelected by rememberSaveable { mutableStateOf(false) }
     val showTasks = showTasksTab && tasksSelected
     Column(modifier) {
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(if (compactSchedule && !showTasksTab) 32.dp else 44.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showTasksTab) {
                 Row(
                     Modifier.fillMaxWidth().height(44.dp).glassSurface(RoundedCornerShape(50), c.cardMuted).padding(4.dp),
@@ -91,10 +92,10 @@ fun CaldashPanel(
                     )
                 }
             } else {
-                Text(stringResource(R.string.view_schedule), style = MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.view_schedule), style = if (compactSchedule) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Spacer(Modifier.height(12.dp.spaced()))
+        Spacer(Modifier.height((if (compactSchedule) 6.dp else 12.dp).spaced()))
         AnimatedContent(
             targetState = showTasks,
             transitionSpec = { fadeIn(motionOf(animate, 220)) togetherWith fadeOut(motionOf(animate, 160)) },
@@ -105,7 +106,7 @@ fun CaldashPanel(
                 if (taskTab) {
                     TasksPanel(tasks, today, allowTaskCompletion, onTask, onToggle, Modifier.fillMaxSize(), showHeader = false)
                 } else {
-                    ScheduleView(today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize())
+                    ScheduleView(today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize(), compact = compactSchedule, collapseOverdue = true)
                 }
             }
         }

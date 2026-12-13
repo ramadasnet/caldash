@@ -60,8 +60,6 @@
     <string name="now">Maintenant</string>
     <string name="min_short">min</string>
     <string name="got_it">Compris</string>
-    <string name="portrait_notice_title">Idéal en mode paysage</string>
-    <string name="portrait_notice_body">Caldash est optimisé pour le mode paysage et les écrans de 7 pouces ou plus. Faites pivoter votre appareil pour un meilleur affichage.</string>
     <string name="starting_now">Commence maintenant</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">commence dans %1$d minute</item>
@@ -274,4 +272,6 @@
     <string name="call_allowlist_help">Saisissez un nom ou un numéro par ligne. Les noms doivent correspondre exactement à la notification d’appel, mais d’autres comptes peuvent copier un nom : les appels Telegram nécessitent donc un numéro. Les numéros ne correspondent que si l’application partage le numéro de l’appelant. Laissez le champ vide pour accepter tous les appels pris en charge.</string>
     <string name="call_allowlist_entries">Noms ou numéros de téléphone</string>
     <string name="call_allowlist_save">Enregistrer</string>
+    <string name="schedule_show_more">Afficher %d de plus</string>
+    <string name="schedule_show_fewer">Afficher moins</string>
 </resources>

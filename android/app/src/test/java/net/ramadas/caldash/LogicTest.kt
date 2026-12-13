@@ -407,6 +407,22 @@ class LogicTest {
     }
 
     @Test
+    fun scheduleSeparatesOnlyOverdueTasksAndOrdersOldestFirst() {
+        val tasks = listOf(
+            task("newest", dec7.minusDays(1)), task("due_today", dec7),
+            task("oldest", dec7.minusDays(10)), task("undated", null),
+            task("middle", dec7.minusDays(2)), task("older", dec7.minusDays(5)),
+            task("completed", dec7.minusDays(4), done = true),
+        )
+        val entries = DashboardRules.tasksAsEvents(tasks, dec7, zone, emptyMap())
+        val meeting = event("meeting", at(10), at(11))
+        val (other, overdue) = DashboardRules.splitScheduleOverdue(entries + meeting, dec7, dec7)
+        assertEquals(listOf("due_today", "undated", "completed"), other.mapNotNull { it.task?.key })
+        assertEquals(meeting, other.last())
+        assertEquals(listOf("oldest", "older", "middle", "newest"), overdue.mapNotNull { it.task?.key })
+    }
+
+    @Test
     fun tasksBeyondHorizonAreHiddenAndUndatedComeFirst() {
         val tasks = listOf(
             task("far", dec7.plusDays(31)), task("soon", dec7.plusDays(2)), task("undated", null),

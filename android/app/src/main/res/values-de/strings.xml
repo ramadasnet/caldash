@@ -57,8 +57,6 @@
     <string name="now">Jetzt</string>
     <string name="min_short">Min.</string>
     <string name="got_it">Verstanden</string>
-    <string name="portrait_notice_title">Am besten im Querformat</string>
-    <string name="portrait_notice_body">Caldash ist für das Querformat und Bildschirme ab 7 Zoll optimiert. Drehe dein Gerät für die beste Ansicht.</string>
     <string name="starting_now">Beginnt jetzt</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">beginnt in %1$d Minute</item>
@@ -264,4 +262,6 @@
     <string name="call_allowlist_help">Gib pro Zeile einen Namen oder eine Telefonnummer ein. Namen müssen genau wie in der Anrufbenachrichtigung lauten, können aber von anderen Konten übernommen werden, daher brauchen Telegram-Anrufe eine Telefonnummer. Nummern passen nur, wenn die App die Nummer des Anrufers mitteilt. Lasse das Feld leer, um alle unterstützten Anrufe anzunehmen.</string>
     <string name="call_allowlist_entries">Namen oder Telefonnummern</string>
     <string name="call_allowlist_save">Speichern</string>
+    <string name="schedule_show_more">%d weitere anzeigen</string>
+    <string name="schedule_show_fewer">Weniger anzeigen</string>
 </resources>

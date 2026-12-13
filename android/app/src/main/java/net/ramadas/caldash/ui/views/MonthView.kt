@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +90,7 @@ fun MonthView(
                     style = MaterialTheme.typography.labelMedium,
                     color = c.textSecondary,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
                 )
             }
         }
@@ -164,7 +167,9 @@ private fun DayCell(
             val gap = 2.dp.spaced()
             val rowHeight = (if (compact) 16.dp else 22.dp) * s + extraRoom(3.dp) + gap
             val headerHeight = 26.dp * s + extraRoom(2.dp)
-            val shown = with(density) {
+            val narrowCell = maxWidth < 44.dp * s
+            val inlineCount = !narrowCell && maxHeight < headerHeight + with(density) { 16.sp.toDp() }
+            val shown = if (narrowCell || inlineCount) 0 else with(density) {
                 // "+N more" is one labelSmall line (11sp, ~16sp tall), so it scales with the font size too.
                 DashboardRules.chipsShown(events.size, (maxHeight - headerHeight).toPx(), rowHeight.toPx(), gap.toPx(), 16.sp.toPx())
             }
@@ -187,7 +192,9 @@ private fun DayCell(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    if (forecast != null && !compact) {
+                    if (inlineCount && events.isNotEmpty()) {
+                        MoreEvents(events.size, short = true)
+                    } else if (forecast != null && !compact) {
                         WeatherIcon(forecast.condition, size = 18.dp)
                         Text(
                             f.temperature(forecast.max, unit),
@@ -210,17 +217,24 @@ private fun DayCell(
                         )
                     }
                     val more = events.size - shown
-                    if (more > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.more_events, more, more),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = c.accent,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 4.dp),
-                        )
+                    if (more > 0 && !inlineCount) {
+                        MoreEvents(more, short = narrowCell || compact, modifier = Modifier.padding(start = 4.dp))
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun MoreEvents(count: Int, short: Boolean, modifier: Modifier = Modifier) {
+    val label = pluralStringResource(R.plurals.more_events, count, count)
+    Text(
+        if (short) "+$count" else label,
+        style = MaterialTheme.typography.labelSmall,
+        color = Caldash.colors.accent,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        modifier = modifier.then(if (short) Modifier.semantics { contentDescription = label } else Modifier),
+    )
 }
