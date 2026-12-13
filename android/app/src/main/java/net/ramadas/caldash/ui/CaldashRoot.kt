@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import dev.chrisbanes.haze.hazeSource
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -185,6 +187,8 @@ fun CaldashRoot(
         }
     } else Modifier
 
+    var expandedOverdueDate by rememberSaveable(focusDay) { mutableStateOf<String?>(null) }
+    val caldashScheduleState = rememberLazyListState()
     Box(Modifier.fillMaxSize().then(touchObserver)) {
         // The "Density" setting widens paddings and gaps of the dashboard surface (Dp.spaced()).
         CompositionLocalProvider(LocalSpacing provides settings.density.spacing) {
@@ -252,6 +256,9 @@ fun CaldashRoot(
                                         tasks, settings.allowTaskCompletion, vm::openTask,
                                         { vm.setTaskCompleted(it, !it.completed) },
                                         showTasksTab = showTasks,
+                                        scheduleListState = caldashScheduleState,
+                                        expandedOverdueDate = expandedOverdueDate,
+                                        onExpandedOverdueDateChange = { expandedOverdueDate = it },
                                         textScale = textScale,
                                         modifier = Modifier.width(if (width > 1100.dp) 340.dp else 280.dp).fillMaxHeight(),
                                     ) else ScaledText(textScale) {
@@ -274,6 +281,9 @@ fun CaldashRoot(
                                     tasks, settings.allowTaskCompletion, vm::openTask,
                                     { vm.setTaskCompleted(it, !it.completed) },
                                     showTasksTab = showTasks,
+                                    scheduleListState = caldashScheduleState,
+                                    expandedOverdueDate = expandedOverdueDate,
+                                    onExpandedOverdueDateChange = { expandedOverdueDate = it },
                                     textScale = textScale,
                                     modifier = Modifier.fillMaxWidth().weight(1f),
                                     compactSchedule = true,

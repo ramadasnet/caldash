@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,9 @@ fun CaldashPanel(
     onTask: (TaskItem) -> Unit,
     onToggle: (TaskItem) -> Unit,
     showTasksTab: Boolean,
+    scheduleListState: LazyListState,
+    expandedOverdueDate: String?,
+    onExpandedOverdueDateChange: (String?) -> Unit,
     textScale: Float = 1f,
     modifier: Modifier = Modifier,
     compactSchedule: Boolean = false,
@@ -106,7 +110,14 @@ fun CaldashPanel(
                 if (taskTab) {
                     TasksPanel(tasks, today, allowTaskCompletion, onTask, onToggle, Modifier.fillMaxSize(), showHeader = false)
                 } else {
-                    ScheduleView(today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize(), compact = compactSchedule, collapseOverdue = true)
+                    ScheduleView(
+                        today, startDay, now, 5, events, forecast, unit, onEntry, Modifier.fillMaxSize(),
+                        compact = compactSchedule,
+                        collapseOverdue = true,
+                        listState = scheduleListState,
+                        expandedOverdueDate = expandedOverdueDate,
+                        onExpandedOverdueDateChange = onExpandedOverdueDateChange,
+                    )
                 }
             }
         }
