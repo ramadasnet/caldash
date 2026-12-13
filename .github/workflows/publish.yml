@@ -42,7 +42,6 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     outputs:
-      publish: ${{ steps.decide.outputs.publish }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
       - name: Require master
@@ -107,10 +106,27 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Resolved $tag from versionName $version_name and versionCode $version_code."
 
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.decide.outputs.publish }}
+      track: ${{ steps.track.outputs.name }}
+    steps:
+      - name: Checkout
+        # v6 inits a SHA-256 repo. Full history: versionCode counts first-parent
+        # commits, and a shallow clone fails that check in android/app/build.gradle.kts.
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Decide whether to publish
         id: decide
+        # Runs in this job, right before the upload, and not in gate: "Re-run
+        # failed jobs" reuses gate's outputs, so a check there would be stale
+        # after a newer master push was published and tagged meanwhile.
         env:
-          TAG: ${{ steps.version.outputs.tag }}
+          TAG: ${{ needs.gate.outputs.tag }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
@@ -159,45 +175,37 @@ jobs:
           fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
-  publish:
-    needs: gate
-    if: needs.gate.outputs.publish == 'true'
-    runs-on: ubuntu-latest
-    outputs:
-      track: ${{ steps.track.outputs.name }}
-    steps:
-      - name: Checkout
-        # v6 inits a SHA-256 repo. Full history: versionCode counts first-parent
-        # commits, and a shallow clone fails that check in android/app/build.gradle.kts.
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
       - name: Set up JDK 21
+        if: steps.decide.outputs.publish == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Gradle
+        if: steps.decide.outputs.publish == 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Set up Android SDK
+        if: steps.decide.outputs.publish == 'true'
         # v3's default package list includes the removed SDK `tools` package, and
         # sdkmanager then exits 1 with "Failed to find package 'tools'". v4 installs
         # platform-tools, skips `tools`, and still puts sdkmanager on PATH.
         uses: android-actions/setup-android@v4
 
       - name: Install SDK packages
+        if: steps.decide.outputs.publish == 'true'
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Unit tests
+        if: steps.decide.outputs.publish == 'true'
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Prepare signing and Play credentials
+        if: steps.decide.outputs.publish == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.CALDASH_UPLOAD_KEYSTORE_BASE64 }}
           SERVICE_ACCOUNT_JSON: ${{ secrets.CALDASH_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -210,6 +218,7 @@ jobs:
           test -s "$RUNNER_TEMP/caldash/play-service-account.json"
 
       - name: Select Play track
+        if: steps.decide.outputs.publish == 'true'
         id: track
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -232,6 +241,7 @@ jobs:
           echo "Publishing to Play track $track."
 
       - name: Publish app bundle
+        if: steps.decide.outputs.publish == 'true'
         working-directory: android
         env:
           CALDASH_SIGNING_STORE_FILE: ${{ runner.temp }}/caldash/upload.p12
@@ -251,7 +261,7 @@ jobs:
     # to have succeeded so a failed upload does not create a tag. Only an
     # open-testing upload is tagged, so another track cannot block beta.
     # Re-running only this failed job retries the tag push and does not upload again.
-    if: needs.gate.outputs.publish == 'true' && needs.publish.result == 'success' && needs.publish.outputs.track == 'beta'
+    if: needs.publish.result == 'success' && needs.publish.outputs.published == 'true' && needs.publish.outputs.track == 'beta'
     runs-on: ubuntu-latest
     permissions:
       contents: write
