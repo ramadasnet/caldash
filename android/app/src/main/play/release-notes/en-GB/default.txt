@@ -1,10 +1,5 @@
-What's new since 0.8.1:
+What's new:
 
-• Caldash view: the month beside the next five days, now the default
-• Clock above the date, or before it on the same line
-• Tap a calendar label to hide or show that calendar
-• Overdue tasks show how many days they are late
-• Completing tasks stays off until Google Tasks or OpenTasks is connected
-• At most four reminder popups; add another from the + chip
-• Holiday calendars are listed last
-• Do not disturb for reminders, and header buttons can hide themselves
+• Caldash now supports portrait: month above the schedule, with two entries per row when space allows
+• The Glass theme has iOS-style translucent buttons and frosted panels
+• Caldash shows the three oldest overdue tasks first. Tap to reveal the rest; tasks due on the selected date always appear.
