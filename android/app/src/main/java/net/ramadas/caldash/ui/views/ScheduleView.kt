@@ -189,8 +189,9 @@ fun ScheduleView(
                                                     event, Modifier.weight(1f).heightIn(min = 48.dp),
                                                     timeLabel = when {
                                                         event.allDay -> null
+                                                        event.startDate != event.endDate && date == event.startDate -> stringResource(R.string.from_time, f.time(event.start))
+                                                        event.startDate != event.endDate && date == event.endDate -> stringResource(R.string.until_time, f.time(event.end))
                                                         event.startDate == date -> f.time(event.start)
-                                                        event.endDate == date -> f.time(event.end)
                                                         else -> null
                                                     },
                                                     compact = true,
