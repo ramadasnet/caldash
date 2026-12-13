@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       track:
-        description: Play Console track (pushes to master always use beta)
+        description: Play Console track (master only; pushes to master always use beta)
         required: true
         type: choice
         default: beta
@@ -44,6 +44,20 @@ jobs:
       publish: ${{ steps.decide.outputs.publish }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
+      - name: Require master
+        # versionCode is the first-parent commit count, so a branch build gets
+        # the same tag as a master commit with the same count on the same day.
+        # A branch run would push that tag to the branch commit and make the
+        # master publish fail, so manual runs only publish master.
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/master" ]; then
+            echo "Publishing runs only on master, not $REF. Merge to master first." >&2
+            exit 1
+          fi
+
       - name: Checkout
         # v6 asks GitHub for the object format and inits a SHA-256 repo with
         # --object-format=sha256. v4 always inits SHA-1, so fetch fails with

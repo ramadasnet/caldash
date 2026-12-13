@@ -185,7 +185,7 @@ A push to `master` that changes `android/**` or `.github/workflows/publish.yml` 
 
 Pushing a tag does not run the workflow, so the tag push does not publish again. One publish runs at a time. An in-progress run finishes; if several pushes are waiting, the newest one runs after it and the skipped commits are not uploaded.
 
-`workflow_dispatch` runs the same publish and can target `internal`, `alpha`, `beta` or `production`. It defaults to `beta`. A manual run of a commit that already has its tag publishes again and does not move the tag. The workflow reads these repository secrets, and none of them belong in the repo:
+`workflow_dispatch` runs the same publish and can target `internal`, `alpha`, `beta` or `production`. It defaults to `beta`. It only runs from `master`: a run from another branch fails before building, because that branch's commit count could give a master commit's tag. A manual run of a commit that already has its tag publishes again and does not move the tag. The workflow reads these repository secrets, and none of them belong in the repo:
 
 | Secret | Use |
 | --- | --- |
