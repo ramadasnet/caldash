@@ -1,12 +1,14 @@
 package net.ramadas.caldash.system
 
 import android.annotation.SuppressLint
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Person
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.os.BundleCompat
@@ -44,7 +46,7 @@ class CallAutoAnswerService : NotificationListenerService() {
                 val active = runCatching { getActiveNotifications(arrayOf(sbn.key)) }.getOrNull()?.singleOrNull() ?: return@launch
                 val action = active.answerAction() ?: return@launch
                 if (action == originalAction && active.callerAllowed(current)) {
-                    sent = runCatching { action.send() }.isSuccess
+                    sent = runCatching { action.sendAllowingActivityStart() }.isSuccess
                 }
             } finally {
                 if (!sent && attempts[sbn.key] === job) attempts.remove(sbn.key)
@@ -93,6 +95,22 @@ class CallAutoAnswerService : NotificationListenerService() {
     }
 
     companion object {
+        /**
+         * Since Android 14, apps targeting API 34+ no longer lend their background activity launch privileges
+         * to PendingIntents they send unless they opt in, so answer actions that open the caller's call screen
+         * could be silently blocked. Opt in explicitly, as sending a pre-14 PendingIntent did by default.
+         */
+        @Suppress("DEPRECATION") // MODE_BACKGROUND_ACTIVITY_START_ALLOWED is the only opt-in on Android 14 and 15.
+        private fun PendingIntent.sendAllowingActivityStart() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return send()
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+            } else {
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+            }
+            send(ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(mode).toBundle())
+        }
+
         fun hasAccess(context: Context): Boolean = context.getSystemService(NotificationManager::class.java)
             .isNotificationListenerAccessGranted(ComponentName(context, CallAutoAnswerService::class.java))
     }
