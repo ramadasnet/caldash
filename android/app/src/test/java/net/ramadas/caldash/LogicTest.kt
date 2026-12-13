@@ -25,6 +25,7 @@ import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.ui.components.periodBarTrailingBudget
 import net.ramadas.caldash.ui.views.TimelineLayout
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import net.ramadas.caldash.ui.theme.caldashColors
 import net.ramadas.caldash.ui.theme.chip
 import net.ramadas.caldash.ui.theme.contrast
@@ -33,6 +34,9 @@ import net.ramadas.caldash.ui.theme.legibleContent
 import net.ramadas.caldash.ui.theme.legibleOn
 import net.ramadas.caldash.ui.theme.onColor
 import net.ramadas.caldash.ui.theme.overdueBadge
+import net.ramadas.caldash.ui.theme.todayBadge
+import net.ramadas.caldash.ui.theme.todayCellOutline
+import net.ramadas.caldash.ui.theme.todayCellTint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -374,6 +378,30 @@ class LogicTest {
         assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = false).chip(Color(0xFF7C5CFC)).solid)
         assertTrue(caldashColors(ThemeStyle.STARLIGHT, dark = true).chip(Color(0xFFA28BFF)).solid)
         assertFalse(caldashColors(ThemeStyle.MATERIAL, dark = false).chip(Color(0xFF2F6F73)).solid)
+    }
+
+    @Test
+    fun glassTodayAndOverdueMarkersMeetContrastInBothModes() {
+        listOf(false, true).forEach { dark ->
+            val colors = caldashColors(ThemeStyle.GLASS, dark)
+            val today = colors.todayBadge
+            val overdue = colors.overdueBadge(onSolid = false)
+            assertEquals(1f, today.background.alpha)
+            assertEquals(1f, overdue.background.alpha)
+            assertTrue(contrast(today.content, today.background) >= 4.5f)
+            assertTrue(contrast(overdue.content, overdue.background) >= 4.5f)
+            val header = colors.textPrimary.copy(alpha = if (dark) 0.08f else 0.02f).compositeOver(colors.surface)
+            assertTrue(contrast(colors.today, header) >= 4.5f)
+            (colors.glow + colors.canvas).forEach { backdrop ->
+                val panel = colors.card.compositeOver(backdrop)
+                val cell = colors.todayCellTint.compositeOver(panel)
+                val outline = colors.todayCellOutline.compositeOver(cell)
+                assertTrue(contrast(colors.today, panel) >= 4.5f)
+                assertTrue(contrast(colors.today, cell) >= 4.5f)
+                assertTrue(contrast(outline, cell) >= 3f)
+                assertTrue(contrast(outline, panel) >= 3f)
+            }
+        }
     }
 
     @Test

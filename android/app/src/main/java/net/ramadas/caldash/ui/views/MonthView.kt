@@ -47,7 +47,10 @@ import net.ramadas.caldash.ui.components.card
 import net.ramadas.caldash.ui.theme.Caldash
 import net.ramadas.caldash.ui.theme.extraRoom
 import net.ramadas.caldash.ui.theme.spaced
-import net.ramadas.caldash.ui.theme.onColor
+import net.ramadas.caldash.ui.theme.todayBadge
+import net.ramadas.caldash.ui.theme.todayCellOutline
+import net.ramadas.caldash.ui.theme.todayCellTint
+import net.ramadas.caldash.data.settings.ThemeStyle
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -137,6 +140,8 @@ private fun DayCell(
 ) {
     val c = Caldash.colors
     val f = LocalFormats.current
+    val highlightToday = isToday && c.style == ThemeStyle.GLASS
+    val countColor = if (highlightToday) c.today else c.accent
     val weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
     val cell = if (c.skylightLayout) {
         // Ruled grid like a wall calendar; today gets a soft wash instead of a tile.
@@ -153,8 +158,8 @@ private fun DayCell(
         modifier
             .padding(2.dp.spaced())
             .clip(MaterialTheme.shapes.small)
-            .background(if (isToday) c.today.copy(alpha = 0.07f) else if (weekend) c.weekend else Color.Transparent)
-            .then(if (isToday) Modifier.border(1.5.dp, c.today.copy(alpha = 0.5f), MaterialTheme.shapes.small) else Modifier)
+            .background(if (isToday) c.todayCellTint else if (weekend) c.weekend else Color.Transparent)
+            .then(if (isToday) Modifier.border(1.5.dp, c.todayCellOutline, MaterialTheme.shapes.small) else Modifier)
             .clickable(onClick = onDay)
             .padding(4.dp.spaced())
     }
@@ -176,14 +181,14 @@ private fun DayCell(
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.height(headerHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(24.dp * s).clip(CircleShape).background(if (isToday) c.today else Color.Transparent),
+                        Modifier.size(24.dp * s).clip(CircleShape).background(if (isToday) c.todayBadge.background else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             date.dayOfMonth.toString(),
                             style = MaterialTheme.typography.labelLarge,
                             color = when {
-                                isToday -> c.today.onColor()
+                                isToday -> c.todayBadge.content
                                 !inMonth -> c.textSecondary.copy(alpha = 0.45f)
                                 isPast -> c.textSecondary
                                 else -> c.textPrimary
@@ -193,7 +198,7 @@ private fun DayCell(
                     }
                     Spacer(Modifier.weight(1f))
                     if (inlineCount && events.isNotEmpty()) {
-                        MoreEvents(events.size, short = true)
+                        MoreEvents(events.size, short = true, color = countColor)
                     } else if (forecast != null && !compact) {
                         WeatherIcon(forecast.condition, size = 18.dp)
                         Text(
@@ -204,7 +209,7 @@ private fun DayCell(
                         )
                     }
                 }
-                val alpha = if (inMonth) 1f else 0.5f
+                val alpha = if (inMonth || highlightToday) 1f else 0.5f
                 Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth().alpha(alpha)) {
                     events.take(shown).forEach { e ->
                         EventChip(
@@ -218,7 +223,7 @@ private fun DayCell(
                     }
                     val more = events.size - shown
                     if (more > 0 && !inlineCount) {
-                        MoreEvents(more, short = narrowCell || compact, modifier = Modifier.padding(start = 4.dp))
+                        MoreEvents(more, short = narrowCell || compact, color = countColor, modifier = Modifier.padding(start = 4.dp))
                     }
                 }
             }
@@ -227,12 +232,12 @@ private fun DayCell(
 }
 
 @Composable
-private fun MoreEvents(count: Int, short: Boolean, modifier: Modifier = Modifier) {
+private fun MoreEvents(count: Int, short: Boolean, color: Color, modifier: Modifier = Modifier) {
     val label = pluralStringResource(R.plurals.more_events, count, count)
     Text(
         if (short) "+$count" else label,
         style = MaterialTheme.typography.labelSmall,
-        color = Caldash.colors.accent,
+        color = color,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         modifier = modifier.then(if (short) Modifier.semantics { contentDescription = label } else Modifier),

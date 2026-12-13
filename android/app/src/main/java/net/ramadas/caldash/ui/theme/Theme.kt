@@ -84,7 +84,7 @@ private val GlassLight = CaldashColors(
     style = ThemeStyle.GLASS,
     canvas = Color(0xFFE6EEEB), card = Color(0x8CFFFFFF), cardMuted = Color(0x66FFFFFF), outline = Color(0x0F1C1C1E),
     textPrimary = Color(0xFF1C1C1E), textSecondary = Color(0xFF515956), accent = Color(0xFF2A786B),
-    today = Color(0xFFFF3B30), nowLine = Color(0xFFFF3B30), weekend = Color(0x1FFFFFFF), isDark = false,
+    today = Color(0xFFA92320), nowLine = Color(0xFFFF3B30), weekend = Color(0x1FFFFFFF), isDark = false,
     surface = Color(0xFFEDF3F0), cardBorder = Color(0x171C1C1E), cardElevation = 0.dp,
     chipMode = ChipMode.TRANSLUCENT,
     glow = listOf(Color(0xFFB3DBD1), Color(0xFFEBD9B3)),
@@ -94,7 +94,7 @@ private val GlassDark = CaldashColors(
     style = ThemeStyle.GLASS,
     canvas = Color(0xFF132423), card = Color(0x8C1C1C1E), cardMuted = Color(0x29FFFFFF), outline = Color(0x0FFFFFFF),
     textPrimary = Color(0xFFF2F2F7), textSecondary = Color(0xFFB0BAB6), accent = Color(0xFF78BFAF),
-    today = Color(0xFFFF453A), nowLine = Color(0xFFFF453A), weekend = Color(0x0DFFFFFF), isDark = true,
+    today = Color(0xFFFF958A), nowLine = Color(0xFFFF453A), weekend = Color(0x0DFFFFFF), isDark = true,
     surface = Color(0xFF202C29), cardBorder = Color(0x17FFFFFF), cardElevation = 0.dp,
     chipMode = ChipMode.TRANSLUCENT,
     glow = listOf(Color(0xFF264641), Color(0xFF413826)),
@@ -235,10 +235,19 @@ data class ChipColors(val background: Color, val content: Color, val border: Col
 @Immutable
 data class BadgeColors(val background: Color, val content: Color)
 
-/** Overdue pill colours: translucent on cards, opaque contrasting pill on solid chips. */
+val CaldashColors.todayBadge: BadgeColors
+    get() = BadgeColors(today, if (style == ThemeStyle.GLASS) today.legibleContent() else today.onColor())
+
+val CaldashColors.todayCellTint: Color get() = today.copy(alpha = 0.07f)
+val CaldashColors.todayCellOutline: Color get() = today.copy(alpha = if (style == ThemeStyle.GLASS) 0.82f else 0.5f)
+
+/** Glass uses a solid pill so the tinted event chip beneath it cannot affect contrast. */
 fun CaldashColors.overdueBadge(onSolid: Boolean): BadgeColors =
-    if (onSolid) BadgeColors(surface, today.legibleOn(surface))
-    else BadgeColors(today.copy(alpha = 0.15f), today)
+    when {
+        style == ThemeStyle.GLASS -> todayBadge
+        onSolid -> BadgeColors(surface, today.legibleOn(surface))
+        else -> BadgeColors(today.copy(alpha = 0.15f), today)
+    }
 
 /** Event chip colours for the current style. [solid] is used for all-day and multi-day events. */
 fun CaldashColors.chip(color: Color, solid: Boolean = false): ChipColors = when {
