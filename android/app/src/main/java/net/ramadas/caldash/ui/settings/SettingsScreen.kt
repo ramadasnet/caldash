@@ -78,6 +78,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.BuildConfig
 import net.ramadas.caldash.R
@@ -245,13 +248,20 @@ private fun ChipIconButton(icon: ImageVector, contentDescription: String, onClic
     }
 }
 
+/** Keeps a minimum wrap gap in FlowRow while pushing a two-item single line to opposite edges. */
+private data class SpaceBetweenAtLeast(override val spacing: Dp) : Arrangement.Horizontal {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) {
+        with(Arrangement.SpaceBetween) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Hint(text: String, action: String? = null, onAction: () -> Unit = {}) {
     val c = Caldash.colors
     FlowRow(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.cardMuted).padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = SpaceBetweenAtLeast(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = c.textPrimary)
@@ -265,7 +275,8 @@ private fun ProSection(entitlement: Entitlement, price: String?, onBuy: () -> Un
     val c = Caldash.colors
     Section(stringResource(R.string.pro_title)) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = SpaceBetweenAtLeast(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
@@ -376,7 +387,8 @@ private fun TasksSection(
     Section(stringResource(R.string.task_lists), stringResource(R.string.task_lists_subtitle)) {
         // Google Tasks
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = SpaceBetweenAtLeast(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
