@@ -121,6 +121,8 @@ interface SettingsActions {
     fun requestTasksPermission()
     fun requestLocationPermission()
     fun requestNotificationPermission()
+    fun openCallNotificationSettings()
+    fun requestPhoneCallPermissions()
     fun connectGoogleTasks()
     fun disconnectGoogleTasks()
     fun setScreenOffAllowed(allowed: Boolean)
@@ -136,6 +138,9 @@ data class SettingsEnv(
     val calendarPermission: Boolean,
     val locationPermission: Boolean,
     val notificationPermission: Boolean,
+    val callNotificationAccess: Boolean,
+    val canMakePhoneCalls: Boolean,
+    val phoneCallPermissions: Boolean,
     val screenOffAllowed: Boolean,
     val homeEnabled: Boolean,
     val isDefaultHome: Boolean,
@@ -178,6 +183,7 @@ fun SettingsScreen(
             item { ScreenSection(settings, env, actions, onUpdate) }
             item { RemindersSection(settings, calendars.filter { it.id in settings.selectedCalendarIds }, env, actions, onUpdate) }
             item { WeatherSection(settings, entitlement, env, actions, onUpdate, onUpgrade) }
+            item { AutoAnswerSection(settings, entitlement, env, actions, onUpdate, onUpgrade) }
             item { EditingSection(settings, tasks, onUpdate) }
             item { AboutSection(settings, onUpdate) }
         }
@@ -814,6 +820,69 @@ private fun WeatherSection(
             ChoiceRow(listOf(TemperatureUnit.CELSIUS to "°C", TemperatureUnit.FAHRENHEIT to "°F"), settings.temperatureUnit) { v -> onUpdate { it.copy(temperatureUnit = v) } }
         }
     }
+}
+
+@Composable
+private fun AutoAnswerSection(
+    settings: Settings, entitlement: Entitlement, env: SettingsEnv, actions: SettingsActions,
+    onUpdate: ((Settings) -> Settings) -> Unit, onUpgrade: () -> Unit,
+) {
+    Section(stringResource(R.string.call_auto_answer)) {
+        if (!entitlement.unlocked) {
+            Hint(stringResource(R.string.call_auto_answer_pro), stringResource(R.string.upgrade), onUpgrade)
+            return@Section
+        }
+        val needsPhonePermissions = env.canMakePhoneCalls && !env.phoneCallPermissions && settings.autoAnswerCallers.isEmpty()
+        ToggleRow(stringResource(R.string.call_auto_answer_toggle), settings.autoAnswerEnabled, stringResource(R.string.call_auto_answer_detail)) { enabled ->
+            onUpdate { it.copy(autoAnswerEnabled = enabled) }
+            if (enabled && needsPhonePermissions) actions.requestPhoneCallPermissions()
+        }
+        if (settings.autoAnswerEnabled && !env.callNotificationAccess) {
+            Hint(stringResource(R.string.call_notification_access), stringResource(R.string.grant), actions::openCallNotificationSettings)
+        }
+        if (settings.autoAnswerEnabled && needsPhonePermissions) {
+            Hint(stringResource(R.string.call_phone_permission), stringResource(R.string.grant), actions::requestPhoneCallPermissions)
+        }
+        Text(stringResource(R.string.call_answer_delay), style = MaterialTheme.typography.labelLarge, color = Caldash.colors.textSecondary)
+        ChoiceRow(Settings.AUTO_ANSWER_DELAYS.map { it to stringResource(R.string.call_delay_seconds, it) }, settings.autoAnswerDelaySeconds) { delay ->
+            onUpdate { it.copy(autoAnswerDelaySeconds = delay) }
+        }
+        CallAllowlist(settings.autoAnswerCallers) { callers -> onUpdate { it.copy(autoAnswerCallers = callers) } }
+    }
+}
+
+@Composable
+private fun CallAllowlist(callers: Set<String>, onSave: (Set<String>) -> Unit) {
+    var draft by remember { mutableStateOf<String?>(null) }
+    Hint(
+        stringResource(if (callers.isEmpty()) R.string.call_allowlist_all else R.string.call_allowlist_selected),
+        stringResource(R.string.call_allowlist_edit),
+    ) { draft = callers.sorted().joinToString("\n") }
+    val text = draft ?: return
+    AlertDialog(
+        onDismissRequest = { draft = null },
+        title = { Text(stringResource(R.string.call_allowlist_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.call_allowlist_help))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { draft = it },
+                    label = { Text(stringResource(R.string.call_allowlist_entries)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet())
+                draft = null
+            }) { Text(stringResource(R.string.call_allowlist_save)) }
+        },
+        dismissButton = { TextButton(onClick = { draft = null }) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 @Composable

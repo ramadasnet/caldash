@@ -63,6 +63,9 @@ data class Settings(
     /** Hide the header buttons (apps, view, settings) when idle; a touch on the dashboard shows them again. */
     val autoHideControls: Boolean = false,
     val selectedLauncherApps: Set<String> = emptySet(),
+    val autoAnswerEnabled: Boolean = false,
+    val autoAnswerDelaySeconds: Int = 3,
+    val autoAnswerCallers: Set<String> = emptySet(),
     val weatherEnabled: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val defaultView: DashboardView = DashboardView.CALDASH,
@@ -119,6 +122,7 @@ data class Settings(
         copy(selectedLauncherApps = selectedLauncherApps intersect available)
 
     companion object {
+        val AUTO_ANSWER_DELAYS = listOf(1, 3, 5)
         val DEFAULT_REMINDERS = listOf(60, 30, 5)
         const val MAX_REMINDERS = 4
         const val MAX_REMINDER_MINUTES = 1440

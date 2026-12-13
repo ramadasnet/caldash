@@ -249,4 +249,21 @@
     <string name="style_paper">Paper</string>
     <string name="show_calendar_labels">Show calendar labels</string>
     <string name="show_calendar_labels_desc">Coloured name tags above the calendar show which colour belongs to whom. Tap a tag to hide or show that calendar.</string>
+
+    <string name="call_auto_answer">Auto-answer calls</string>
+    <string name="call_auto_answer_pro">Auto-answer is part of Caldash PRO.</string>
+    <string name="call_auto_answer_toggle">Answer incoming calls automatically</string>
+    <string name="call_auto_answer_detail">Supported calls can connect without anyone touching this device.</string>
+    <string name="call_notification_access">Grant notification access to Caldash to answer calls from supported apps.</string>
+    <string name="call_notification_settings_unavailable">Couldn\'t open notification access settings. Allow notification access for Caldash in Android Settings.</string>
+    <string name="call_phone_permission">Grant phone permissions to detect and answer regular phone calls.</string>
+    <string name="call_phone_permission_settings">Phone permissions are turned off. Allow Phone in Caldash\'s app permissions to answer regular calls.</string>
+    <string name="call_answer_delay">Answer after</string>
+    <string name="call_delay_seconds">%1$d s</string>
+    <string name="call_allowlist_all">Caller list is empty: any supported caller can be answered.</string>
+    <string name="call_allowlist_selected">Only listed callers can be answered. Regular phone calls are skipped because caller ID is unavailable.</string>
+    <string name="call_allowlist_edit">Edit allowed callers</string>
+    <string name="call_allowlist_help">Enter one caller name or phone number per line. Names must match the call notification exactly, but other accounts can copy a name, so Telegram calls need a phone number. Numbers match only when the app shares the caller\'s number. Leave blank to answer any supported caller.</string>
+    <string name="call_allowlist_entries">Names or phone numbers</string>
+    <string name="call_allowlist_save">Save</string>
 </resources>

@@ -86,10 +86,13 @@ class AppContainer(app: Application) {
         app.packageManager.getPackageInfo(app.packageName, 0).firstInstallTime,
     )
 
-    val entitlement: StateFlow<Entitlement> = combine(settings, clock) { s, now ->
-        val purchased = s?.proPurchased == true || (BuildConfig.DEBUG && s?.debugForcePro == true)
-        Entitlement.of(purchased, firstInstall, now)
-    }.stateIn(scope, SharingStarted.Eagerly, Entitlement.of(false, firstInstall))
+    fun entitlementFor(settings: Settings?, now: Instant = Instant.now()): Entitlement {
+        val purchased = settings?.proPurchased == true || (BuildConfig.DEBUG && settings?.debugForcePro == true)
+        return Entitlement.of(purchased, firstInstall, now)
+    }
+
+    val entitlement: StateFlow<Entitlement> = combine(settings, clock, ::entitlementFor)
+        .stateIn(scope, SharingStarted.Eagerly, Entitlement.of(false, firstInstall))
 
     val billing = BillingManager(app, scope) { owned ->
         settingsRepository.update { it.copy(proPurchased = owned) }

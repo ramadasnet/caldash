@@ -257,4 +257,21 @@
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Afficher les étiquettes des agendas</string>
     <string name="show_calendar_labels_desc">Des étiquettes colorées au-dessus de l\'agenda indiquent à qui appartient chaque couleur. Touchez une étiquette pour masquer ou afficher cet agenda.</string>
+
+    <string name="call_auto_answer">Réponse automatique aux appels</string>
+    <string name="call_auto_answer_pro">La réponse automatique fait partie de Caldash PRO.</string>
+    <string name="call_auto_answer_toggle">Répondre automatiquement aux appels entrants</string>
+    <string name="call_auto_answer_detail">Les appels pris en charge peuvent se connecter sans que personne ne touche cet appareil.</string>
+    <string name="call_notification_access">Autorisez Caldash à accéder aux notifications pour répondre aux appels des applications prises en charge.</string>
+    <string name="call_notification_settings_unavailable">Impossible d\'ouvrir les paramètres d\'accès aux notifications. Autorisez Caldash à accéder aux notifications dans les paramètres Android.</string>
+    <string name="call_phone_permission">Accordez les autorisations téléphoniques pour détecter les appels téléphoniques classiques et y répondre.</string>
+    <string name="call_phone_permission_settings">Les autorisations téléphoniques sont désactivées. Autorisez « Téléphone » dans les autorisations de l\'application Caldash pour répondre aux appels classiques.</string>
+    <string name="call_answer_delay">Répondre après</string>
+    <string name="call_delay_seconds">%1$d s</string>
+    <string name="call_allowlist_all">La liste est vide : tous les appels pris en charge peuvent être acceptés.</string>
+    <string name="call_allowlist_selected">Seuls les appelants de la liste sont acceptés. Les appels téléphoniques classiques sont ignorés, car leur identifiant est indisponible.</string>
+    <string name="call_allowlist_edit">Modifier les appelants autorisés</string>
+    <string name="call_allowlist_help">Saisissez un nom ou un numéro par ligne. Les noms doivent correspondre exactement à la notification d’appel, mais d’autres comptes peuvent copier un nom : les appels Telegram nécessitent donc un numéro. Les numéros ne correspondent que si l’application partage le numéro de l’appelant. Laissez le champ vide pour accepter tous les appels pris en charge.</string>
+    <string name="call_allowlist_entries">Noms ou numéros de téléphone</string>
+    <string name="call_allowlist_save">Enregistrer</string>
 </resources>

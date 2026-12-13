@@ -247,4 +247,21 @@
     <string name="style_paper">Papier</string>
     <string name="show_calendar_labels">Kalenderlabels anzeigen</string>
     <string name="show_calendar_labels_desc">Farbige Namensschilder über dem Kalender zeigen, welche Farbe zu wem gehört. Tippe auf ein Schild, um diesen Kalender ein- oder auszublenden.</string>
+
+    <string name="call_auto_answer">Anrufe automatisch annehmen</string>
+    <string name="call_auto_answer_pro">Die automatische Anrufannahme ist Teil von Caldash PRO.</string>
+    <string name="call_auto_answer_toggle">Eingehende Anrufe automatisch annehmen</string>
+    <string name="call_auto_answer_detail">Unterstützte Anrufe können verbunden werden, ohne dieses Gerät zu berühren.</string>
+    <string name="call_notification_access">Erlaube Caldash den Zugriff auf Benachrichtigungen, um Anrufe unterstützter Apps anzunehmen.</string>
+    <string name="call_notification_settings_unavailable">Die Einstellungen für den Benachrichtigungszugriff konnten nicht geöffnet werden. Erlaube Caldash den Zugriff auf Benachrichtigungen in den Android-Einstellungen.</string>
+    <string name="call_phone_permission">Erlaube den Telefonzugriff, um normale Telefonanrufe zu erkennen und anzunehmen.</string>
+    <string name="call_phone_permission_settings">Der Telefonzugriff ist deaktiviert. Erlaube „Telefon“ in den App-Berechtigungen von Caldash, um normale Anrufe anzunehmen.</string>
+    <string name="call_answer_delay">Annehmen nach</string>
+    <string name="call_delay_seconds">%1$d s</string>
+    <string name="call_allowlist_all">Die Anruferliste ist leer: Anrufe aller unterstützten Anrufer können angenommen werden.</string>
+    <string name="call_allowlist_selected">Nur Anrufe von Personen auf der Liste werden angenommen. Normale Telefonanrufe werden übersprungen, da keine Anrufer-ID verfügbar ist.</string>
+    <string name="call_allowlist_edit">Zugelassene Anrufer bearbeiten</string>
+    <string name="call_allowlist_help">Gib pro Zeile einen Namen oder eine Telefonnummer ein. Namen müssen genau wie in der Anrufbenachrichtigung lauten, können aber von anderen Konten übernommen werden, daher brauchen Telegram-Anrufe eine Telefonnummer. Nummern passen nur, wenn die App die Nummer des Anrufers mitteilt. Lasse das Feld leer, um alle unterstützten Anrufe anzunehmen.</string>
+    <string name="call_allowlist_entries">Namen oder Telefonnummern</string>
+    <string name="call_allowlist_save">Speichern</string>
 </resources>

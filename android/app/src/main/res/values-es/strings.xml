@@ -257,4 +257,21 @@
     <string name="style_paper">Papel</string>
     <string name="show_calendar_labels">Mostrar etiquetas de calendario</string>
     <string name="show_calendar_labels_desc">Las etiquetas de colores sobre el calendario muestran a quién pertenece cada color. Toca una etiqueta para ocultar o mostrar ese calendario.</string>
+
+    <string name="call_auto_answer">Respuesta automática a llamadas</string>
+    <string name="call_auto_answer_pro">La respuesta automática forma parte de Caldash PRO.</string>
+    <string name="call_auto_answer_toggle">Contestar automáticamente las llamadas entrantes</string>
+    <string name="call_auto_answer_detail">Las llamadas compatibles pueden conectarse sin que nadie toque este dispositivo.</string>
+    <string name="call_notification_access">Concede a Caldash acceso a las notificaciones para contestar llamadas de aplicaciones compatibles.</string>
+    <string name="call_notification_settings_unavailable">No se han podido abrir los ajustes de acceso a notificaciones. Concede a Caldash acceso a las notificaciones en los ajustes de Android.</string>
+    <string name="call_phone_permission">Concede permisos de teléfono para detectar y contestar llamadas telefónicas normales.</string>
+    <string name="call_phone_permission_settings">Los permisos de teléfono están desactivados. Permite «Teléfono» en los permisos de la app Caldash para contestar llamadas normales.</string>
+    <string name="call_answer_delay">Contestar después de</string>
+    <string name="call_delay_seconds">%1$d s</string>
+    <string name="call_allowlist_all">La lista está vacía: se puede contestar cualquier llamada compatible.</string>
+    <string name="call_allowlist_selected">Solo se contestan llamadas de la lista. Las llamadas telefónicas normales se omiten porque no se puede identificar a quien llama.</string>
+    <string name="call_allowlist_edit">Editar la lista de personas autorizadas</string>
+    <string name="call_allowlist_help">Escribe un nombre o número por línea. Los nombres deben coincidir exactamente con la notificación de llamada, pero otras cuentas pueden copiar un nombre, así que las llamadas de Telegram necesitan un número. Los números solo coinciden si la app comparte el número de quien llama. Déjalo en blanco para contestar cualquier llamada compatible.</string>
+    <string name="call_allowlist_entries">Nombres o números de teléfono</string>
+    <string name="call_allowlist_save">Guardar</string>
 </resources>

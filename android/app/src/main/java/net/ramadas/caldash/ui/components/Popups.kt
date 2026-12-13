@@ -344,7 +344,7 @@ fun UpgradeDialog(entitlement: Entitlement, price: String?, billingAvailable: Bo
             }
         },
     ) {
-        listOf(R.string.pro_feature_calendars, R.string.pro_feature_tasks, R.string.pro_feature_weather).forEach {
+        listOf(R.string.pro_feature_calendars, R.string.pro_feature_tasks, R.string.pro_feature_weather, R.string.call_auto_answer).forEach {
             DetailLine(Icons.Filled.Star, stringResource(it))
         }
         if (!entitlement.purchased) {

@@ -5,9 +5,11 @@ import android.accounts.Account
 import android.accounts.AccountManager
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.CalendarContract
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -45,6 +48,8 @@ import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.settings.ReminderSound
 import net.ramadas.caldash.data.tasks.GoogleTasksAuth
 import net.ramadas.caldash.data.tasks.OpenTasksSource
+import net.ramadas.caldash.system.CallAutoAnswerService
+import net.ramadas.caldash.system.PhoneAutoAnswerReceiver
 import net.ramadas.caldash.ui.CaldashRoot
 import net.ramadas.caldash.ui.DashboardViewModel
 import net.ramadas.caldash.ui.components.Formats
@@ -166,6 +171,9 @@ class MainActivity : ComponentActivity() {
             calendarPermission = granted(Manifest.permission.READ_CALENDAR),
             locationPermission = granted(Manifest.permission.ACCESS_COARSE_LOCATION),
             notificationPermission = Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS),
+            callNotificationAccess = CallAutoAnswerService.hasAccess(this),
+            canMakePhoneCalls = packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY),
+            phoneCallPermissions = PhoneAutoAnswerReceiver.hasPermissions(this),
             screenOffAllowed = container.screenWaker.canTurnOff(),
             homeEnabled = container.launcher.isHomeAliasEnabled(),
             isDefaultHome = container.launcher.isDefaultHome(),
@@ -236,6 +244,37 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= 33) multiPermission.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
         }
 
+        override fun openCallNotificationSettings() {
+            val listener = ComponentName(this@MainActivity, CallAutoAnswerService::class.java)
+            val attempts = listOf(
+                Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(AndroidSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString()),
+                Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+            )
+            if (attempts.none { runCatching { startActivity(it) }.isSuccess }) {
+                Toast.makeText(this@MainActivity, R.string.call_notification_settings_unavailable, Toast.LENGTH_LONG).show()
+            }
+        }
+
+        override fun requestPhoneCallPermissions() {
+            val permissions = PhoneAutoAnswerReceiver.permissions
+            val missing = permissions.filterNot(::granted)
+            val prefs = getSharedPreferences(PERMISSION_PREFS, MODE_PRIVATE)
+            // After repeated denials Android stops showing the prompt (no rationale either), so send people to
+            // the app's settings page instead of launching a request that returns without any visible response.
+            if (missing.isNotEmpty() && prefs.getBoolean(PHONE_PERMISSIONS_REQUESTED, false) &&
+                missing.none(::shouldShowRequestPermissionRationale)
+            ) {
+                runCatching {
+                    startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                }
+                Toast.makeText(this@MainActivity, R.string.call_phone_permission_settings, Toast.LENGTH_LONG).show()
+                return
+            }
+            prefs.edit { putBoolean(PHONE_PERMISSIONS_REQUESTED, true) }
+            multiPermission.launch(permissions)
+        }
+
         override fun connectGoogleTasks() {
             val current = container.settings.value?.googleTasksAccount?.takeIf { it.isNotBlank() }
             val intent = AccountManager.newChooseAccountIntent(
@@ -291,4 +330,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private companion object {
+        const val PERMISSION_PREFS = "permissions"
+        const val PHONE_PERMISSIONS_REQUESTED = "phone_permissions_requested"
+    }
 }
