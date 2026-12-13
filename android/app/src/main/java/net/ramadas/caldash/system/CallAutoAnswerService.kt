@@ -70,8 +70,7 @@ class CallAutoAnswerService : NotificationListenerService() {
     }
 
     private fun cancelAttempts() {
-        attempts.values.forEach { it.cancel() }
-        attempts.clear()
+        cancelCallAttempts(attempts)
     }
 
     @SuppressLint("InlinedApi") // CallStyle uses EXTRA_CALL_TYPE on Android 12+, before the key became public.
@@ -118,4 +117,10 @@ class CallAutoAnswerService : NotificationListenerService() {
         fun hasAccess(context: Context): Boolean = context.getSystemService(NotificationManager::class.java)
             .isNotificationListenerAccessGranted(ComponentName(context, CallAutoAnswerService::class.java))
     }
+}
+
+internal fun cancelCallAttempts(attempts: MutableMap<String, Job>) {
+    val pending = attempts.values.toList()
+    attempts.clear()
+    pending.forEach { it.cancel() }
 }
