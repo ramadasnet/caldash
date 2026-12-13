@@ -247,9 +247,9 @@ class MainActivity : ComponentActivity() {
         override fun openCallNotificationSettings() {
             val listener = ComponentName(this@MainActivity, CallAutoAnswerService::class.java)
             val attempts = listOf(
-                Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
                 Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                     .putExtra(AndroidSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString()),
+                Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
             )
             if (attempts.none { runCatching { startActivity(it) }.isSuccess }) {
                 Toast.makeText(this@MainActivity, R.string.call_notification_settings_unavailable, Toast.LENGTH_LONG).show()
