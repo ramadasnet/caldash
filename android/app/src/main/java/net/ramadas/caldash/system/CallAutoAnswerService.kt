@@ -91,7 +91,11 @@ class CallAutoAnswerService : NotificationListenerService() {
     private fun StatusBarNotification.callerAllowed(settings: Settings): Boolean {
         val extras = notification.extras
         val caller = BundleCompat.getParcelable(extras, Notification.EXTRA_CALL_PERSON, Person::class.java)
-        return CallMatching.callerAllowed(settings.autoAnswerCallers, caller?.name, caller?.uri, extras.getCharSequence(Notification.EXTRA_TITLE))
+        val people = BundleCompat.getParcelableArrayList(extras, Notification.EXTRA_PEOPLE_LIST, Person::class.java)
+        return CallMatching.callerAllowed(
+            settings.autoAnswerCallers, caller?.name, caller?.uri, extras.getCharSequence(Notification.EXTRA_TITLE),
+            peopleUris = people.orEmpty().map { it.uri },
+        )
     }
 
     companion object {

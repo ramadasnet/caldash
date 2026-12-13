@@ -27,8 +27,9 @@ internal object CallMatching {
     fun answerActionIndex(labels: List<CharSequence?>): Int =
         labels.indexOfFirst { it?.toString()?.trim()?.lowercase(Locale.ROOT) in answerLabels }
 
-    fun callerAllowed(allowlist: Set<String>, vararg callers: CharSequence?): Boolean =
-        allowlist.isEmpty() || callers.filterNotNull().any { caller ->
+    fun callerAllowed(allowlist: Set<String>, vararg callers: CharSequence?, peopleUris: List<String?> = emptyList()): Boolean {
+        val listedNumber = peopleUris.singleOrNull()?.takeIf { it.startsWith("tel:", ignoreCase = true) }
+        return allowlist.isEmpty() || (callers.asSequence() + listedNumber).filterNotNull().any { caller ->
             val value = stripFormatting(caller.toString())
             allowlist.any { entry ->
                 val allowed = stripFormatting(entry)
@@ -36,6 +37,7 @@ internal object CallMatching {
                 value.isNotEmpty() && (value.equals(allowed, ignoreCase = true) || (number != null && phoneNumber(value) == number))
             }
         }
+    }
 
     private fun stripFormatting(value: String): String =
         value.filterNot { it.category == CharCategory.FORMAT }.trim()

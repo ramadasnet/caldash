@@ -49,4 +49,14 @@ class CallMatchingTest {
         assertFalse(CallMatching.callerAllowed(callers, null, "Alice Smith", "1234567"))
         assertFalse(CallMatching.callerAllowed(callers, null))
     }
+
+    @Test
+    fun matchesTelegramNumberWhenOnlyTheNotificationPeopleListContainsIt() {
+        val callers = setOf("1 (555) 123-4567")
+        assertFalse(CallMatching.callerAllowed(callers, "Alice", null, "Alice"))
+        assertTrue(CallMatching.callerAllowed(callers, "Alice", null, "Alice", peopleUris = listOf("tel:15551234567")))
+        assertFalse(CallMatching.callerAllowed(
+            callers, "Alice", null, "Alice", peopleUris = listOf("tel:15551234567", "tel:15551230000"),
+        ))
+    }
 }
