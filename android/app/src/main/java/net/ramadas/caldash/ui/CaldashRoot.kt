@@ -420,17 +420,20 @@ private fun MainContent(
     val fiveStart = focusDay.plusDays(nav.fiveDayOffset)
     val perDay = focusDay.plusDays(nav.perCalendarOffset)
     // Period bar (same component for every view, so titles line up exactly)
-    val labels: @Composable () -> Unit = {
-        if (settings.showCalendarLabels) CalendarLabels(calendars, isHidden = isHidden, onToggle = onToggle)
+    val showLabels = settings.showCalendarLabels && calendars.isNotEmpty() &&
+        (nav.view == DashboardView.MONTH || nav.view == DashboardView.CALDASH || nav.view == DashboardView.FIVE_DAYS)
+    val labelsBelow = showLabels && portrait && narrow
+    val inlineLabels: @Composable () -> Unit = {
+        if (showLabels && !labelsBelow) CalendarLabels(calendars, isHidden = isHidden, onToggle = onToggle)
     }
     when (nav.view) {
         DashboardView.MONTH, DashboardView.CALDASH -> PeriodBar(
             f.format(f.monthYear, month), { vm.shiftMonth(-1) }, vm::goToday, { vm.shiftMonth(1) },
-            compactTitle = portrait && narrow, trailing = labels,
+            compactTitle = portrait && narrow, trailing = inlineLabels,
         )
         DashboardView.FIVE_DAYS -> PeriodBar(
             "${f.format(f.dayMonth, fiveStart)} – ${f.format(f.dayMonth, fiveStart.plusDays(days - 1L))}",
-            { vm.shiftFiveDays(-1, days) }, vm::goToday, { vm.shiftFiveDays(1, days) }, trailing = labels,
+            { vm.shiftFiveDays(-1, days) }, vm::goToday, { vm.shiftFiveDays(1, days) }, trailing = inlineLabels,
         )
         // Schedule and Per calendar already name the calendar on every entry, so no labels there; Per calendar shows the day's weather instead.
         DashboardView.SCHEDULE -> PeriodBar(stringResource(R.string.upcoming), {}, {}, {}, showNavigation = false)
@@ -440,6 +443,7 @@ private fun MainContent(
             trailing = { forecast[perDay]?.let { DayWeather(it, settings.temperatureUnit) } },
         )
     }
+    if (labelsBelow) CalendarLabels(calendars, isHidden = isHidden, onToggle = onToggle)
     Spacer(Modifier.height(12.dp.spaced()))
 
     val swipe = remember { mutableFloatStateOf(0f) }
