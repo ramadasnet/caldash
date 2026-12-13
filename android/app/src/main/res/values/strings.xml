@@ -263,7 +263,7 @@
     <string name="call_allowlist_all">Caller list is empty: any supported caller can be answered.</string>
     <string name="call_allowlist_selected">Only listed callers can be answered. Regular phone calls are skipped because caller ID is unavailable.</string>
     <string name="call_allowlist_edit">Edit allowed callers</string>
-    <string name="call_allowlist_help">Enter one caller name or phone number per line, as shown in the call notification. Leave blank to answer any supported caller.</string>
+    <string name="call_allowlist_help">Enter one caller name or phone number per line. Names must match the call notification exactly, but other accounts can copy a name, so Telegram calls need a phone number. Numbers match only when the app shares the caller\'s number. Leave blank to answer any supported caller.</string>
     <string name="call_allowlist_entries">Names or phone numbers</string>
     <string name="call_allowlist_save">Save</string>
 </resources>

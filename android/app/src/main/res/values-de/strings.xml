@@ -261,7 +261,7 @@
     <string name="call_allowlist_all">Die Anruferliste ist leer: Anrufe aller unterstützten Anrufer können angenommen werden.</string>
     <string name="call_allowlist_selected">Nur Anrufe von Personen auf der Liste werden angenommen. Normale Telefonanrufe werden übersprungen, da keine Anrufer-ID verfügbar ist.</string>
     <string name="call_allowlist_edit">Zugelassene Anrufer bearbeiten</string>
-    <string name="call_allowlist_help">Gib pro Zeile einen Namen oder eine Telefonnummer wie in der Anrufbenachrichtigung ein. Lasse das Feld leer, um alle unterstützten Anrufe anzunehmen.</string>
+    <string name="call_allowlist_help">Gib pro Zeile einen Namen oder eine Telefonnummer ein. Namen müssen genau wie in der Anrufbenachrichtigung lauten, können aber von anderen Konten übernommen werden, daher brauchen Telegram-Anrufe eine Telefonnummer. Nummern passen nur, wenn die App die Nummer des Anrufers mitteilt. Lasse das Feld leer, um alle unterstützten Anrufe anzunehmen.</string>
     <string name="call_allowlist_entries">Namen oder Telefonnummern</string>
     <string name="call_allowlist_save">Speichern</string>
 </resources>

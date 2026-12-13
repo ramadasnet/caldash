@@ -271,7 +271,7 @@
     <string name="call_allowlist_all">La liste est vide : tous les appels pris en charge peuvent être acceptés.</string>
     <string name="call_allowlist_selected">Seuls les appelants de la liste sont acceptés. Les appels téléphoniques classiques sont ignorés, car leur identifiant est indisponible.</string>
     <string name="call_allowlist_edit">Modifier les appelants autorisés</string>
-    <string name="call_allowlist_help">Saisissez un nom ou un numéro par ligne, tel qu’il apparaît dans la notification d’appel. Laissez le champ vide pour accepter tous les appels pris en charge.</string>
+    <string name="call_allowlist_help">Saisissez un nom ou un numéro par ligne. Les noms doivent correspondre exactement à la notification d’appel, mais d’autres comptes peuvent copier un nom : les appels Telegram nécessitent donc un numéro. Les numéros ne correspondent que si l’application partage le numéro de l’appelant. Laissez le champ vide pour accepter tous les appels pris en charge.</string>
     <string name="call_allowlist_entries">Noms ou numéros de téléphone</string>
     <string name="call_allowlist_save">Enregistrer</string>
 </resources>

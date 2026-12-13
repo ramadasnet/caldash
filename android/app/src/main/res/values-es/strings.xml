@@ -271,7 +271,7 @@
     <string name="call_allowlist_all">La lista está vacía: se puede contestar cualquier llamada compatible.</string>
     <string name="call_allowlist_selected">Solo se contestan llamadas de la lista. Las llamadas telefónicas normales se omiten porque no se puede identificar a quien llama.</string>
     <string name="call_allowlist_edit">Editar la lista de personas autorizadas</string>
-    <string name="call_allowlist_help">Escribe un nombre o número por línea, tal como aparece en la notificación de llamada. Déjalo en blanco para contestar cualquier llamada compatible.</string>
+    <string name="call_allowlist_help">Escribe un nombre o número por línea. Los nombres deben coincidir exactamente con la notificación de llamada, pero otras cuentas pueden copiar un nombre, así que las llamadas de Telegram necesitan un número. Los números solo coinciden si la app comparte el número de quien llama. Déjalo en blanco para contestar cualquier llamada compatible.</string>
     <string name="call_allowlist_entries">Nombres o números de teléfono</string>
     <string name="call_allowlist_save">Guardar</string>
 </resources>
