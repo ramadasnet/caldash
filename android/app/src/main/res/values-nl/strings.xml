@@ -253,6 +253,7 @@
     <string name="call_auto_answer_toggle">Inkomende oproepen automatisch beantwoorden</string>
     <string name="call_auto_answer_detail">Ondersteunde oproepen kunnen worden verbonden zonder dit apparaat aan te raken.</string>
     <string name="call_notification_access">Geef Caldash toegang tot meldingen om oproepen van ondersteunde apps te beantwoorden.</string>
+    <string name="call_notification_settings_unavailable">Kan de instellingen voor meldingstoegang niet openen. Geef Caldash toegang tot meldingen in de Android-instellingen.</string>
     <string name="call_phone_permission">Geef telefoontoestemming om gewone telefoongesprekken te detecteren en te beantwoorden.</string>
     <string name="call_answer_delay">Beantwoorden na</string>
     <string name="call_delay_seconds">%1$d s</string>

@@ -263,6 +263,7 @@
     <string name="call_auto_answer_toggle">Atender chamadas automaticamente</string>
     <string name="call_auto_answer_detail">As chamadas compatíveis podem ser atendidas sem que ninguém toque neste dispositivo.</string>
     <string name="call_notification_access">Dá ao Caldash acesso às notificações para atender chamadas de aplicações compatíveis.</string>
+    <string name="call_notification_settings_unavailable">Não foi possível abrir as definições de acesso às notificações. Dá ao Caldash acesso às notificações nas definições do Android.</string>
     <string name="call_phone_permission">Concede as permissões de telefone para detetar e atender chamadas telefónicas normais.</string>
     <string name="call_answer_delay">Atender após</string>
     <string name="call_delay_seconds">%1$d s</string>

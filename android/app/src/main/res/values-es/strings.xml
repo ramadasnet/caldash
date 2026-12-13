@@ -263,6 +263,7 @@
     <string name="call_auto_answer_toggle">Contestar automáticamente las llamadas entrantes</string>
     <string name="call_auto_answer_detail">Las llamadas compatibles pueden conectarse sin que nadie toque este dispositivo.</string>
     <string name="call_notification_access">Concede a Caldash acceso a las notificaciones para contestar llamadas de aplicaciones compatibles.</string>
+    <string name="call_notification_settings_unavailable">No se han podido abrir los ajustes de acceso a notificaciones. Concede a Caldash acceso a las notificaciones en los ajustes de Android.</string>
     <string name="call_phone_permission">Concede permisos de teléfono para detectar y contestar llamadas telefónicas normales.</string>
     <string name="call_answer_delay">Contestar después de</string>
     <string name="call_delay_seconds">%1$d s</string>

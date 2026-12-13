@@ -263,6 +263,7 @@
     <string name="call_auto_answer_toggle">Répondre automatiquement aux appels entrants</string>
     <string name="call_auto_answer_detail">Les appels pris en charge peuvent se connecter sans que personne ne touche cet appareil.</string>
     <string name="call_notification_access">Autorisez Caldash à accéder aux notifications pour répondre aux appels des applications prises en charge.</string>
+    <string name="call_notification_settings_unavailable">Impossible d\'ouvrir les paramètres d\'accès aux notifications. Autorisez Caldash à accéder aux notifications dans les paramètres Android.</string>
     <string name="call_phone_permission">Accordez les autorisations téléphoniques pour détecter les appels téléphoniques classiques et y répondre.</string>
     <string name="call_answer_delay">Répondre après</string>
     <string name="call_delay_seconds">%1$d s</string>

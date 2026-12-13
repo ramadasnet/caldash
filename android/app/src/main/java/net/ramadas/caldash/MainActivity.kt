@@ -5,6 +5,7 @@ import android.accounts.Account
 import android.accounts.AccountManager
 import android.app.AlarmManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -242,7 +243,15 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun openCallNotificationSettings() {
-            runCatching { startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            val listener = ComponentName(this@MainActivity, CallAutoAnswerService::class.java)
+            val attempts = listOf(
+                Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(AndroidSettings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString()),
+            )
+            if (attempts.none { runCatching { startActivity(it) }.isSuccess }) {
+                Toast.makeText(this@MainActivity, R.string.call_notification_settings_unavailable, Toast.LENGTH_LONG).show()
+            }
         }
 
         override fun requestPhoneCallPermissions() = multiPermission.launch(PhoneAutoAnswerReceiver.permissions)
