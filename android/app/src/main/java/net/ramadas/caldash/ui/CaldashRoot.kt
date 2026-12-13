@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -202,6 +203,14 @@ fun CaldashRoot(
                 val width = maxWidth
                 val landscape = maxWidth > maxHeight
                 val narrow = maxWidth < 720.dp
+                var previousLandscape by remember { mutableStateOf(landscape) }
+                if (previousLandscape != landscape) {
+                    SideEffect {
+                        // The old offset can be taller than a compact row, even though the anchor index is unchanged.
+                        caldashScheduleState.requestScrollToItem(caldashScheduleState.firstVisibleItemIndex)
+                        previousLandscape = landscape
+                    }
+                }
                 // Themes change the look only; the layout and navigation are identical for all of them.
                 // The "Font size" setting scales the content (clock, weather, calendar, tasks) via ScaledText;
                 // the view button, period bar, header buttons and popups keep the standard size.
