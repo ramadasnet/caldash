@@ -190,6 +190,12 @@ class LogicTest {
     }
 
     @Test
+    fun narrowMonthCellKeepsAtLeastHalfItsHeightForTheDate() {
+        assertEquals(24f, DashboardRules.narrowMonthCountHeight(64f, preferred = 24f))
+        assertEquals(11f, DashboardRules.narrowMonthCountHeight(22f, preferred = 24f))
+    }
+
+    @Test
     fun calendarColoursBecomeLegibleOnDialogs() {
         val white = Color(0xFFFCFCFE)
         val night = Color(0xFF363A47)

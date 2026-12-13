@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.ramadas.caldash.ui.DashboardRules
@@ -161,7 +164,7 @@ private fun DayCell(
             .background(if (isToday) c.todayCellTint else if (weekend) c.weekend else Color.Transparent)
             .then(if (isToday) Modifier.border(1.5.dp, c.todayCellOutline, MaterialTheme.shapes.small) else Modifier)
             .clickable(onClick = onDay)
-            .padding(4.dp.spaced())
+            .padding(horizontal = (if (compact) 2.dp else 4.dp).spaced(), vertical = if (compact) 0.dp else 4.dp.spaced())
     }
     Box(cell) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -171,12 +174,19 @@ private fun DayCell(
             val s = Caldash.textScale
             val gap = 2.dp.spaced()
             val rowHeight = (if (compact) 16.dp else 22.dp) * s + extraRoom(3.dp) + gap
-            val headerHeight = 26.dp * s + extraRoom(2.dp)
+            val preferredHeaderHeight = 26.dp * s + extraRoom(2.dp)
             val narrowCell = maxWidth < 44.dp * s
-            val inlineCount = !narrowCell && maxHeight < headerHeight + with(density) { 16.sp.toDp() }
+            val preferredCountHeight = with(density) { 16.sp.toDp() }
+            val countHeight = if (narrowCell) {
+                DashboardRules.narrowMonthCountHeight(maxHeight.value, preferredCountHeight.value).dp
+            } else preferredCountHeight
+            val inlineCount = !narrowCell && maxHeight < preferredHeaderHeight + countHeight
+            val headerHeight = if (narrowCell && events.isNotEmpty()) {
+                minOf(preferredHeaderHeight, (maxHeight - countHeight).coerceAtLeast(0.dp))
+            } else preferredHeaderHeight
             val shown = if (narrowCell || inlineCount) 0 else with(density) {
                 // "+N more" is one labelSmall line (11sp, ~16sp tall), so it scales with the font size too.
-                DashboardRules.chipsShown(events.size, (maxHeight - headerHeight).toPx(), rowHeight.toPx(), gap.toPx(), 16.sp.toPx())
+                DashboardRules.chipsShown(events.size, (maxHeight - headerHeight).toPx(), rowHeight.toPx(), gap.toPx(), countHeight.toPx())
             }
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.height(headerHeight).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -184,9 +194,7 @@ private fun DayCell(
                         Modifier.size(24.dp * s).clip(CircleShape).background(if (isToday) c.todayBadge.background else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            date.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.labelLarge,
+                        val dateStyle = MaterialTheme.typography.labelLarge.copy(
                             color = when {
                                 isToday -> c.todayBadge.content
                                 !inMonth -> c.textSecondary.copy(alpha = 0.45f)
@@ -194,6 +202,15 @@ private fun DayCell(
                                 else -> c.textPrimary
                             },
                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.SemiBold,
+                        )
+                        BasicText(
+                            date.dayOfMonth.toString(),
+                            style = if (narrowCell && (headerHeight < preferredHeaderHeight || density.fontScale > 1f)) {
+                                dateStyle.copy(lineHeight = TextUnit.Unspecified)
+                            } else dateStyle,
+                            autoSize = if (narrowCell) TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = dateStyle.fontSize) else null,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -223,7 +240,10 @@ private fun DayCell(
                     }
                     val more = events.size - shown
                     if (more > 0 && !inlineCount) {
-                        MoreEvents(more, short = narrowCell || compact, color = countColor, modifier = Modifier.padding(start = 4.dp))
+                        MoreEvents(
+                            more, short = narrowCell || compact, color = countColor,
+                            modifier = if (narrowCell) Modifier.height(countHeight) else Modifier.padding(start = 4.dp),
+                        )
                     }
                 }
             }
@@ -234,12 +254,14 @@ private fun DayCell(
 @Composable
 private fun MoreEvents(count: Int, short: Boolean, color: Color, modifier: Modifier = Modifier) {
     val label = pluralStringResource(R.plurals.more_events, count, count)
-    Text(
+    BasicText(
         if (short) "+$count" else label,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = FontWeight.Bold).let {
+            if (short) it.copy(lineHeight = TextUnit.Unspecified) else it
+        },
+        autoSize = if (short) TextAutoSize.StepBased(minFontSize = 5.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize) else null,
         maxLines = 1,
+        softWrap = false,
         modifier = modifier.then(if (short) Modifier.semantics { contentDescription = label } else Modifier),
     )
 }

@@ -16,6 +16,9 @@ import java.time.temporal.ChronoUnit
 /** Pure rules that decide which day the dashboard treats as "today" and how tasks are shown. */
 object DashboardRules {
 
+    fun narrowMonthCountHeight(available: Float, preferred: Float): Float =
+        minOf(preferred, available / 2)
+
     /**
      * How many event chips fit in a month cell. [row] is one chip plus the gap below it.
      * All chips are shown if they fit (the last one needs no gap); otherwise as many as fit
