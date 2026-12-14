@@ -1,10 +1,8 @@
 # Base instructions
 
-- For a brief overview of what this project is, how it works and how it should be updated in general, read the file `README-agents.md` first.
+- If a `README-agents.md` file exists, read it first for an overview of what this project is, how it works and how it should be updated.
 - Editing files: prefer using the harness edit tool, if there's one available.
 - Grep: prefer grep / find_file_by_name / read tools over `grep|find|cat|sed` in exec.
-- The Android Gradle project is in `android/`. Open that directory in Android Studio and run its Gradle wrapper from there.
-- The universal SwiftUI app is in `ios/`. Generate its Xcode project with `xcodegen generate` in that directory; see `ios/README.md` for simulator and Linux test commands.
 
 # Code Style
 
@@ -15,7 +13,7 @@
 
 Reference the file `.agents/AGENTS-git.md` for Git and source control rules and conventions whenever a Git operation is needed.
 
-# Deployments
+## Deployments
 
 Reference the file `.agents/AGENTS-deployment.md` for deployment rules and conventions if a new deployment is planned.
 
@@ -34,6 +32,10 @@ Reference the file `.agents/AGENTS-nuxt.md` if the app is using Nuxt and code ch
 ## Frontend
 
 Reference the file `.agents/AGENTS-frontend.md` for frontend, UI, UX and CSS conventions if UX or UI changes are involved.
+
+## Migrations
+
+Reference the file `.agents/AGENTS-migrations.md` before creating any schema, data or code migration.
 
 # Security
 
