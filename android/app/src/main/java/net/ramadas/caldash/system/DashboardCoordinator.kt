@@ -170,6 +170,8 @@ class DashboardCoordinator(
             val allowed = state.allowedLists(current.selectedTaskListIds, entitlement.value)
             val reminder = TaskReminder.create(state.items.filter { it.listId in allowed }, now, now.atZone(zone).toLocalDate())
                 ?: return@runIntegration
+            _reminders.value = emptyList()
+            scheduleExpiry()
             taskReminder = reminder
             _overdueTasks.value = reminder.tasks
             taskExpiryJob?.cancel()
