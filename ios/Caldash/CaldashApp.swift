@@ -9,7 +9,11 @@ struct CaldashApp: App {
             DashboardView()
                 .onOpenURL { url in
                     guard let action = IntegrationAction(url: url) else { return }
-                    Task { await Dashboard.shared.handleIntegration(action) }
+                    Task { @MainActor in
+                        let dashboard = Dashboard.shared
+                        guard action.acceptsURL(allowsAutomation: dashboard.preferences.allowsAutomation) else { return }
+                        await dashboard.handleIntegration(action)
+                    }
                 }
         }
     }

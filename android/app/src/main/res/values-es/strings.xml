@@ -180,6 +180,8 @@
     <string name="exact_alarm_needed">Permite las alarmas para que Caldash pueda encender la pantalla a tiempo.</string>
     <string name="use_as_home">Usar como pantalla de inicio</string>
     <string name="use_as_home_desc">Convierte Caldash en el launcher de este dispositivo.</string>
+    <string name="allow_automation">Permitir automatización (En casa / Fuera)</string>
+    <string name="allow_automation_desc">Permite que apps de automatización como Home Assistant o Tasker pongan Caldash en En casa o Fuera y muestren las tareas vencidas. Cualquier app instalada puede enviar estas órdenes.</string>
     <string name="choose_home_hint">Elige Caldash como app de inicio predeterminada.</string>
     <string name="device_admin_description">Permite que Caldash apague la pantalla cuando no hay eventos próximos.</string>
 

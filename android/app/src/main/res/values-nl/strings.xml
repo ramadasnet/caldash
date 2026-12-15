@@ -171,6 +171,8 @@
     <string name="exact_alarm_needed">Sta wekkers toe zodat Caldash het scherm op tijd kan aanzetten.</string>
     <string name="use_as_home">Gebruiken als startscherm</string>
     <string name="use_as_home_desc">Maak Caldash de launcher van dit apparaat.</string>
+    <string name="allow_automation">Automatisering toestaan (Thuis / Afwezig)</string>
+    <string name="allow_automation_desc">Laat automatiseringsapps zoals Home Assistant of Tasker Caldash op Thuis of Afwezig zetten en achterstallige taken tonen. Elke geïnstalleerde app kan deze opdrachten sturen.</string>
     <string name="choose_home_hint">Kies Caldash als standaard startscherm-app.</string>
     <string name="device_admin_description">Hiermee kan Caldash het scherm uitzetten als er geen afspraken aankomen.</string>
 

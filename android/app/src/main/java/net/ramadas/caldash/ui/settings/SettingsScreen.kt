@@ -640,6 +640,9 @@ private fun ScreenSection(settings: Settings, env: SettingsEnv, actions: Setting
         }
         ToggleRow(stringResource(R.string.use_as_home), env.homeEnabled, stringResource(R.string.use_as_home_desc)) { actions.setHomeApp(it) }
         if (env.homeEnabled && !env.isDefaultHome) Hint(stringResource(R.string.choose_home_hint), stringResource(R.string.choose), actions::openHomeSettings)
+        ToggleRow(stringResource(R.string.allow_automation), settings.allowAutomation, stringResource(R.string.allow_automation_desc)) { v ->
+            onUpdate { it.copy(allowAutomation = v) }
+        }
     }
 }
 

@@ -24,6 +24,24 @@ final class IntegrationRulesTests: XCTestCase {
         }
     }
 
+    func testAwayAndHomeURLsNeedAutomationToBeAllowed() {
+        var preferences = Preferences()
+        XCTAssertFalse(preferences.allowsAutomation)
+        XCTAssertFalse(IntegrationAction.away.acceptsURL(allowsAutomation: preferences.allowsAutomation))
+        XCTAssertFalse(IntegrationAction.home.acceptsURL(allowsAutomation: preferences.allowsAutomation))
+        XCTAssertTrue(IntegrationAction.taskReminders.acceptsURL(allowsAutomation: preferences.allowsAutomation))
+        preferences.allowsAutomation = true
+        XCTAssertTrue(IntegrationAction.away.acceptsURL(allowsAutomation: preferences.allowsAutomation))
+        XCTAssertTrue(IntegrationAction.home.acceptsURL(allowsAutomation: preferences.allowsAutomation))
+    }
+
+    func testPreferencesSavedBeforeAutomationStillDecode() throws {
+        var saved = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(Preferences())) as? [String: Any])
+        saved.removeValue(forKey: "automation")
+        let decoded = try JSONDecoder().decode(Preferences.self, from: JSONSerialization.data(withJSONObject: saved))
+        XCTAssertFalse(decoded.allowsAutomation)
+    }
+
     func testAwaySuppressesForegroundAlertsAndHomeSkipsMissedAlerts() {
         var presence = IntegrationPresence()
         let lastCheck = now.addingTimeInterval(-10)

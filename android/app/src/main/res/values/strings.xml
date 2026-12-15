@@ -173,6 +173,8 @@
     <string name="exact_alarm_needed">Allow alarms so Caldash can wake the screen on time.</string>
     <string name="use_as_home">Use as home screen</string>
     <string name="use_as_home_desc">Make Caldash the launcher of this device.</string>
+    <string name="allow_automation">Allow automation (Home / Away)</string>
+    <string name="allow_automation_desc">Lets automation apps such as Home Assistant or Tasker switch Caldash to Home or Away and show overdue tasks. Any installed app can send these commands.</string>
     <string name="choose_home_hint">Choose Caldash as the default home app.</string>
     <string name="device_admin_description">Lets Caldash turn the screen off when no events are coming up.</string>
 

@@ -176,6 +176,9 @@ struct SettingsView: View {
             }
             Text("Caldash can keep the screen on only while it’s open. It can’t lock or wake your device.")
                 .font(.footnote).foregroundStyle(.secondary)
+            Toggle("Allow automation (Home / Away)", isOn: $dashboard.preferences.allowsAutomation)
+            Text("Lets caldash://away and caldash://home links switch Caldash to Away or Home. Any app or website can open these links. Caldash actions in Shortcuts work without this.")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 

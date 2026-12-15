@@ -84,6 +84,14 @@ struct Preferences: Codable, Equatable {
     var calendarAlerts: [String: CalendarAlerts]? = nil
     var weather = false
     var fahrenheit = false
+    /// Optional so settings saved before this option still decode; nil means off.
+    var automation: Bool? = nil
+
+    /// Lets `caldash://away` and `caldash://home` links switch Caldash to Away or Home. Off by default.
+    var allowsAutomation: Bool {
+        get { automation ?? false }
+        set { automation = newValue }
+    }
 
     func alerts(for source: String) -> CalendarAlerts { calendarAlerts?[source] ?? CalendarAlerts() }
 

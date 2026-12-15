@@ -37,6 +37,11 @@ You can use them in a personal automation or call the matching URL with Shortcut
 | **Someone Arrived Home** | `caldash://home` | Restores the normal screen and notification schedules without replaying reminders missed while away. |
 | **Show Overdue Tasks** | `caldash://task-reminders` | Opens Caldash and shows incomplete overdue tasks from the selected Reminders lists. It plays the selected sound once and closes after 30 minutes, at the next event reminder, or when dismissed. Does nothing if away, during Caldash quiet hours, or when nothing is overdue. |
 
+Any app or website can open these URLs, so Caldash ignores `caldash://away` and
+`caldash://home` until **Allow automation (Home / Away)** is turned on under
+Appearance & display in the settings. It is off by default. The Shortcuts actions
+and `caldash://task-reminders` work without it.
+
 These actions run on the iPad or iPhone with Caldash installed, not directly on a
 HomeKit hub. The Away and Home Shortcuts actions don't need to open Caldash; the
 URLs and Show Overdue Tasks do. iOS controls when the display locks and whether

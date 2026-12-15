@@ -108,6 +108,16 @@ class DashboardCoordinator(
             }
         }
         scope.launch { clock.collect { evaluate(fromAlarm = false) } }
+        scope.launch {
+            settingsFlow.filterNotNull().map { it.allowAutomation }.distinctUntilChanged().collect { allowed ->
+                val next = presence.withAutomation(allowed, Instant.now())
+                if (next == presence) return@collect
+                // Nothing in the app leaves Away, so without automation it would stay paused for good.
+                Log.i(TAG, "Automation is off; leaving Away")
+                updatePresence(next)
+                evaluate(fromAlarm = false)
+            }
+        }
     }
 
     fun onPermissionsChanged() {
@@ -124,7 +134,41 @@ class DashboardCoordinator(
 
     fun onSystemChange(done: () -> Unit) = refreshAndEvaluate(fromAlarm = false, done = done)
 
-    fun onAway() {
+    /**
+     * Handles a broadcast of [IntegrationReceiver]. Unless automation is allowed in the settings it is
+     * only logged, and nothing changes. [done] runs once the broadcast has been handled.
+     */
+    fun onIntegration(action: String?, done: () -> Unit) {
+        val loaded = settingsFlow.value
+        if (loaded != null) return handleIntegration(action, loaded, done)
+        scope.launch {
+            val s = try {
+                withTimeoutOrNull(BROADCAST_TIMEOUT_MS) { settingsFlow.filterNotNull().first() }
+            } catch (e: CancellationException) {
+                done()
+                throw e
+            }
+            handleIntegration(action, s, done)
+        }
+    }
+
+    private fun handleIntegration(action: String?, s: Settings?, done: () -> Unit) {
+        when (IntegrationCommand.from(action, s?.allowAutomation == true)) {
+            IntegrationCommand.AWAY -> try {
+                onAway()
+            } finally {
+                done()
+            }
+            IntegrationCommand.HOME -> onHome(done)
+            IntegrationCommand.TASK_REMINDERS -> onTaskReminders(done)
+            null -> {
+                Log.i(TAG, "Ignored integration broadcast $action: automation is not allowed in the settings")
+                done()
+            }
+        }
+    }
+
+    private fun onAway() {
         pendingHomeWake = false
         updatePresence(IntegrationPresence(away = true))
         lastInteraction = null
@@ -137,7 +181,7 @@ class DashboardCoordinator(
         waker.turnOff()
     }
 
-    fun onHome(done: () -> Unit) {
+    private fun onHome(done: () -> Unit) {
         if (presence.away) updatePresence(IntegrationPresence(away = false, resumedAt = Instant.now()))
         pendingHomeWake = true
         val requestedPresence = presence
@@ -146,7 +190,7 @@ class DashboardCoordinator(
             // If reloading fails or is too slow, evaluate the cached events instead, leaving time before the broadcast ends.
             homeReloads++
             val events = try {
-                withinOrNull(HOME_RELOAD_TIMEOUT_MS, onError = { Log.w("Caldash", "Could not reload events for Home", it) }) {
+                withinOrNull(HOME_RELOAD_TIMEOUT_MS, onError = { Log.w(TAG, "Could not reload events for Home", it) }) {
                     val (s, ent) = awaitState()
                     loadUpcoming(s, ent, LocalDate.now())
                 }
@@ -163,7 +207,7 @@ class DashboardCoordinator(
             .putLong("resumed_at", value.resumedAt?.toEpochMilli() ?: 0L).apply()
     }
 
-    fun onTaskReminders(done: () -> Unit) {
+    private fun onTaskReminders(done: () -> Unit) {
         val requestedPresence = presence
         runIntegration(done) {
             if (requestedPresence.away) return@runIntegration
@@ -203,7 +247,7 @@ class DashboardCoordinator(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("Caldash", "Could not handle integration intent", e)
+                Log.w(TAG, "Could not handle integration intent", e)
             } finally {
                 work.cancel()
                 done()
@@ -363,6 +407,7 @@ class DashboardCoordinator(
     }
 
     companion object {
+        private const val TAG = "Caldash"
         private const val CHANNEL = "reminders"
         private const val BROADCAST_TIMEOUT_MS = 7_000L
         private const val HOME_RELOAD_TIMEOUT_MS = 5_000L

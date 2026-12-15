@@ -11,6 +11,15 @@ enum IntegrationAction: String {
               parts.path.isEmpty, parts.query == nil, parts.fragment == nil else { return nil }
         self.init(rawValue: host.lowercased())
     }
+
+    /// Any app or web link can open a URL, so Away and Home URLs need "Allow automation".
+    /// Shortcuts actions call the App Intents directly and don't come through here.
+    func acceptsURL(allowsAutomation: Bool) -> Bool {
+        switch self {
+        case .away, .home: allowsAutomation
+        case .taskReminders: true
+        }
+    }
 }
 
 struct IntegrationPresence: Equatable {

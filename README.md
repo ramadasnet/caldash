@@ -140,6 +140,9 @@ To turn the screen off, Android needs device admin permission. Turn on **Let Cal
 An Android automation app can send a broadcast intent to the `net.ramadas.caldash`
 package with one of these actions. No extras or HTTP endpoint are needed. The
 receiver is exported, so other apps installed on the device can also send these actions.
+Caldash ignores them (and only logs them) until **Allow automation (Home / Away)** is
+turned on under Screen control in the settings. It is off by default. Away can only be
+left with `ACTION_HOME`, so turning the setting off also leaves Away.
 
 | Action | Effect |
 | --- | --- |

@@ -5,20 +5,15 @@ import android.content.Context
 import android.content.Intent
 import net.ramadas.caldash.CaldashApp
 
+/**
+ * Home, Away and task reminder broadcasts from automation apps. The receiver is exported, so any
+ * installed app can send them; they are ignored unless "Allow automation" is on in the settings.
+ */
 class IntegrationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val coordinator = (context.applicationContext as CaldashApp).container.coordinator
-        when (intent.action) {
-            ACTION_AWAY -> coordinator.onAway()
-            ACTION_HOME -> {
-                val pending = goAsync()
-                coordinator.onHome { pending.finish() }
-            }
-            ACTION_TASK_REMINDERS -> {
-                val pending = goAsync()
-                coordinator.onTaskReminders { pending.finish() }
-            }
-        }
+        val pending = goAsync()
+        coordinator.onIntegration(intent.action) { pending.finish() }
     }
 
     companion object {

@@ -42,6 +42,7 @@ class SettingsRepository(context: Context) {
             allowEventEditing = this[K.allowEventEditing] ?: d.allowEventEditing,
             allowTaskCompletion = this[K.allowTaskCompletion] ?: d.allowTaskCompletion,
             screenMode = enumOr(this[K.screenMode], d.screenMode),
+            allowAutomation = this[K.allowAutomation] ?: d.allowAutomation,
             remindersEnabled = this[K.remindersEnabled] ?: d.remindersEnabled,
             reminderMinutes = this[K.reminderMinutes]?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
                 ?.filter { it in 1..Settings.MAX_REMINDER_MINUTES }?.distinct()?.sortedDescending()?.take(Settings.MAX_REMINDERS)
@@ -93,6 +94,7 @@ class SettingsRepository(context: Context) {
         put(K.allowEventEditing, Settings::allowEventEditing) { it }
         put(K.allowTaskCompletion, Settings::allowTaskCompletion) { it }
         put(K.screenMode, Settings::screenMode) { it.name }
+        put(K.allowAutomation, Settings::allowAutomation) { it }
         put(K.remindersEnabled, Settings::remindersEnabled) { it }
         put(K.reminderMinutes, Settings::reminderMinutes) { it.joinToString(",") }
         put(K.reminderSoundEnabled, Settings::reminderSoundEnabled) { it }
@@ -163,6 +165,7 @@ class SettingsRepository(context: Context) {
         val googleAccount = stringPreferencesKey("google_account")
         val allowEventEditing = booleanPreferencesKey("allow_event_editing")
         val allowTaskCompletion = booleanPreferencesKey("allow_task_completion")
+        val allowAutomation = booleanPreferencesKey("allow_automation")
         val screenMode = stringPreferencesKey("screen_mode")
         val remindersEnabled = booleanPreferencesKey("reminders_enabled")
         val reminderMinutes = stringPreferencesKey("reminder_minutes")

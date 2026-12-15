@@ -180,6 +180,8 @@
     <string name="exact_alarm_needed">Autorisez les alarmes pour que Caldash puisse allumer l\'écran à l\'heure.</string>
     <string name="use_as_home">Utiliser comme écran d\'accueil</string>
     <string name="use_as_home_desc">Faire de Caldash le lanceur de cet appareil.</string>
+    <string name="allow_automation">Autoriser l\'automatisation (Maison / Absent)</string>
+    <string name="allow_automation_desc">Permet aux apps d\'automatisation comme Home Assistant ou Tasker de passer Caldash en mode Maison ou Absent et d\'afficher les tâches en retard. Toute app installée peut envoyer ces commandes.</string>
     <string name="choose_home_hint">Choisissez Caldash comme appli d\'accueil par défaut.</string>
     <string name="device_admin_description">Permet à Caldash d\'éteindre l\'écran quand aucun événement n\'est prévu.</string>
 
