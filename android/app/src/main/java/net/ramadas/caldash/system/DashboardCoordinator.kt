@@ -159,7 +159,7 @@ class DashboardCoordinator(
         runIntegration(done) {
             if (requestedPresence.away) return@runIntegration
             val zone = ZoneId.systemDefault()
-            val s = settingsFlow.filterNotNull().first()
+            val (s, _) = awaitState()
             if (s.selectedTaskListIds.isEmpty() || DoNotDisturb.isActive(Instant.now(), zone, s)) return@runIntegration
             val state = tasks.refresh(s.selectedTaskListIds, s.googleTasksAccount)
             val now = Instant.now()
