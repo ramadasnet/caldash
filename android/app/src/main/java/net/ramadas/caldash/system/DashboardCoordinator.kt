@@ -238,6 +238,7 @@ class DashboardCoordinator(
             lastInteraction = now
             _keepScreenOn.value = true
             sounds.play(current.reminderSound)
+            if (!activityVisible) notifyOverdueTasks(reminder)
         }
     }
 
@@ -297,6 +298,7 @@ class DashboardCoordinator(
         taskExpiryJob = null
         previous?.cancel()
         sounds.stop()
+        context.getSystemService(NotificationManager::class.java).cancel(TASKS_NOTIFICATION_TAG, 0)
     }
 
     private fun refreshAndEvaluate(fromAlarm: Boolean, done: () -> Unit) {
@@ -410,14 +412,34 @@ class DashboardCoordinator(
         )
     }
 
+    private fun canNotify(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** Like [notify] for event reminders; the popup's sound already played. Removed when the popup closes ([clearTaskReminder]). */
+    private fun notifyOverdueTasks(reminder: TaskReminder) {
+        if (!canNotify()) return
+        val titles = reminder.tasks.map { it.title.ifBlank { context.getString(R.string.untitled_event) } }
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.resources.getQuantityString(R.plurals.overdue_tasks_count, titles.size, titles.size))
+            .setContentText(titles.joinToString(", "))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(titles.joinToString("\n")))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openApp())
+            .setAutoCancel(true)
+            .setSilent(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(TASKS_NOTIFICATION_TAG, 0, n)
+    }
+
     private fun notify(r: ReminderPlanner.Reminder) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
+        if (!canNotify()) return
+        val open = openApp()
         val title = r.event.title.ifBlank { context.getString(R.string.untitled_event) }
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -438,6 +460,7 @@ class DashboardCoordinator(
     companion object {
         private const val TAG = "Caldash"
         private const val CHANNEL = "reminders"
+        private const val TASKS_NOTIFICATION_TAG = "overdue_tasks"
         private const val BROADCAST_TIMEOUT_MS = 7_000L
         private const val HOME_RELOAD_TIMEOUT_MS = 5_000L
         /** Leaves time within [BROADCAST_TIMEOUT_MS] to show the local overdue tasks when Google Tasks is slow. */

@@ -61,6 +61,11 @@
     <string name="min_short">min</string>
     <string name="got_it">Entendido</string>
     <string name="overdue_tasks_reminder">Tareas vencidas</string>
+    <plurals name="overdue_tasks_count">
+        <item quantity="one">%1$d tarea vencida</item>
+        <item quantity="many">%1$d tareas vencidas</item>
+        <item quantity="other">%1$d tareas vencidas</item>
+    </plurals>
     <string name="starting_now">Empieza ahora</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">empieza en %1$d minuto</item>
