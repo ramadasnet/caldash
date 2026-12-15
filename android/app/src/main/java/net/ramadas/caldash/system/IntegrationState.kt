@@ -17,7 +17,7 @@ internal data class TaskReminder(val tasks: List<TaskItem>, val expiresAt: Insta
 
     companion object {
         fun create(tasks: List<TaskItem>, now: Instant, today: LocalDate): TaskReminder? {
-            val overdue = tasks.filter { DashboardRules.overdueDays(it, today) > 0 }.sortedBy { it.due }
+            val overdue = tasks.distinctBy { it.key }.filter { DashboardRules.overdueDays(it, today) > 0 }.sortedBy { it.due }
             if (overdue.isEmpty()) return null
             return TaskReminder(overdue, now.plus(Duration.ofMinutes(30)))
         }

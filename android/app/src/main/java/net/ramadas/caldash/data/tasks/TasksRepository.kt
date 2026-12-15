@@ -81,8 +81,9 @@ class TasksRepository(
             when (val r = auth.authorize(googleAccount)) {
                 is GoogleTasksAuth.Result.Token -> try {
                     val gLists = google.lists(r.accessToken, googleAccount.orEmpty())
+                    val gItems = gLists.filter { it.id in selected }.flatMap { google.tasks(r.accessToken, it) }
                     lists += gLists
-                    gLists.filter { it.id in selected }.forEach { items += google.tasks(r.accessToken, it) }
+                    items += gItems
                     googleStatus = GoogleTasksStatus.CONNECTED
                 } catch (e: GoogleTasksSource.AuthException) {
                     Log.w(TAG, "Google Tasks authorization rejected", e)

@@ -48,6 +48,18 @@ class IntegrationTest {
     }
 
     @Test
+    fun popupDeduplicatesTasksByKey() {
+        val fresh = task("dup", today.minusDays(2))
+        val stale = task("dup", today.minusDays(5))
+        val completedFresh = task("done-dup", today.minusDays(1), completed = true)
+        val incompleteStale = task("done-dup", today.minusDays(1), completed = false)
+        assertEquals(
+            listOf(fresh),
+            TaskReminder.create(listOf(fresh, stale, completedFresh, incompleteStale), now, today)?.tasks,
+        )
+    }
+
+    @Test
     fun noPopupForEmptyInputOrNoOverdueTasks() {
         assertNull(TaskReminder.create(emptyList(), now, today))
         assertNull(TaskReminder.create(listOf(task("today", today)), now, today))
