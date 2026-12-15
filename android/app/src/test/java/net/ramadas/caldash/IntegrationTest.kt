@@ -1,10 +1,14 @@
 package net.ramadas.caldash
 
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.system.IntegrationPresence
 import net.ramadas.caldash.system.TaskReminder
+import net.ramadas.caldash.system.withinOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,5 +60,14 @@ class IntegrationTest {
         assertTrue(popup.remainsVisible(expiresAt.minusMillis(1), eventReminderDue = false))
         assertFalse(popup.remainsVisible(expiresAt, eventReminderDue = false))
         assertFalse(popup.remainsVisible(now.plusSeconds(1), eventReminderDue = true))
+    }
+
+    @Test
+    fun homeReloadFallsBackToCachedEventsWhenSlowOrFailing() = runBlocking {
+        assertEquals("fresh", withinOrNull(1_000) { "fresh" })
+        assertNull(withinOrNull<String>(50) { awaitCancellation() })
+        var error: Exception? = null
+        assertNull(withinOrNull<String>(1_000, onError = { error = it }) { throw IllegalStateException("no calendar") })
+        assertNotNull(error)
     }
 }

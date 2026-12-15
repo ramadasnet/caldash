@@ -89,6 +89,8 @@ class DashboardCoordinator(
     private var taskReminder: TaskReminder? = null
     private var taskExpiryJob: Job? = null
     private var pendingHomeWake = false
+    /** Home intents still reloading events; until they finish, only fresh events may consume [pendingHomeWake]. */
+    private var homeReloads = 0
     private val permissionsVersion = MutableStateFlow(0)
 
     fun start() {
@@ -140,10 +142,17 @@ class DashboardCoordinator(
         pendingHomeWake = true
         val requestedPresence = presence
         runIntegration(done) {
-            val events = if (upcoming == null) {
-                val (s, ent) = awaitState()
-                loadUpcoming(s, ent, LocalDate.now())
-            } else null
+            // Always reload: alarms (including the midnight rollover) were cancelled while away, so cached events may be stale.
+            // If reloading fails or is too slow, evaluate the cached events instead, leaving time before the broadcast ends.
+            homeReloads++
+            val events = try {
+                withinOrNull(HOME_RELOAD_TIMEOUT_MS, onError = { Log.w("Caldash", "Could not reload events for Home", it) }) {
+                    val (s, ent) = awaitState()
+                    loadUpcoming(s, ent, LocalDate.now())
+                }
+            } finally {
+                homeReloads--
+            }
             if (presence === requestedPresence) evaluate(fromAlarm = false, refreshedEvents = events)
         }
     }
@@ -275,8 +284,8 @@ class DashboardCoordinator(
         if (presence.away) return@withLock
         val s = settingsFlow.value ?: return@withLock
         val events = upcoming ?: return@withLock
-        val wakeIfAwake = pendingHomeWake
-        pendingHomeWake = false
+        val wakeIfAwake = pendingHomeWake && (refreshedEvents != null || homeReloads == 0)
+        if (wakeIfAwake) pendingHomeWake = false
         val now = Instant.now()
 
         val zone = ZoneId.systemDefault()
@@ -356,5 +365,20 @@ class DashboardCoordinator(
     companion object {
         private const val CHANNEL = "reminders"
         private const val BROADCAST_TIMEOUT_MS = 7_000L
+        private const val HOME_RELOAD_TIMEOUT_MS = 5_000L
     }
+}
+
+/** Runs [block] for at most [timeoutMs]; returns null when it times out or fails (cancellation still propagates). */
+internal suspend fun <T : Any> withinOrNull(
+    timeoutMs: Long,
+    onError: (Exception) -> Unit = {},
+    block: suspend () -> T,
+): T? = try {
+    withTimeoutOrNull(timeoutMs) { block() }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    onError(e)
+    null
 }
