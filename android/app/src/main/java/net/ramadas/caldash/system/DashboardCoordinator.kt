@@ -42,6 +42,8 @@ import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.calendar.CalendarRepository
 import net.ramadas.caldash.data.settings.ScreenMode
 import net.ramadas.caldash.data.settings.Settings
+import net.ramadas.caldash.data.tasks.TaskSnapshot
+import net.ramadas.caldash.data.tasks.TaskSources
 import net.ramadas.caldash.data.tasks.TasksRepository
 import java.time.Duration
 import java.time.Instant
@@ -214,14 +216,14 @@ class DashboardCoordinator(
             val zone = ZoneId.systemDefault()
             val (s, _) = awaitState()
             if (s.selectedTaskListIds.isEmpty() || DoNotDisturb.isActive(Instant.now(), zone, s)) return@runIntegration
-            val state = tasks.refresh(s.selectedTaskListIds, s.googleTasksAccount)
+            val snapshot = loadTaskReminderSources(s.selectedTaskListIds, s.googleTasksAccount)
             val now = Instant.now()
             val current = settingsFlow.value ?: return@runIntegration
             if (presence !== requestedPresence || current.selectedTaskListIds != s.selectedTaskListIds ||
                 current.googleTasksAccount != s.googleTasksAccount || DoNotDisturb.isActive(now, zone, current)
             ) return@runIntegration
-            val allowed = state.allowedLists(current.selectedTaskListIds, entitlement.value)
-            val reminder = TaskReminder.create(state.items.filter { it.listId in allowed }, now, now.atZone(zone).toLocalDate())
+            val allowed = snapshot.allowedLists(current.selectedTaskListIds, entitlement.value)
+            val reminder = TaskReminder.create(snapshot.items.filter { it.listId in allowed }, now, now.atZone(zone).toLocalDate())
                 ?: return@runIntegration
             _reminders.value = emptyList()
             scheduleExpiry()
@@ -236,6 +238,33 @@ class DashboardCoordinator(
             lastInteraction = now
             _keepScreenOn.value = true
             sounds.play(current.reminderSound)
+        }
+    }
+
+    /**
+     * Reads only the sources holding [selected] lists. Google Tasks gets [GOOGLE_TASKS_TIMEOUT_MS] (its HTTP timeouts are
+     * much longer than the broadcast's) and then falls back to its last known tasks, so local overdue tasks still show.
+     */
+    private suspend fun loadTaskReminderSources(selected: Set<String>, googleAccount: String?): TaskSnapshot {
+        val account = googleAccount?.takeIf { TaskSources.needsGoogle(selected, it) }
+        // Not a child of this call: a blocking HTTP call would otherwise hold the timeout until it finishes.
+        val google = account?.let { scope.async { tasks.googleSnapshot(selected, it) } }
+        try {
+            val local = if (!TaskSources.needsLocal(selected)) TaskSnapshot() else try {
+                tasks.localSnapshot(selected)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not load local tasks for reminders", e)
+                TaskSnapshot()
+            }
+            if (google == null || account == null) return local
+            val remote = withinOrNull(GOOGLE_TASKS_TIMEOUT_MS, onError = { Log.w(TAG, "Could not load Google Tasks for reminders", it) }) {
+                google.await()
+            } ?: tasks.cachedGoogleSnapshot(selected, account).also { Log.w(TAG, "Google Tasks unavailable for reminders; using cached tasks") }
+            return local + remote
+        } finally {
+            google?.cancel()
         }
     }
 
@@ -411,6 +440,8 @@ class DashboardCoordinator(
         private const val CHANNEL = "reminders"
         private const val BROADCAST_TIMEOUT_MS = 7_000L
         private const val HOME_RELOAD_TIMEOUT_MS = 5_000L
+        /** Leaves time within [BROADCAST_TIMEOUT_MS] to show the local overdue tasks when Google Tasks is slow. */
+        private const val GOOGLE_TASKS_TIMEOUT_MS = 4_000L
     }
 }
 

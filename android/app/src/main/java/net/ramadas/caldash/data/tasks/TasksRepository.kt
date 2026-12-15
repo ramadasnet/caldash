@@ -36,6 +36,25 @@ data class TasksState(
         selected.filter { id -> availableLists.any { it.id == id } }.toSet().limitedTo(ent, Entitlement.FREE_TASK_LISTS)
 }
 
+/** Task lists and the items of the selected ones, read for a single use without changing [TasksRepository.state]. */
+data class TaskSnapshot(val lists: List<TaskListInfo> = emptyList(), val items: List<TaskItem> = emptyList()) {
+    operator fun plus(other: TaskSnapshot) = TaskSnapshot(lists + other.lists, items + other.items)
+
+    fun allowedLists(selected: Set<String>, ent: Entitlement): Set<String> =
+        TasksState(availableLists = lists).allowedLists(selected, ent)
+}
+
+/** Which task sources hold the selected lists, so a lookup only asks the sources it needs. */
+object TaskSources {
+    fun isGoogle(listId: String): Boolean = listId.startsWith(GoogleTasksSource.PREFIX)
+
+    /** Google Tasks is only asked when it is linked and one of the [selected] lists is from it. */
+    fun needsGoogle(selected: Set<String>, googleAccount: String?): Boolean = googleAccount != null && selected.any(::isGoogle)
+
+    /** OpenTasks / Tasks.org is only read when one of the [selected] lists is local. */
+    fun needsLocal(selected: Set<String>): Boolean = selected.any { !isGoogle(it) }
+}
+
 private const val TAG = "CaldashTasks"
 
 class TasksRepository(
@@ -124,6 +143,45 @@ class TasksRepository(
         )
         _state.value = next
         next
+    }
+
+    /** OpenTasks / Tasks.org lists and the [selected] ones' items, without changing [state]. */
+    suspend fun localSnapshot(selected: Set<String>): TaskSnapshot {
+        if (!hasOpenTasksPermission()) return TaskSnapshot()
+        val lists = openTasks.lists()
+        return TaskSnapshot(lists, openTasks.tasks(lists.filter { it.id in selected }))
+    }
+
+    /**
+     * Google Tasks lists of [googleAccount] and the [selected] ones' items, without changing [state].
+     * When Google can't be reached, returns the last known ones ([cachedGoogleSnapshot]).
+     */
+    suspend fun googleSnapshot(selected: Set<String>, googleAccount: String): TaskSnapshot {
+        val token = when (val r = auth.authorize(googleAccount)) {
+            is GoogleTasksAuth.Result.Token -> r.accessToken
+            is GoogleTasksAuth.Result.NeedsUserConsent -> return TaskSnapshot()
+            is GoogleTasksAuth.Result.Failed -> return cachedGoogleSnapshot(selected, googleAccount)
+        }
+        return try {
+            val lists = google.lists(token, googleAccount)
+            TaskSnapshot(lists, lists.filter { it.id in selected }.flatMap { google.tasks(token, it) })
+        } catch (e: GoogleTasksSource.AuthException) {
+            Log.w(TAG, "Google Tasks authorization rejected", e)
+            TaskSnapshot()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Google Tasks lookup failed", e)
+            cachedGoogleSnapshot(selected, googleAccount)
+        }
+    }
+
+    /** The last known Google Tasks lists of [googleAccount] and the [selected] ones' items. */
+    fun cachedGoogleSnapshot(selected: Set<String>, googleAccount: String): TaskSnapshot {
+        val cached = _state.value
+        val lists = cached.availableLists.filter { it.source == TaskSourceType.GOOGLE && it.account == googleAccount }
+        val ids = lists.mapTo(mutableSetOf()) { it.id }
+        return TaskSnapshot(lists, cached.items.filter { it.listId in ids && it.listId in selected })
     }
 
     suspend fun setCompleted(task: TaskItem, completed: Boolean): Boolean {
