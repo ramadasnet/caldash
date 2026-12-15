@@ -105,6 +105,7 @@ class AppContainer(app: Application) {
         entitlement = entitlement,
         clock = clock,
         calendars = calendarRepository,
+        tasks = tasksRepository,
         alarms = AlarmScheduler(app),
         waker = screenWaker,
         sounds = sounds,

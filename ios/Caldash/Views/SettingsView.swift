@@ -33,6 +33,7 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .overdueTaskReminder(dashboard.alerts)
         .environment(\.dashboardDesign, glass)
         .task { await dashboard.pro.loadProductIfNeeded() }
         .alert(item: Binding(get: { dashboard.alerts.popup }, set: { value in
@@ -221,8 +222,7 @@ struct SettingsView: View {
                 Button("Enable system notifications") {
                     Task {
                         await dashboard.alerts.requestPermission()
-                        await dashboard.alerts.schedule(AlertPlan(events: dashboard.agenda.events, preferences: dashboard.preferences),
-                                                        calendar: dashboard.calendar)
+                        await dashboard.alerts.schedule(dashboard.alertPlan, calendar: dashboard.calendar)
                     }
                 }.buttonStyle(.glass)
                 if let message = dashboard.alerts.permissionMessage { Text(message).font(.footnote).foregroundStyle(.secondary) }

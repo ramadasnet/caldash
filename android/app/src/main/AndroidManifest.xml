@@ -97,6 +97,16 @@
             android:name=".system.AlarmReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".system.IntegrationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="net.ramadas.caldash.ACTION_AWAY" />
+                <action android:name="net.ramadas.caldash.ACTION_HOME" />
+                <action android:name="net.ramadas.caldash.ACTION_TASK_REMINDERS" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".system.CallAutoAnswerService"
             android:exported="false"

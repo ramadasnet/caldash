@@ -1,12 +1,11 @@
 import Combine
 import EventKit
 import SwiftUI
-import UIKit
 
 struct DashboardView: View {
     @Environment(\.scenePhase) private var scene
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dashboard = Dashboard()
+    @State private var dashboard = Dashboard.shared
     @State private var settings = false
     @State private var selection: DashboardSelection?
     @State private var editor: DayEntry?
@@ -40,12 +39,9 @@ struct DashboardView: View {
     private var animated: Bool { dashboard.preferences.motion && !reduceMotion && dashboard.preferences.theme != .paper }
     private var eventChanges: EventChanges { EventChanges(query: dashboard.query, revision: storeRevision) }
     private var weatherEnabled: Bool { scene == .active && dashboard.pro.unlocked && dashboard.preferences.weather }
-    private var alertPlan: AlertPlan {
-        AlertPlan(events: dashboard.agenda.events, preferences: dashboard.preferences)
-    }
     /// iOS keeps only 64 pending notifications, so the capped schedule is refilled every 15 minutes and on scene changes.
     private var alertSchedule: AlertSchedule {
-        AlertSchedule(plan: alertPlan, window: Int(dashboard.now.timeIntervalSince1970 / 900), revision: sceneRevision)
+        AlertSchedule(plan: dashboard.alertPlan, window: Int(dashboard.now.timeIntervalSince1970 / 900), revision: sceneRevision)
     }
     private var visibleCompactPanel: CompactPanel {
         compactPanel == .tasks && !dashboard.showTaskPanel ? .calendar : compactPanel
@@ -74,6 +70,7 @@ struct DashboardView: View {
             .padding(wide ? 20 : 12)
         }
         .background { DashboardBackdrop().environment(\.dashboardDesign, design) }
+        .overdueTaskReminder(dashboard.alerts)
         .environment(\.dashboardDesign, design)
         .tint(design.accent)
         .preferredColorScheme(dashboard.preferences.appearance == .system ? nil :
@@ -116,7 +113,7 @@ struct DashboardView: View {
             await dashboard.agenda.refreshReminders(ids: Set(dashboard.chosenLists.map(\.id)))
         }
         .task(id: alertSchedule) {
-            await dashboard.alerts.schedule(alertPlan, calendar: dashboard.calendar)
+            await dashboard.alerts.schedule(dashboard.alertPlan, calendar: dashboard.calendar)
         }
         .task(id: weatherEnabled) {
             guard weatherEnabled else { return }
@@ -124,7 +121,7 @@ struct DashboardView: View {
         }
         .onReceive(ticker) { date in
             guard scene == .active else { return }
-            dashboard.alerts.tick(alertPlan, since: lastAlertCheck, now: date, calendar: dashboard.calendar)
+            dashboard.alerts.tick(dashboard.alertPlan, since: lastAlertCheck, now: date, calendar: dashboard.calendar)
             lastAlertCheck = date
             dashboard.pro.tick(date)
             dashboard.now = date
@@ -138,10 +135,12 @@ struct DashboardView: View {
                 touched()
                 lastAlertCheck = dashboard.now
                 refreshSources()
+                Task { await dashboard.alerts.checkDeliveredEventReminders() }
             }
             updateScreen()
         }
         .onChange(of: dashboard.preferences.screenMode) { _, _ in updateScreen() }
+        .onChange(of: dashboard.alerts.taskReminder?.shownAt) { _, _ in updateScreen() }
     }
 
     @State private var presentedEditor: DayEntry?
@@ -149,6 +148,7 @@ struct DashboardView: View {
     /// Sheets and full-screen covers don't inherit the dashboard modifiers, so presented content gets the theme again.
     private func themed<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
+            .overdueTaskReminder(dashboard.alerts)
             .environment(\.dashboardDesign, design)
             .tint(design.accent)
             .transaction { if !animated { $0.animation = nil; $0.disablesAnimations = true } }
@@ -160,9 +160,7 @@ struct DashboardView: View {
     }
 
     private func updateScreen() {
-        UIApplication.shared.isIdleTimerDisabled = scene == .active &&
-            DashboardRules.keepsScreenOn(now: dashboard.now, lastTouch: dashboard.lastTouch,
-                                         events: dashboard.agenda.events, mode: dashboard.preferences.screenMode)
+        dashboard.updateScreen(isActive: scene == .active)
     }
 
     private func touched() {

@@ -57,6 +57,7 @@
     <string name="now">Nu</string>
     <string name="min_short">min</string>
     <string name="got_it">Begrepen</string>
+    <string name="overdue_tasks_reminder">Achterstallige taken</string>
     <string name="starting_now">Begint nu</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">begint over %1$d minuut</item>

@@ -25,6 +25,25 @@ Weather uses Apple WeatherKit, so there is no service URL or key to configure. T
 
 For the App Store, configure a non-consumable in-app purchase named `caldash_pro` in App Store Connect. StoreKit verifies ownership, displays the local App Store price, and restores purchases. The seven-day trial uses the verified App Store app transaction date; simulator and sideloaded builds without a verified transaction use the free tier.
 
+## Apple Shortcuts and URL automation
+
+In Shortcuts on the iPad or iPhone running Caldash, look for the Caldash actions below.
+You can use them in a personal automation or call the matching URL with Shortcuts'
+**Open URLs** action. There is no HTTP endpoint.
+
+| Caldash action | URL | Effect |
+| --- | --- | --- |
+| **No One Is Home** | `caldash://away` | Clears reminder popups, pauses Caldash event notifications, and lets iOS Auto-Lock turn off the display. Away is remembered across launches. |
+| **Someone Arrived Home** | `caldash://home` | Restores the normal screen and notification schedules without replaying reminders missed while away. |
+| **Show Overdue Tasks** | `caldash://task-reminders` | Opens Caldash and shows incomplete overdue tasks from the selected Reminders lists. It plays the selected sound once and closes after 30 minutes, at the next event reminder, or when dismissed. Does nothing if away, during Caldash quiet hours, or when nothing is overdue. |
+
+These actions run on the iPad or iPhone with Caldash installed, not directly on a
+HomeKit hub. The Away and Home Shortcuts actions don't need to open Caldash; the
+URLs and Show Overdue Tasks do. iOS controls when the display locks and whether
+an automation may open the app while locked. Caldash cannot force the screen
+off, wake it, or unlock it. Choose an Auto-Lock interval other than **Never**
+in Apple Settings if you want the display to turn off while away.
+
 ## Platform parity
 
 | Android feature | iOS/iPadOS equivalent |

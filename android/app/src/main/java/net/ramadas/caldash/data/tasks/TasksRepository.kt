@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import net.ramadas.caldash.billing.Entitlement
+import net.ramadas.caldash.billing.limitedTo
 import net.ramadas.caldash.data.TaskItem
 import net.ramadas.caldash.data.TaskListInfo
 import net.ramadas.caldash.data.TaskSourceType
@@ -29,6 +31,9 @@ data class TasksState(
 ) {
     /** True when Google Tasks is linked ([googleAccount]) or OpenTasks / Tasks.org is installed and readable. */
     fun hasSource(googleAccount: String?): Boolean = googleAccount != null || (openTasksAvailable && openTasksPermission)
+
+    fun allowedLists(selected: Set<String>, ent: Entitlement): Set<String> =
+        selected.filter { id -> availableLists.any { it.id == id } }.toSet().limitedTo(ent, Entitlement.FREE_TASK_LISTS)
 }
 
 private const val TAG = "CaldashTasks"
