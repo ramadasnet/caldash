@@ -88,6 +88,7 @@ class DashboardCoordinator(
     private var expiryJob: Job? = null
     private var taskReminder: TaskReminder? = null
     private var taskExpiryJob: Job? = null
+    private var pendingHomeWake = false
     private val permissionsVersion = MutableStateFlow(0)
 
     fun start() {
@@ -122,6 +123,7 @@ class DashboardCoordinator(
     fun onSystemChange(done: () -> Unit) = refreshAndEvaluate(fromAlarm = false, done = done)
 
     fun onAway() {
+        pendingHomeWake = false
         updatePresence(IntegrationPresence(away = true))
         lastInteraction = null
         _reminders.value = emptyList()
@@ -135,13 +137,14 @@ class DashboardCoordinator(
 
     fun onHome(done: () -> Unit) {
         if (presence.away) updatePresence(IntegrationPresence(away = false, resumedAt = Instant.now()))
+        pendingHomeWake = true
         val requestedPresence = presence
         runIntegration(done) {
             val events = if (upcoming == null) {
                 val (s, ent) = awaitState()
                 loadUpcoming(s, ent, LocalDate.now())
             } else null
-            if (presence === requestedPresence) evaluate(fromAlarm = false, refreshedEvents = events, wakeIfAwake = true)
+            if (presence === requestedPresence) evaluate(fromAlarm = false, refreshedEvents = events)
         }
     }
 
@@ -265,12 +268,13 @@ class DashboardCoordinator(
     private suspend fun evaluate(
         fromAlarm: Boolean,
         refreshedEvents: List<CalendarEvent>? = null,
-        wakeIfAwake: Boolean = false,
     ) = lock.withLock {
         if (refreshedEvents != null) upcoming = refreshedEvents
         if (presence.away) return@withLock
         val s = settingsFlow.value ?: return@withLock
         val events = upcoming ?: return@withLock
+        val wakeIfAwake = pendingHomeWake
+        pendingHomeWake = false
         val now = Instant.now()
 
         val zone = ZoneId.systemDefault()
