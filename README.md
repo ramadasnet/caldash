@@ -235,3 +235,7 @@ Pushing a tag does not run the workflow, so the tag push does not publish again.
 ## Known limitations
 
 - Google Tasks supports one connected Google account.
+
+## License
+
+Caldash is licensed under the [GNU Affero General Public License, version 3](LICENSE).
