@@ -73,6 +73,7 @@ import net.ramadas.caldash.ui.components.EventDetails
 import net.ramadas.caldash.ui.components.LocalFormats
 import net.ramadas.caldash.ui.components.LocalGlassBackdrop
 import net.ramadas.caldash.ui.components.Overlay
+import net.ramadas.caldash.ui.components.OverdueTasksPopup
 import net.ramadas.caldash.ui.components.PeriodBar
 import net.ramadas.caldash.ui.components.ReminderPopup
 import net.ramadas.caldash.ui.components.RoundIconButton
@@ -124,6 +125,7 @@ fun CaldashRoot(
     val entitlement by vm.entitlement.collectAsStateWithLifecycle()
     val tasksState by vm.tasksState.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
+    val overdueTasks by vm.overdueTasks.collectAsStateWithLifecycle()
     var viewMenuOpen by remember { mutableStateOf(false) }
     val calendarPermission by vm.calendarPermission.collectAsStateWithLifecycle()
     val price by vm.proPrice.collectAsStateWithLifecycle()
@@ -198,7 +200,7 @@ fun CaldashRoot(
             val systemInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).union(WindowInsets.ime)
             val contentInsets = if (settings.fullScreen) systemInsets else systemInsets.union(WindowInsets.statusBars)
             val glassBackdrop = LocalGlassBackdrop.current
-            val blurBody = nav.dayDetails != null || nav.selectedEvent != null || nav.selectedTask != null || nav.showApps || nav.showUpgrade || reminders.isNotEmpty() || viewMenuOpen
+            val blurBody = nav.dayDetails != null || nav.selectedEvent != null || nav.selectedTask != null || nav.showApps || nav.showUpgrade || reminders.isNotEmpty() || overdueTasks.isNotEmpty() || viewMenuOpen
             val bodySource = if (glassBackdrop != null && blurBody) Modifier.hazeSource(glassBackdrop, zIndex = 1f) else Modifier
             BoxWithConstraints(Modifier.fillMaxSize().then(bodySource).windowInsetsPadding(contentInsets).padding(start = 20.dp.spaced(), end = 20.dp.spaced(), bottom = 20.dp.spaced(), top = 12.dp.spaced())) {
                 val width = maxWidth
@@ -363,8 +365,13 @@ fun CaldashRoot(
             UpgradeDialog(entitlement, price, price != null, { actions.buyPro() }, { vm.openUpgrade(false) })
         }
         val reminder = reminders.firstOrNull()
-        Overlay(reminder != null, { reminder?.let { vm.dismissReminder(it.id) } }, dismissOnScrim = false) {
-            reminder?.let { r -> ReminderPopup(r, now) { vm.dismissReminder(r.id) } }
+        val dismissReminder = {
+            if (overdueTasks.isNotEmpty()) vm.dismissTaskReminder() else reminder?.let { vm.dismissReminder(it.id) }
+            Unit
+        }
+        Overlay(reminder != null || overdueTasks.isNotEmpty(), dismissReminder, dismissOnScrim = false) {
+            if (overdueTasks.isNotEmpty()) OverdueTasksPopup(overdueTasks, dismissReminder)
+            else if (reminder != null) ReminderPopup(reminder, now, dismissReminder)
         }
     }
 }

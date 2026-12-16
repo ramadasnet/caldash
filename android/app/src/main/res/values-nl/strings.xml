@@ -57,6 +57,11 @@
     <string name="now">Nu</string>
     <string name="min_short">min</string>
     <string name="got_it">Begrepen</string>
+    <string name="overdue_tasks_reminder">Achterstallige taken</string>
+    <plurals name="overdue_tasks_count">
+        <item quantity="one">%1$d achterstallige taak</item>
+        <item quantity="other">%1$d achterstallige taken</item>
+    </plurals>
     <string name="starting_now">Begint nu</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">begint over %1$d minuut</item>
@@ -170,6 +175,8 @@
     <string name="exact_alarm_needed">Sta wekkers toe zodat Caldash het scherm op tijd kan aanzetten.</string>
     <string name="use_as_home">Gebruiken als startscherm</string>
     <string name="use_as_home_desc">Maak Caldash de launcher van dit apparaat.</string>
+    <string name="allow_automation">Automatisering toestaan (Thuis / Afwezig)</string>
+    <string name="allow_automation_desc">Laat automatiseringsapps zoals Home Assistant of Tasker Caldash op Thuis of Afwezig zetten en achterstallige taken tonen. Elke geïnstalleerde app kan deze opdrachten sturen.</string>
     <string name="choose_home_hint">Kies Caldash als standaard startscherm-app.</string>
     <string name="device_admin_description">Hiermee kan Caldash het scherm uitzetten als er geen afspraken aankomen.</string>
 

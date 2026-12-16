@@ -73,20 +73,34 @@ final class DeviceAgenda {
     func refreshReminders(ids: Set<String>) async {
         reminderRequest += 1
         let request = reminderRequest
-        let sources = sourceObjects(.reminder).filter { ids.contains(sourceID($0, .reminder)) }
+        let sources = reminderSources(ids: ids)
         guard !sources.isEmpty else {
             reminders = []
             return
         }
         let calendar = Calendar.autoupdatingCurrent
         let cutoff = DashboardRules.completedCutoff(now: .now)
-        let open = await fetchReminders(store.predicateForIncompleteReminders(
-            withDueDateStarting: nil, ending: nil, calendars: sources), calendar: calendar)
+        let open = await incompleteReminders(in: sources, calendar: calendar)
         let done = await fetchReminders(store.predicateForCompletedReminders(
             withCompletionDateStarting: cutoff, ending: nil, calendars: sources), calendar: calendar)
         guard !Task.isCancelled, reminderRequest == request else { return }
         var seen = Set<String>()
         reminders = (open + done).filter { seen.insert($0.id).inserted }
+    }
+
+    func incompleteReminders(ids: Set<String>) async -> [ReminderItem] {
+        let sources = reminderSources(ids: ids)
+        guard !sources.isEmpty else { return [] }
+        return await incompleteReminders(in: sources, calendar: .autoupdatingCurrent)
+    }
+
+    private func reminderSources(ids: Set<String>) -> [EKCalendar] {
+        sourceObjects(.reminder).filter { ids.contains(sourceID($0, .reminder)) }
+    }
+
+    private func incompleteReminders(in sources: [EKCalendar], calendar: Calendar) async -> [ReminderItem] {
+        await fetchReminders(store.predicateForIncompleteReminders(
+            withDueDateStarting: nil, ending: nil, calendars: sources), calendar: calendar)
     }
 
     private func fetchReminders(_ predicate: NSPredicate, calendar: Calendar) async -> [ReminderItem] {

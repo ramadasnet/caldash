@@ -135,6 +135,38 @@ To turn the screen on, Caldash sets an exact alarm (`USE_EXACT_ALARM`) for the n
 
 To turn the screen off, Android needs device admin permission. Turn on **Let Caldash turn the screen off** in the settings to call `DevicePolicyManager.lockNow()`. Without device admin permission, Caldash only releases keep-screen-on, and the system screen timeout turns the screen off.
 
+## Android automation
+
+An Android automation app can send a broadcast intent to the `net.ramadas.caldash`
+package with one of these actions. No extras or HTTP endpoint are needed. The
+receiver is exported, so other apps installed on the device can also send these actions.
+Caldash ignores them (and only logs them) until **Allow automation (Home / Away)** is
+turned on under Screen control in the settings. It is off by default. Away can only be
+left with `ACTION_HOME`, so turning the setting off also leaves Away.
+
+| Action | Effect |
+| --- | --- |
+| `net.ramadas.caldash.ACTION_AWAY` | Turns off the screen (subject to the device admin permission above) and pauses scheduled wake-ups and event reminders until Home. |
+| `net.ramadas.caldash.ACTION_HOME` | Resumes the normal screen schedule and event reminders. Wakes the screen if the schedule says it should be on. |
+| `net.ramadas.caldash.ACTION_TASK_REMINDERS` | Shows overdue incomplete tasks from the selected task lists, wakes the screen, and plays the selected reminder sound once. The popup closes after 30 minutes, when the next event reminder appears, or when dismissed. The action does nothing while away or during Do Not Disturb. |
+
+For example, in a Home Assistant automation targeting the tablet's Android companion app:
+
+```yaml
+action: notify.mobile_app_your_tablet
+data:
+  message: command_broadcast_intent
+  data:
+    intent_package_name: net.ramadas.caldash
+    intent_action: net.ramadas.caldash.ACTION_AWAY
+```
+
+To test from a connected Android development machine:
+
+```sh
+adb shell am broadcast -n net.ramadas.caldash/.system.IntegrationReceiver -a net.ramadas.caldash.ACTION_AWAY
+```
+
 ## Project layout
 
 ```text

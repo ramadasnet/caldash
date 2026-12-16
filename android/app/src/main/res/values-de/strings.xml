@@ -57,6 +57,11 @@
     <string name="now">Jetzt</string>
     <string name="min_short">Min.</string>
     <string name="got_it">Verstanden</string>
+    <string name="overdue_tasks_reminder">Überfällige Aufgaben</string>
+    <plurals name="overdue_tasks_count">
+        <item quantity="one">%1$d überfällige Aufgabe</item>
+        <item quantity="other">%1$d überfällige Aufgaben</item>
+    </plurals>
     <string name="starting_now">Beginnt jetzt</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">beginnt in %1$d Minute</item>
@@ -170,6 +175,8 @@
     <string name="exact_alarm_needed">Erlaube Wecker, damit Caldash den Bildschirm pünktlich einschalten kann.</string>
     <string name="use_as_home">Als Startbildschirm verwenden</string>
     <string name="use_as_home_desc">Caldash als Launcher dieses Geräts festlegen.</string>
+    <string name="allow_automation">Automatisierung erlauben (Zuhause / Abwesend)</string>
+    <string name="allow_automation_desc">Automatisierungs-Apps wie Home Assistant oder Tasker können Caldash auf Zuhause oder Abwesend stellen und überfällige Aufgaben anzeigen. Jede installierte App kann diese Befehle senden.</string>
     <string name="choose_home_hint">Wähle Caldash als Standard-Startbildschirm-App.</string>
     <string name="device_admin_description">Erlaubt Caldash, den Bildschirm auszuschalten, wenn keine Termine anstehen.</string>
 

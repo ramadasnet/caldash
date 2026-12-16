@@ -86,6 +86,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val entitlement: StateFlow<Entitlement> = container.entitlement
     val clock = container.clock
     val reminders = container.coordinator.reminders
+    val overdueTasks = container.coordinator.overdueTasks
     val keepScreenOn = container.coordinator.keepScreenOn
     val tasksState: StateFlow<TasksState> = tasksRepo.state
     val proPrice = container.billing.price
@@ -181,7 +182,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     if (refreshed != null) maybeSelectSingleGoogleList(c.googleAccount, pending, refreshed)
                     c.autoDeleteDays?.let { days ->
                         delay(CLEANUP_DELAY_MS)
-                        val lists = allowedLists(tasksRepo.state.value, c.selected, entitlement.value)
+                        val lists = tasksRepo.state.value.allowedLists(c.selected, entitlement.value)
                         runCatching { tasksRepo.cleanupCompleted(tasksRepo.state.value.availableLists.filter { it.id in lists }, days) }
                     }
                     delay(5 * 60_000L)
@@ -193,12 +194,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private data class TasksConfig(val selected: Set<String>, val googleAccount: String?, val autoDeleteDays: Int?)
     private data class PendingGoogleAutoSelect(val id: Long, val account: String)
 
-    /** Selected lists that exist, limited by the free tier. */
-    private fun allowedLists(state: TasksState, selected: Set<String>, ent: Entitlement): Set<String> =
-        selected.filter { id -> state.availableLists.any { it.id == id } }.toSet().limitedTo(ent, Entitlement.FREE_TASK_LISTS)
-
     fun visibleTasks(state: TasksState, s: Settings, ent: Entitlement): List<TaskItem> {
-        val allowed = allowedLists(state, s.selectedTaskListIds, ent)
+        val allowed = state.allowedLists(s.selectedTaskListIds, ent)
         return DashboardRules.visibleTasks(state.items.filter { it.listId in allowed }, LocalDate.now(), s.taskHorizonDays)
     }
 
@@ -326,6 +323,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     fun openUpgrade(show: Boolean) = _nav.update { it.copy(showUpgrade = show) }
 
     fun dismissReminder(id: String) = container.coordinator.dismissReminder(id)
+    fun dismissTaskReminder() = container.coordinator.dismissTaskReminder()
 
     fun onInteraction() = container.coordinator.onInteraction()
 

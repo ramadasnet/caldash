@@ -12,6 +12,11 @@ struct AlertPopup: Identifiable {
 final class EventAlerts {
     static let shared = EventAlerts()
     private(set) var popup: AlertPopup?
+    private(set) var taskReminder: OverdueTaskReminder?
+    private(set) var presence = IntegrationPresence(
+        isAway: UserDefaults.standard.bool(forKey: "integration.isAway"),
+        resumedAt: UserDefaults.standard.object(forKey: "integration.resumedAt") as? Date
+    )
     var permissionMessage: String?
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private var fired: [String: Date] = [:]
@@ -19,6 +24,30 @@ final class EventAlerts {
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var latestSchedule = 0
     @ObservationIgnored private var presentation: Task<Void, Never>?
+    @ObservationIgnored private var taskExpiry: Task<Void, Never>?
+
+    @discardableResult
+    func applyPresence(_ action: IntegrationAction, now: Date) -> Bool {
+        var updated = presence
+        guard updated.apply(action, now: now) else { return false }
+        presence = updated
+        UserDefaults.standard.set(updated.isAway, forKey: "integration.isAway")
+        UserDefaults.standard.set(updated.resumedAt, forKey: "integration.resumedAt")
+        if updated.isAway {
+            latestSchedule += 1
+            queue.replace(with: [])
+            present(nil, sound: nil)
+            dismissTaskReminder()
+            stopSound()
+        }
+        return true
+    }
+
+    func removePendingWhileAway() async {
+        let existing = await center.pendingNotificationRequests()
+        guard presence.isAway else { return }
+        center.removePendingNotificationRequests(withIdentifiers: existing.map(\.identifier).filter { $0.hasPrefix("caldash.event.") })
+    }
 
     func requestPermission() async {
         do {
@@ -30,11 +59,15 @@ final class EventAlerts {
     }
 
     func schedule(_ plan: AlertPlan, calendar: Calendar) async {
+        guard !presence.isAway else {
+            await removePendingWhileAway()
+            return
+        }
         latestSchedule += 1
         let generation = latestSchedule
         let existing = await center.pendingNotificationRequests()
         let settings = await center.notificationSettings()
-        guard generation == latestSchedule, !Task.isCancelled else { return }
+        guard generation == latestSchedule, !presence.isAway, !Task.isCancelled else { return }
         let now = Date()
         let enabled = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
         let triggers = enabled ? Array(plan.triggers(after: now, calendar: calendar).prefix(60)) : []
@@ -53,6 +86,7 @@ final class EventAlerts {
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, alert.fire.timeIntervalSinceNow), repeats: false)
             do {
                 try await center.add(UNNotificationRequest(identifier: alert.id, content: content, trigger: trigger))
+                if presence.isAway { center.removePendingNotificationRequests(withIdentifiers: [alert.id]) }
             } catch {
                 permissionMessage = error.localizedDescription
             }
@@ -60,12 +94,16 @@ final class EventAlerts {
     }
 
     func tick(_ plan: AlertPlan, since: Date, now: Date, calendar: Calendar) {
+        guard let earliest = presence.foregroundAlertStart(since: max(since, now.addingTimeInterval(-10))) else { return }
         // Quiet hours depend on each alert's calendar.
         let quiet = { (alert: UpcomingAlert) in DashboardRules.isQuiet(now, preferences: plan.preferences, calendar: calendar, source: alert.source) }
         queue.removeAll(where: quiet)
         fired = fired.filter { now.timeIntervalSince($0.value) < 86400 }
-        let due = plan.triggers(after: max(since, now.addingTimeInterval(-10)), calendar: calendar)
+        let due = plan.triggers(after: earliest, calendar: calendar)
             .filter { $0.fire <= now && ($0.minutes == 0 || $0.eventStart > now) && fired[$0.id] == nil && !quiet($0) }
+        if taskReminder?.remainsVisible(now: now, eventReminderDue: !due.isEmpty) == false {
+            dismissTaskReminder()
+        }
         guard !due.isEmpty else { return }
         for alert in due { fired[alert.id] = now }
         queue.replace(with: due)
@@ -79,6 +117,7 @@ final class EventAlerts {
     }
 
     func test(sound: ReminderSound?) {
+        guard !presence.isAway else { return }
         queue.replace(with: [])
         present(AlertPopup(id: UUID().uuidString, title: String(localized: "Test reminder"),
                            body: String(localized: "Family dinner starts in 5 minutes.")), sound: sound)
@@ -87,6 +126,37 @@ final class EventAlerts {
     /// Plays `sound` once, e.g. when it is picked in Settings.
     func preview(_ sound: ReminderSound) {
         play(sound)
+    }
+
+    func showTaskReminder(_ reminder: OverdueTaskReminder, sound: ReminderSound) {
+        queue.replace(with: [])
+        present(nil, sound: nil)
+        dismissTaskReminder()
+        taskReminder = reminder
+        taskExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, reminder.expiresAt.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            self?.dismissTaskReminder()
+        }
+        play(sound)
+    }
+
+    func dismissTaskReminder() {
+        guard taskReminder != nil else { return }
+        taskReminder = nil
+        taskExpiry?.cancel()
+        taskExpiry = nil
+        stopSound()
+    }
+
+    func checkDeliveredEventReminders() async {
+        guard let shownAt = taskReminder?.shownAt else { return }
+        let notifications = await center.deliveredNotifications()
+        guard let reminder = taskReminder, reminder.shownAt == shownAt else { return }
+        let eventDue = notifications.contains {
+            $0.date >= shownAt && $0.request.identifier.hasPrefix("caldash.event.")
+        }
+        if !reminder.remainsVisible(now: .now, eventReminderDue: eventDue) { dismissTaskReminder() }
     }
 
     private func showNext() {
@@ -130,7 +200,13 @@ final class EventAlerts {
 
     private func play(_ sound: ReminderSound?) {
         guard let sound, let url = Bundle.main.url(forResource: sound.file, withExtension: "wav") else { return }
+        stopSound()
         player = try? AVAudioPlayer(contentsOf: url)
         player?.play()
+    }
+
+    private func stopSound() {
+        player?.stop()
+        player = nil
     }
 }

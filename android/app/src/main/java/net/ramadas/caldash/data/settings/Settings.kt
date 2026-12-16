@@ -48,6 +48,8 @@ data class Settings(
     val allowEventEditing: Boolean = false,
     val allowTaskCompletion: Boolean = false,
     val screenMode: ScreenMode = ScreenMode.SMART,
+    /** Lets other apps send the Home, Away and task reminder broadcasts of [net.ramadas.caldash.system.IntegrationReceiver]. */
+    val allowAutomation: Boolean = false,
     val remindersEnabled: Boolean = true,
     val reminderMinutes: List<Int> = DEFAULT_REMINDERS,
     val reminderSoundEnabled: Boolean = false,

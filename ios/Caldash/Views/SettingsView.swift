@@ -33,6 +33,7 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .overdueTaskReminder(dashboard.alerts)
         .environment(\.dashboardDesign, glass)
         .task { await dashboard.pro.loadProductIfNeeded() }
         .alert(item: Binding(get: { dashboard.alerts.popup }, set: { value in
@@ -175,6 +176,9 @@ struct SettingsView: View {
             }
             Text("Caldash can keep the screen on only while it’s open. It can’t lock or wake your device.")
                 .font(.footnote).foregroundStyle(.secondary)
+            Toggle("Allow automation (Home / Away)", isOn: $dashboard.preferences.allowsAutomation)
+            Text("Lets caldash://away and caldash://home links switch Caldash to Away or Home. Any app or website can open these links. Caldash actions in Shortcuts work without this.")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -221,8 +225,7 @@ struct SettingsView: View {
                 Button("Enable system notifications") {
                     Task {
                         await dashboard.alerts.requestPermission()
-                        await dashboard.alerts.schedule(AlertPlan(events: dashboard.agenda.events, preferences: dashboard.preferences),
-                                                        calendar: dashboard.calendar)
+                        await dashboard.alerts.schedule(dashboard.alertPlan, calendar: dashboard.calendar)
                     }
                 }.buttonStyle(.glass)
                 if let message = dashboard.alerts.permissionMessage { Text(message).font(.footnote).foregroundStyle(.secondary) }

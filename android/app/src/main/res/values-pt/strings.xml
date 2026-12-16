@@ -60,6 +60,12 @@
     <string name="now">Agora</string>
     <string name="min_short">min</string>
     <string name="got_it">Percebi</string>
+    <string name="overdue_tasks_reminder">Tarefas em atraso</string>
+    <plurals name="overdue_tasks_count">
+        <item quantity="one">%1$d tarefa em atraso</item>
+        <item quantity="many">%1$d tarefas em atraso</item>
+        <item quantity="other">%1$d tarefas em atraso</item>
+    </plurals>
     <string name="starting_now">Começa agora</string>
     <plurals name="starts_in_minutes_short">
         <item quantity="one">começa daqui a %1$d minuto</item>
@@ -179,6 +185,8 @@
     <string name="exact_alarm_needed">Permita alarmes para que o Caldash possa ligar o ecrã a horas.</string>
     <string name="use_as_home">Usar como ecrã principal</string>
     <string name="use_as_home_desc">Tornar o Caldash o launcher deste dispositivo.</string>
+    <string name="allow_automation">Permitir automação (Em casa / Ausente)</string>
+    <string name="allow_automation_desc">Permite que apps de automação como o Home Assistant ou o Tasker ponham o Caldash em Em casa ou Ausente e mostrem as tarefas em atraso. Qualquer app instalada pode enviar estes comandos.</string>
     <string name="choose_home_hint">Escolha o Caldash como app de ecrã principal predefinida.</string>
     <string name="device_admin_description">Permite que o Caldash desligue o ecrã quando não há eventos próximos.</string>
 

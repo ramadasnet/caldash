@@ -1,17 +1,28 @@
 import EventKit
 import SwiftUI
+import UIKit
 
 @main
 struct CaldashApp: App {
     var body: some Scene {
         WindowGroup {
             DashboardView()
+                .onOpenURL { url in
+                    guard let action = IntegrationAction(url: url) else { return }
+                    Task { @MainActor in
+                        let dashboard = Dashboard.shared
+                        guard action.acceptsURL(allowsAutomation: dashboard.preferences.allowsAutomation) else { return }
+                        await dashboard.handleIntegration(action)
+                    }
+                }
         }
     }
 }
 
 @MainActor @Observable
 final class Dashboard {
+    static let shared = Dashboard()
+
     let agenda = DeviceAgenda()
     let pro = ProAccess()
     let alerts = EventAlerts.shared
@@ -32,6 +43,7 @@ final class Dashboard {
     var timeline: Date { calendar.addDays(timelineOffset, to: focus) }
     var calendarDay: Date { calendar.addDays(calendarOffset, to: focus) }
     var showTaskPanel: Bool { preferences.showTasks && !preferences.tasksOnCalendar }
+    var alertPlan: AlertPlan { AlertPlan(events: agenda.events, preferences: preferences) }
 
     init() {
         let saved = UserDefaults.standard.data(forKey: "dashboard.preferences")
@@ -43,6 +55,54 @@ final class Dashboard {
     var chosenCalendars: [AgendaSource] { chosen(agenda.calendars, with: preferences.calendars) }
     var chosenLists: [AgendaSource] { chosen(agenda.lists, with: preferences.reminderLists) }
     var displaySources: [AgendaSource] { chosenCalendars + (preferences.tasksOnCalendar ? chosenLists : []) }
+
+    func handleIntegration(_ action: IntegrationAction) async {
+        let current = Date()
+        switch action {
+        case .away:
+            alerts.applyPresence(.away, now: current)
+            lastTouch = .distantPast
+            updateScreen(isActive: UIApplication.shared.applicationState == .active)
+            await alerts.removePendingWhileAway()
+        case .home:
+            alerts.applyPresence(.home, now: current)
+            now = current
+            updateScreen(isActive: UIApplication.shared.applicationState == .active)
+            let presence = alerts.presence
+            if (preferences.calendars?.count ?? 0) > 1, !pro.unlocked { await pro.refresh() }
+            guard alerts.presence == presence else { return }
+            now = .now
+            agenda.refreshSources()
+            let selected = query
+            agenda.refreshEvents(in: selected.ranges, ids: selected.ids)
+            updateScreen(isActive: UIApplication.shared.applicationState == .active)
+            await alerts.schedule(alertPlan, calendar: calendar)
+        case .taskReminders:
+            let presence = alerts.presence
+            guard presence.permitsTaskReminders(now: current, preferences: preferences, calendar: calendar) else { return }
+            if (preferences.reminderLists?.count ?? 0) > 1, !pro.unlocked { await pro.refresh() }
+            guard alerts.presence == presence else { return }
+            agenda.refreshSources()
+            let ids = Set(chosenLists.map(\.id))
+            let tasks = await agenda.incompleteReminders(ids: ids)
+            let shownAt = Date()
+            guard alerts.presence == presence, ids == Set(chosenLists.map(\.id)),
+                  presence.permitsTaskReminders(now: shownAt, preferences: preferences, calendar: calendar),
+                  let reminder = OverdueTaskReminder(reminders: tasks, selectedLists: ids, now: shownAt, calendar: calendar)
+            else { return }
+            lastTouch = shownAt
+            now = shownAt
+            alerts.showTaskReminder(reminder, sound: preferences.sound)
+            updateScreen(isActive: UIApplication.shared.applicationState == .active)
+        }
+    }
+
+    func updateScreen(isActive: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = isActive && !alerts.presence.isAway &&
+            (alerts.taskReminder != nil || DashboardRules.keepsScreenOn(
+                now: now, lastTouch: lastTouch, events: agenda.events, mode: preferences.screenMode))
+    }
+
     var tasks: [ReminderItem] {
         let ids = Set(chosenLists.map(\.id))
         return DashboardRules.reminders(agenda.reminders.filter { ids.contains($0.sourceID) },
