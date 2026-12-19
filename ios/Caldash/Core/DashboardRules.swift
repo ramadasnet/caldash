@@ -31,6 +31,16 @@ struct ReminderItem: Identifiable, Hashable {
     var url: URL? = nil
 }
 
+/// A calendar or Reminders list on the device.
+struct AgendaSource: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let account: String
+    let color: UInt32
+    let writable: Bool
+    let isHoliday: Bool
+}
+
 extension Calendar {
     func addDays(_ count: Int, to date: Date) -> Date {
         self.date(byAdding: .day, value: count, to: date) ?? date

@@ -2,15 +2,6 @@ import EventKit
 import Observation
 import UIKit
 
-struct AgendaSource: Identifiable, Equatable {
-    let id: String
-    let title: String
-    let account: String
-    let color: UInt32
-    let writable: Bool
-    let isHoliday: Bool
-}
-
 @MainActor @Observable
 final class DeviceAgenda {
     let store = EKEventStore()
@@ -23,6 +14,10 @@ final class DeviceAgenda {
     var error: String?
     @ObservationIgnored private var eventObjects: [String: EKEvent] = [:]
     @ObservationIgnored private var reminderRequest = 0
+    #if DEBUG
+    /// Shows `DemoAgenda` sample data instead of EventKit (debug builds launched with `-CaldashDemo`).
+    @ObservationIgnored var demo = false
+    #endif
 
     func request(_ entity: EKEntityType) async {
         do {
@@ -36,6 +31,15 @@ final class DeviceAgenda {
     }
 
     func refreshSources() {
+        #if DEBUG
+        if demo {
+            calendarAccess = .fullAccess
+            reminderAccess = .fullAccess
+            calendars = DemoAgenda.calendars
+            lists = DemoAgenda.lists
+            return
+        }
+        #endif
         calendarAccess = EKEventStore.authorizationStatus(for: .event)
         reminderAccess = EKEventStore.authorizationStatus(for: .reminder)
         calendars = sourceObjects(.event).map { source($0, entity: .event) }.sorted {
@@ -49,6 +53,14 @@ final class DeviceAgenda {
 
     /// Each range must be shorter than EventKit's four-year predicate limit; see `DashboardRules.queryRanges`.
     func refreshEvents(in ranges: [Range<Date>], ids: Set<String>) {
+        #if DEBUG
+        if demo {
+            events = DemoAgenda.events(now: .now, calendar: .autoupdatingCurrent).filter { event in
+                ids.contains(event.sourceID) && ranges.contains { $0.overlaps(event.start..<event.end) }
+            }
+            return
+        }
+        #endif
         let deviceCalendar = Calendar.autoupdatingCurrent
         let sources = sourceObjects(.event).filter { ids.contains(sourceID($0, .event)) }
         let found = sources.isEmpty ? [] : ranges.flatMap { range in
@@ -73,6 +85,12 @@ final class DeviceAgenda {
     func refreshReminders(ids: Set<String>) async {
         reminderRequest += 1
         let request = reminderRequest
+        #if DEBUG
+        if demo {
+            reminders = DemoAgenda.reminders(now: .now, calendar: .autoupdatingCurrent).filter { ids.contains($0.sourceID) }
+            return
+        }
+        #endif
         let sources = reminderSources(ids: ids)
         guard !sources.isEmpty else {
             reminders = []

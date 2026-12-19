@@ -1,0 +1,189 @@
+name: Upload to TestFlight
+
+# Archives the iOS app and uploads it to App Store Connect, where the build shows up in
+# TestFlight after Apple's processing. Manual only for now: Actions > Upload to TestFlight >
+# Run workflow, on master. A push trigger for ios/** on master can be added once uploads work.
+on:
+  workflow_dispatch:
+
+# One upload at a time: the build number is the first-parent commit count, and App Store
+# Connect rejects a second upload with the same version and build number.
+concurrency:
+  group: testflight-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: macos-26
+    steps:
+      - name: Require master
+        # The build number counts first-parent commits, so a branch build could take the
+        # number of a later master build and make that upload fail.
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/master" ]; then
+            echo "::error::TestFlight uploads run only on master, not $REF. Merge to master first."
+            exit 1
+          fi
+
+      - name: Check secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in APPLE_TEAM_ID APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_P8; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}. Add them under Settings > Secrets and variables > Actions (see ios/README.md)."
+            exit 1
+          fi
+          if [[ ! "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::APPLE_TEAM_ID must be the 10-character Team ID from the Apple Developer membership page."
+            exit 1
+          fi
+          if [[ ! "$APP_STORE_CONNECT_KEY_ID" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::APP_STORE_CONNECT_KEY_ID must be the 10-character key ID of the App Store Connect API key."
+            exit 1
+          fi
+          if [[ ! "$APP_STORE_CONNECT_ISSUER_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::error::APP_STORE_CONNECT_ISSUER_ID must be the issuer ID (a UUID) shown above the API keys in App Store Connect."
+            exit 1
+          fi
+          if ! printf '%s' "$APP_STORE_CONNECT_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
+            echo "::error::APP_STORE_CONNECT_KEY_P8 must be the full text of the downloaded AuthKey_<KEY_ID>.p8 file."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          # The build number counts first-parent commits, which a shallow clone cannot do.
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            echo "::error::Shallow git clone: the build number would be wrong. Fetch full history."
+            exit 1
+          fi
+          # <major>.<ISO year, 2 digits>.<ISO week><ISO weekday> of the HEAD commit date (.agents/AGENTS-versioning.md),
+          # with the major version from project.yml. Rebuilding a commit gives the same version.
+          major=$(sed -n 's/^ *MARKETING_VERSION: "\([0-9][0-9]*\)\..*/\1/p' project.yml | head -n1)
+          if [[ ! "$major" =~ ^[0-9]+$ ]]; then
+            echo "::error::MARKETING_VERSION missing or malformed in ios/project.yml."
+            exit 1
+          fi
+          commit_date=$(git log -1 --format=%cs)
+          version=$(python3 -c '
+          import datetime, sys
+          year, week, day = datetime.date.fromisoformat(sys.argv[2]).isocalendar()
+          print(f"{sys.argv[1]}.{year % 100}.{week}{day}")
+          ' "$major" "$commit_date")
+          build=$(git rev-list --count --first-parent HEAD)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$build" =~ ^[0-9]+$ ]]; then
+            echo "::error::Unexpected version $version or build number $build."
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+          echo "Caldash $version ($build) from $(git rev-parse --short HEAD)." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Write App Store Connect key
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/caldash"
+          printf '%s\n' "$APP_STORE_CONNECT_KEY_P8" > "$RUNNER_TEMP/caldash/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          cat > "$RUNNER_TEMP/caldash/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>destination</key>
+              <string>upload</string>
+              <key>signingStyle</key>
+              <string>automatic</string>
+              <key>teamID</key>
+              <string>${APPLE_TEAM_ID}</string>
+              <key>manageAppVersionAndBuildNumber</key>
+              <false/>
+              <key>uploadSymbols</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "$RUNNER_TEMP/caldash/ExportOptions.plist"
+
+      - name: Archive
+        working-directory: ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          # Automatic signing with -allowProvisioningUpdates creates or downloads the certificate and
+          # profiles (WeatherKit included) through the API key.
+          xcodebuild -project Caldash.xcodeproj -scheme Caldash -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/caldash/Caldash.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/caldash/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+            archive
+
+      - name: Upload to App Store Connect
+        working-directory: ios
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/caldash/Caldash.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/caldash/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/caldash/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/caldash/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"
+          echo "Uploaded Caldash $VERSION ($BUILD). It appears in TestFlight once App Store Connect finishes processing." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/caldash"

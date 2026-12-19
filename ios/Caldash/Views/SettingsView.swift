@@ -9,7 +9,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @State private var lead = 15
-    @State private var buying = false
+    @State private var paywall = false
     private let glass = DashboardDesign()
 
     var body: some View {
@@ -35,7 +35,7 @@ struct SettingsView: View {
         }
         .overdueTaskReminder(dashboard.alerts)
         .environment(\.dashboardDesign, glass)
-        .task { await dashboard.pro.loadProductIfNeeded() }
+        .task { await dashboard.pro.loadProductsIfNeeded() }
         .alert(item: Binding(get: { dashboard.alerts.popup }, set: { value in
             if value == nil, let id = dashboard.alerts.popup?.id { dashboard.alerts.dismiss(id) }
         })) { notice in
@@ -348,19 +348,21 @@ struct SettingsView: View {
 
     private var pro: some View {
         card("Caldash PRO", icon: "star") {
-            Text("Unlock unlimited calendars and lists, plus weather.")
-                .foregroundStyle(.secondary)
-            if dashboard.pro.purchased {
+            switch dashboard.pro.phase {
+            case .pro:
                 Label("PRO unlocked", systemImage: "checkmark.seal.fill")
-            } else {
-                if dashboard.pro.unlocked { Label("7-day trial active", systemImage: "clock") }
-                if let product = dashboard.pro.product {
-                    Button { Task { await purchase() } } label: { Text("Unlock PRO · \(product.displayPrice)") }
-                        .buttonStyle(.glassProminent)
-                        .disabled(buying)
-                } else {
-                    Text("Purchase not available.").font(.footnote).foregroundStyle(.secondary)
-                }
+            case .trial(let end):
+                Label("Free trial active until \(end.formatted(date: .abbreviated, time: .shortened))", systemImage: "clock")
+            case .trialEnded:
+                Text("Your free trial ended. Unlock unlimited calendars and lists, plus weather.")
+                    .foregroundStyle(.secondary)
+            case .free:
+                Text("Unlock unlimited calendars and lists, plus weather. Try it free for \(ProStatus.trialDays) days.")
+                    .foregroundStyle(.secondary)
+            }
+            if !dashboard.pro.purchased {
+                Button(dashboard.pro.status.canStartTrial ? "Try PRO free" : "Unlock PRO") { paywall = true }
+                    .buttonStyle(.glassProminent)
             }
             Button("Restore purchases") { Task { await dashboard.pro.restore() } }.buttonStyle(.glass)
             if let message = dashboard.pro.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
@@ -368,11 +370,6 @@ struct SettingsView: View {
             Toggle("Simulate PRO (debug builds only)", isOn: Bindable(dashboard.pro).simulatePro)
             #endif
         }
-    }
-
-    private func purchase() async {
-        buying = true
-        defer { buying = false }
-        await dashboard.pro.purchase()
+        .sheet(isPresented: $paywall) { ProPaywall(pro: dashboard.pro) }
     }
 }
