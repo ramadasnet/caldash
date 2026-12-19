@@ -12,6 +12,10 @@ final class ProAccess {
     private(set) var message: String?
     private(set) var checkedAt = Date()
     @ObservationIgnored private var loadingProducts = false
+    #if DEBUG
+    /// Skips StoreKit calls and ignores the saved Simulate PRO switch (debug builds launched with `-CaldashDemo`).
+    @ObservationIgnored var demo = false
+    #endif
 
     var purchased: Bool { status.purchased }
     /// The local App Store price of PRO, once the product has loaded.
@@ -32,7 +36,7 @@ final class ProAccess {
 
     private var simulated: Bool {
         #if DEBUG
-        simulatePro || demoUnlocked
+        demo ? demoUnlocked : simulatePro
         #else
         false
         #endif
@@ -40,6 +44,9 @@ final class ProAccess {
 
     /// Listens for transaction updates from launch, while the initial refresh loads entitlements and the products.
     func observe() async {
+        #if DEBUG
+        if demo { return }
+        #endif
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.listenForUpdates() }
             group.addTask { await self.refresh() }
@@ -58,6 +65,9 @@ final class ProAccess {
     }
 
     func refresh() async {
+        #if DEBUG
+        if demo { return }
+        #endif
         var owned: [OwnedPurchase] = []
         for await result in Transaction.currentEntitlements {
             if case .verified(let purchase) = result, purchase.revocationDate == nil,
@@ -73,6 +83,9 @@ final class ProAccess {
     }
 
     func loadProductsIfNeeded() async {
+        #if DEBUG
+        if demo { return }
+        #endif
         guard product == nil || trialProduct == nil, !loadingProducts else { return }
         loadingProducts = true
         defer { loadingProducts = false }
@@ -124,6 +137,9 @@ final class ProAccess {
 
     /// Restores PRO and the trial. A restored trial keeps its first start date.
     func restore() async {
+        #if DEBUG
+        if demo { return }
+        #endif
         do {
             try await AppStore.sync()
             await refresh()

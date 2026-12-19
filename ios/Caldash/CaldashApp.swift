@@ -75,6 +75,7 @@ final class Dashboard {
                                              appearance: defaults.string(forKey: "CaldashDemoAppearance"))
         page = preferences.defaultPage
         agenda.demo = true
+        pro.demo = true
         pro.demoUnlocked = !Self.demoPaywall
         if Self.demoPaywall { pro.demoPrice = 2.99.formatted(.currency(code: "USD")) }
         weather.showDemo(DemoAgenda.weather(now: .now, calendar: calendar))
