@@ -23,7 +23,20 @@ Add accounts in Apple Settings and enable Calendars or Reminders sync there. The
 
 Weather uses Apple WeatherKit, so there is no service URL or key to configure. The app ID needs the WeatherKit capability, which requires a paid Apple Developer Program membership: `project.yml` adds the entitlement and Xcode's automatic signing enables it, and the WeatherKit app service must also be checked for the app ID under **Certificates, Identifiers & Profiles → Identifiers** (it can take about 30 minutes to start working). Caldash sends WeatherKit coordinates rounded to two decimal places and shows the Apple Weather mark and data sources link in the Weather settings, as WeatherKit requires.
 
-For the App Store, configure a non-consumable in-app purchase named `caldash_pro` in App Store Connect. StoreKit verifies ownership, displays the local App Store price, and restores purchases. The seven-day trial uses the verified App Store app transaction date; simulator and sideloaded builds without a verified transaction use the free tier.
+## Caldash PRO and the free trial
+
+The free tier shows one calendar and one Reminders list, without weather. PRO unlocks every calendar and list, plus weather. App Store Review Guideline 3.1.1 lets an app without subscriptions offer a time-based free trial only as a free non-consumable in-app purchase, so create both of these in App Store Connect under **Monetization → In-App Purchases**:
+
+| Product ID | Type | Reference name | Display name | Price |
+| --- | --- | --- | --- | --- |
+| `caldash_pro` | Non-Consumable | Caldash PRO | Caldash PRO | Paid, one-time (2.99 EUR on Android) |
+| `caldash_trial` | Non-Consumable | 7-day Trial | 7-day Trial | Free (price 0) |
+
+Leave Family Sharing off for `caldash_trial`. Submit both purchases for review with the first app version.
+
+The user starts the trial by "buying" `caldash_trial` on the Caldash PRO screen, which is opened from Settings. Before it starts, that screen states the 7-day length, that the trial costs nothing and ends on its own, what stops working when it ends (back to one calendar and one Reminders list, without weather) and the local price of the one-time PRO purchase. The trial runs for 7 days from the verified purchase date of that transaction, so restoring purchases on another device keeps the original end date. PRO is unlocked while the user owns `caldash_pro`, or owns `caldash_trial` and those 7 days have not passed. StoreKit verifies both transactions, and **Restore purchases** restores both. The rules live in `Caldash/Core/ProStatus.swift`.
+
+`Caldash.storekit` holds both products for local testing: the Caldash scheme's Run action uses it, so purchases in the simulator go through Xcode's StoreKit test environment, not the App Store. Debug builds also have a **Simulate PRO** switch in Settings.
 
 ## Apple Shortcuts and URL automation
 
@@ -62,6 +75,6 @@ in Apple Settings if you want the display to turn off while away.
 | Event countdown popup, sound and do not disturb | Foreground alerts, ten sounds and quiet hours, each overridable per calendar; optional system notifications for the next scheduled alerts, subject to iOS Focus and delivery limits |
 | Always on, Smart, Battery saver | Foreground idle-timer controls using the same event and touch windows |
 | Current conditions and six-day forecast | Apple WeatherKit with coarse location, cache, Celsius/Fahrenheit and Apple Weather attribution |
-| Free tier, PRO and trial | One calendar and one list on the free tier; StoreKit non-consumable and verified App Store acquisition date for the trial |
+| Free tier, PRO and trial | One calendar and one list on the free tier; StoreKit non-consumable for PRO and a free "7-day Trial" non-consumable the user starts, instead of a trial from install |
 
 Not carried over: launcher, app drawer, Android immersive controls, landscape lock, direct Google Tasks OAuth and OpenTasks, forcing individual calendars to sync, waking or locking the device, and permanent cleanup of completed reminders (EventKit does not expose the subtask hierarchy needed to preserve Android’s deletion safeguard). The initial iOS interface is in English; dates, times and numbers respect the device locale.

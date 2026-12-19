@@ -2,32 +2,38 @@ import Foundation
 import Observation
 import StoreKit
 
+/// PRO through StoreKit: the paid non-consumable `caldash_pro`, or the free "7-day Trial" non-consumable
+/// `caldash_trial`, which unlocks PRO for seven days after the user starts it. See `ProStatus`.
 @MainActor @Observable
 final class ProAccess {
-    private static let productID = "caldash_pro"
     private(set) var product: Product?
-    private(set) var purchased = false
-    private(set) var trialEnd: Date?
+    private(set) var trialProduct: Product?
+    private(set) var status = ProStatus()
     private(set) var message: String?
-    private var checkedAt = Date()
-    @ObservationIgnored private var loadingProduct = false
+    private(set) var checkedAt = Date()
+    @ObservationIgnored private var loadingProducts = false
 
-    var unlocked: Bool { purchased || simulated || (trialEnd ?? .distantPast) > checkedAt }
+    var purchased: Bool { status.purchased }
+    var unlocked: Bool { status.unlocked(at: checkedAt) || simulated }
+    var phase: ProStatus.Phase { status.phase(at: checkedAt) }
 
     /// Sideloaded debug builds have no App Store transaction, so they can simulate PRO, like Android debug builds.
     var simulatePro = UserDefaults.standard.bool(forKey: "debugSimulatePro") {
         didSet { UserDefaults.standard.set(simulatePro, forKey: "debugSimulatePro") }
     }
 
+    /// Demo mode (debug builds only) unlocks PRO without touching the saved Simulate PRO switch.
+    var demoUnlocked = false
+
     private var simulated: Bool {
         #if DEBUG
-        simulatePro
+        simulatePro || demoUnlocked
         #else
         false
         #endif
     }
 
-    /// Listens for transaction updates from launch, while the initial refresh loads entitlements and the product.
+    /// Listens for transaction updates from launch, while the initial refresh loads entitlements and the products.
     func observe() async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.listenForUpdates() }
@@ -38,7 +44,7 @@ final class ProAccess {
     private func listenForUpdates() async {
         for await update in Transaction.updates {
             if Task.isCancelled { return }
-            if case .verified(let purchase) = update, purchase.productID == Self.productID {
+            if case .verified(let purchase) = update, ProStatus.productIDs.contains(purchase.productID) {
                 await refresh()
                 await purchase.finish()
             }
@@ -46,27 +52,28 @@ final class ProAccess {
     }
 
     func refresh() async {
-        checkedAt = .now
-        if trialEnd == nil, let result = try? await AppTransaction.shared,
-           case .verified(let install) = result {
-            trialEnd = install.originalPurchaseDate.addingTimeInterval(7 * 86400)
-        }
-        var unlocked = false
+        var owned: [OwnedPurchase] = []
         for await result in Transaction.currentEntitlements {
-            if case .verified(let purchase) = result, purchase.productID == Self.productID, purchase.revocationDate == nil {
-                unlocked = true
+            if case .verified(let purchase) = result, purchase.revocationDate == nil,
+               ProStatus.productIDs.contains(purchase.productID) {
+                // A restored transaction keeps the original date, so restoring on a new device can't restart the trial.
+                owned.append(OwnedPurchase(productID: purchase.productID,
+                                           purchaseDate: min(purchase.purchaseDate, purchase.originalPurchaseDate)))
             }
         }
-        purchased = unlocked
-        await loadProductIfNeeded()
+        status = ProStatus(purchases: owned)
+        checkedAt = .now
+        await loadProductsIfNeeded()
     }
 
-    func loadProductIfNeeded() async {
-        guard product == nil, !loadingProduct else { return }
-        loadingProduct = true
-        defer { loadingProduct = false }
+    func loadProductsIfNeeded() async {
+        guard product == nil || trialProduct == nil, !loadingProducts else { return }
+        loadingProducts = true
+        defer { loadingProducts = false }
         do {
-            product = try await Product.products(for: [Self.productID]).first
+            let products = try await Product.products(for: ProStatus.productIDs)
+            product = products.first { $0.id == ProStatus.proProductID }
+            trialProduct = products.first { $0.id == ProStatus.trialProductID }
             message = nil
         } catch {
             if !Task.isCancelled { message = error.localizedDescription }
@@ -74,11 +81,21 @@ final class ProAccess {
     }
 
     func tick(_ date: Date) {
-        if let trialEnd, checkedAt < trialEnd && date >= trialEnd { checkedAt = date }
+        if let trialEnd = status.trialEnd, checkedAt < trialEnd && date >= trialEnd { checkedAt = date }
     }
 
-    func purchase() async {
+    func buyPro() async {
         guard let product else { return }
+        await purchase(product)
+    }
+
+    /// "Buys" the free 7-day Trial product. The trial runs from that transaction's purchase date.
+    func startTrial() async {
+        guard let trialProduct, status.canStartTrial else { return }
+        await purchase(trialProduct)
+    }
+
+    private func purchase(_ product: Product) async {
         do {
             switch try await product.purchase() {
             case .success(let result):
@@ -98,11 +115,13 @@ final class ProAccess {
         }
     }
 
+    /// Restores PRO and the trial. A restored trial keeps its first start date.
     func restore() async {
         do {
             try await AppStore.sync()
             await refresh()
-            message = purchased ? nil : String(localized: "No PRO purchase was found.")
+            message = status.purchased || status.trialStart != nil ? nil
+                : String(localized: "No PRO purchase or free trial was found.")
         } catch {
             message = error.localizedDescription
         }

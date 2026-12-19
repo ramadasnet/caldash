@@ -3,6 +3,8 @@ options:
   minimumXcodeGenVersion: 2.42.0
   deploymentTarget:
     iOS: "26.0"
+fileGroups:
+  - Caldash.storekit
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -46,5 +48,8 @@ schemes:
     build:
       targets:
         Caldash: all
+    run:
+      # Local StoreKit testing in Xcode with both in-app purchases; App Store builds ignore it.
+      storeKitConfiguration: Caldash.storekit
     test:
       targets: [CaldashTests]
