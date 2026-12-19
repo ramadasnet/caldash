@@ -14,6 +14,9 @@ final class ProAccess {
     @ObservationIgnored private var loadingProducts = false
 
     var purchased: Bool { status.purchased }
+    /// The local App Store price of PRO, once the product has loaded.
+    var proPrice: String? { product?.displayPrice ?? demoPrice }
+    var trialAvailable: Bool { trialProduct != nil || demoPrice != nil }
     var unlocked: Bool { status.unlocked(at: checkedAt) || simulated }
     var phase: ProStatus.Phase { status.phase(at: checkedAt) }
 
@@ -24,6 +27,8 @@ final class ProAccess {
 
     /// Demo mode (debug builds only) unlocks PRO without touching the saved Simulate PRO switch.
     var demoUnlocked = false
+    /// Demo mode's sample price: UI tests can't serve StoreKit test products to the app.
+    var demoPrice: String?
 
     private var simulated: Bool {
         #if DEBUG

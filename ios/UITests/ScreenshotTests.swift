@@ -1,4 +1,3 @@
-import StoreKitTest
 import XCTest
 
 /// App Store screenshots of the demo dashboard (`-CaldashDemo`, debug builds only).
@@ -26,16 +25,10 @@ final class ScreenshotTests: XCTestCase {
         capture("04-month", page: "month", theme: "paper")
     }
 
-    @MainActor func testProScreen() throws {
-        // Serves both in-app purchases from Caldash.storekit, so the screen shows the trial and the local price.
-        let session = try SKTestSession(configurationFileNamed: "Caldash")
-        session.resetToDefaultState()
-        session.disableDialogs = true
-        session.clearTransactions()
+    @MainActor func testProScreen() {
         let app = launch(extra: ["-CaldashDemoPaywall"])
         XCTAssertTrue(app.navigationBars["Caldash PRO"].waitForExistence(timeout: 30))
-        // Gives StoreKit time to load the products and their local prices.
-        sleep(4)
+        sleep(3)
         save("05-pro", app)
     }
 

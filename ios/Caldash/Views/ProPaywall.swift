@@ -109,7 +109,7 @@ struct ProPaywall: View {
             Text("The free trial unlocks every PRO feature for \(ProStatus.trialDays) days from the moment you start it. It costs nothing, is not a subscription and ends on its own. You won’t be charged.")
                 .font(.subheadline)
             lockNotice(trialRunning: false)
-            if pro.trialProduct != nil {
+            if pro.trialAvailable {
                 Button { run { await pro.startTrial() } } label: {
                     Text("Start \(ProStatus.trialDays)-day free trial").frame(maxWidth: .infinity)
                 }
@@ -130,16 +130,16 @@ struct ProPaywall: View {
     }
 
     @ViewBuilder private var buyButton: some View {
-        if let product = pro.product {
+        if let price = pro.proPrice {
             VStack(alignment: .leading, spacing: 8) {
                 let buy = Button { run { await pro.buyPro() } } label: {
-                    Text("Unlock PRO · \(product.displayPrice)").frame(maxWidth: .infinity)
+                    Text("Unlock PRO · \(price)").frame(maxWidth: .infinity)
                 }
                 .controlSize(.large)
                 .disabled(busy)
                 // The trial button is the prominent one while it's on offer.
                 if pro.status.canStartTrial { buy.buttonStyle(.glass) } else { buy.buttonStyle(.glassProminent) }
-                Text("PRO is a one-time purchase of \(product.displayPrice). No subscription and no renewals. Use Restore purchases to unlock it on your other devices with the same Apple Account.")
+                Text("PRO is a one-time purchase of \(price). No subscription and no renewals. Use Restore purchases to unlock it on your other devices with the same Apple Account.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         } else {

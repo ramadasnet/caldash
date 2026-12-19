@@ -72,7 +72,7 @@ enum DemoAgenda {
         add(2, "family", "Birthday dinner", at: 19, minutes: 120, location: "Bella Vista")
         allDay(3, "school", "Museum field trip")
         allDay(5, "family", "Weekend at the lake", days: 3)
-        add(4, "work", "Dentist – Leo", at: 14, minutes: 45, location: "Smile Dental")
+        add(4, "family", "Dentist – Leo", at: 14, minutes: 45, location: "Smile Dental")
         add(9, "family", "Car service", at: 8.5, minutes: 60)
         add(12, "family", "Book club", at: 20, minutes: 90)
         allDay(16, "holidays", "Public holiday")

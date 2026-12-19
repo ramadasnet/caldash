@@ -3,6 +3,8 @@ options:
   minimumXcodeGenVersion: 2.42.0
   deploymentTarget:
     iOS: "26.0"
+fileGroups:
+  - Caldash.storekit
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -47,10 +49,7 @@ targets:
   CaldashUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources:
-      - UITests
-      - path: Caldash.storekit
-        buildPhase: resources
+    sources: [UITests]
     dependencies:
       - target: Caldash
     settings:
