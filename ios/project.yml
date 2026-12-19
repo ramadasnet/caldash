@@ -13,8 +13,10 @@ targets:
     platform: iOS
     sources:
       - path: Caldash
-        excludes: [Info.plist, Audio]
+        excludes: [Info.plist, Audio, PrivacyInfo.xcprivacy]
       - path: Caldash/Audio
+        buildPhase: resources
+      - path: Caldash/PrivacyInfo.xcprivacy
         buildPhase: resources
     entitlements:
       path: Caldash/Caldash.entitlements
