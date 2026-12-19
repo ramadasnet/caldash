@@ -22,13 +22,25 @@ struct CaldashApp: App {
 @MainActor @Observable
 final class Dashboard {
     static let shared = Dashboard()
+    #if DEBUG
+    /// Debug builds launched with `-CaldashDemo` show `DemoAgenda` sample data, for App Store screenshots.
+    static let demo = ProcessInfo.processInfo.arguments.contains(DemoAgenda.argument)
+    /// `-CaldashDemoPaywall` also opens the Caldash PRO screen on the free tier.
+    static let demoPaywall = demo && ProcessInfo.processInfo.arguments.contains(DemoAgenda.paywallArgument)
+    #else
+    static let demo = false
+    static let demoPaywall = false
+    #endif
 
     let agenda = DeviceAgenda()
     let pro = ProAccess()
     let alerts = EventAlerts.shared
     let weather = WeatherService()
     var preferences: Preferences {
-        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(preferences), forKey: "dashboard.preferences") }
+        didSet {
+            guard !Self.demo else { return }
+            UserDefaults.standard.set(try? JSONEncoder().encode(preferences), forKey: "dashboard.preferences")
+        }
     }
     var page: DashboardPage
     var monthOffset = 0
@@ -50,7 +62,23 @@ final class Dashboard {
         let settings = saved.flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) } ?? Preferences()
         preferences = settings
         page = settings.defaultPage
+        #if DEBUG
+        if Self.demo { startDemo() }
+        #endif
     }
+
+    #if DEBUG
+    private func startDemo() {
+        let defaults = UserDefaults.standard
+        preferences = DemoAgenda.preferences(page: defaults.string(forKey: "CaldashDemoPage"),
+                                             theme: defaults.string(forKey: "CaldashDemoTheme"),
+                                             appearance: defaults.string(forKey: "CaldashDemoAppearance"))
+        page = preferences.defaultPage
+        agenda.demo = true
+        pro.demoUnlocked = !Self.demoPaywall
+        weather.showDemo(DemoAgenda.weather(now: .now, calendar: calendar))
+    }
+    #endif
 
     var chosenCalendars: [AgendaSource] { chosen(agenda.calendars, with: preferences.calendars) }
     var chosenLists: [AgendaSource] { chosen(agenda.lists, with: preferences.reminderLists) }
