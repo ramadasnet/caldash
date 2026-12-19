@@ -50,6 +50,7 @@ final class ProAccess {
         for await update in Transaction.updates {
             if Task.isCancelled { return }
             if case .verified(let purchase) = update, ProStatus.productIDs.contains(purchase.productID) {
+                message = nil
                 await refresh()
                 await purchase.finish()
             }
@@ -101,6 +102,7 @@ final class ProAccess {
     }
 
     private func purchase(_ product: Product) async {
+        message = nil
         do {
             switch try await product.purchase() {
             case .success(let result):
