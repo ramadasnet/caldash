@@ -46,6 +46,17 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Caldash.app/Caldash"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  CaldashUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Caldash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Caldash
 schemes:
   Caldash:
     build:
@@ -56,3 +67,13 @@ schemes:
       storeKitConfiguration: Caldash.storekit
     test:
       targets: [CaldashTests]
+  # App Store screenshots of the demo dashboard; see .github/workflows/screenshots.yml.
+  CaldashScreenshots:
+    build:
+      targets:
+        Caldash: all
+        CaldashUITests: [test]
+    run:
+      storeKitConfiguration: Caldash.storekit
+    test:
+      targets: [CaldashUITests]

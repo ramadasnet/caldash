@@ -57,6 +57,12 @@ One-time setup:
 
 The workflow writes the key to a temporary file and deletes it when the job ends. The app declares `ITSAppUsesNonExemptEncryption` = NO and ships a privacy manifest (`Caldash/PrivacyInfo.xcprivacy`) with no tracking and no collected data, so the App Privacy answer in App Store Connect is **Data Not Collected**.
 
+## App Store screenshots
+
+The **App Store screenshots** workflow (`.github/workflows/screenshots.yml`) runs the `CaldashScreenshots` scheme's UI tests on a 6.9-inch iPhone (portrait, 1320 × 2868) and a 13-inch iPad (landscape, 2752 × 2064) and uploads the PNGs as artifacts. Run it from the Actions tab; it also runs when `UITests/` or the workflow change.
+
+The tests launch debug builds with `-CaldashDemo`, which shows sample calendars, reminders and weather instead of the device's data and doesn't save settings. `-CaldashDemoPage`, `-CaldashDemoTheme` and `-CaldashDemoAppearance` pick the view, theme and appearance (for example `-CaldashDemoPage schedule`), and `-CaldashDemoPaywall` opens the Caldash PRO screen on the free tier. Add the same arguments to the scheme in Xcode to try them in the simulator.
+
 ## Apple Shortcuts and URL automation
 
 In Shortcuts on the iPad or iPhone running Caldash, look for the Caldash actions below.
