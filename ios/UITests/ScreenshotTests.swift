@@ -1,9 +1,10 @@
+import StoreKitTest
 import XCTest
 
 /// App Store screenshots of the demo dashboard (`-CaldashDemo`, debug builds only).
 /// Each PNG is attached to the test result and, when the test runner gets `CALDASH_SCREENSHOTS`
 /// (pass `TEST_RUNNER_CALDASH_SCREENSHOTS=<dir>` to xcodebuild), also written to that folder.
-/// iPad screenshots are taken in landscape, iPhone screenshots in portrait.
+/// iPad screenshots are taken in landscape (the workflow turns the PNGs upright), iPhone screenshots in portrait.
 final class ScreenshotTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -25,7 +26,12 @@ final class ScreenshotTests: XCTestCase {
         capture("04-month", page: "month", theme: "paper")
     }
 
-    @MainActor func testProScreen() {
+    @MainActor func testProScreen() throws {
+        // Serves both in-app purchases from Caldash.storekit, so the screen shows the trial and the local price.
+        let session = try SKTestSession(configurationFileNamed: "Caldash")
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
         let app = launch(extra: ["-CaldashDemoPaywall"])
         XCTAssertTrue(app.navigationBars["Caldash PRO"].waitForExistence(timeout: 30))
         // Gives StoreKit time to load the products and their local prices.
