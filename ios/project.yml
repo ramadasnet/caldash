@@ -27,8 +27,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash
+        # Local builds only. The TestFlight workflow passes the version and build number from the HEAD commit,
+        # and the team from the APPLE_TEAM_ID secret (set DEVELOPMENT_TEAM yourself to run on a device).
         MARKETING_VERSION: "1.26.506"
         CURRENT_PROJECT_VERSION: "21"
+        CODE_SIGN_STYLE: Automatic
         INFOPLIST_FILE: Caldash/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   CaldashTests:
