@@ -38,6 +38,25 @@ The user starts the trial by "buying" `caldash_trial` on the Caldash PRO screen,
 
 `Caldash.storekit` holds both products for local testing: the Caldash scheme's Run action uses it, so purchases in the simulator go through Xcode's StoreKit test environment, not the App Store. Debug builds also have a **Simulate PRO** switch in Settings.
 
+## TestFlight upload
+
+The **Upload to TestFlight** workflow (`.github/workflows/testflight.yml`) archives the app and uploads it to App Store Connect. Run it manually from the Actions tab on `master`; it refuses other branches. The version is `1.<ISO year>.<ISO week><weekday>` of the HEAD commit date and the build number is the first-parent commit count, so a rerun of the same commit is rejected by App Store Connect as a duplicate build.
+
+One-time setup:
+
+1. In App Store Connect, create the app with the bundle ID `net.ramadas.caldash` (register the ID with the WeatherKit capability under **Certificates, Identifiers & Profiles** first) and the two in-app purchases above.
+2. Under **Users and Access → Integrations → App Store Connect API**, create a team key with the **Admin** role, which automatic signing needs to create certificates and profiles. Download the `.p8` file; it can be downloaded only once.
+3. Add these repository secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_TEAM_ID` | The 10-character Team ID from the Apple Developer membership page |
+| `APP_STORE_CONNECT_KEY_ID` | The API key's key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | The issuer ID shown above the API keys |
+| `APP_STORE_CONNECT_KEY_P8` | The full text of `AuthKey_<KEY_ID>.p8`, including the BEGIN and END lines |
+
+The workflow writes the key to a temporary file and deletes it when the job ends. The app declares `ITSAppUsesNonExemptEncryption` = NO and ships a privacy manifest (`Caldash/PrivacyInfo.xcprivacy`) with no tracking and no collected data, so the App Privacy answer in App Store Connect is **Data Not Collected**.
+
 ## Apple Shortcuts and URL automation
 
 In Shortcuts on the iPad or iPhone running Caldash, look for the Caldash actions below.
