@@ -19,7 +19,9 @@ import net.ramadas.caldash.data.settings.ThemeStyle
 import net.ramadas.caldash.demo.DemoOptions
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import org.junit.runner.RunWith
 
 /**
@@ -34,6 +36,9 @@ class ScreenshotTest {
     private val device = UiDevice.getInstance(instrumentation)
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val kind = if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet" else "phone"
+
+    @get:Rule
+    val testName = TestName()
 
     @Before
     fun setUp() {
@@ -96,7 +101,12 @@ class ScreenshotTest {
     }
 
     private fun waitForText(text: String): UiObject2 =
-        device.wait(Until.findObject(By.textContains(text)), 30_000) ?: throw AssertionError("\"$text\" is not on screen")
+        device.wait(Until.findObject(By.textContains(text)), 30_000) ?: run {
+            // What was on screen instead, next to the screenshots.
+            save("failed-${testName.methodName}")
+            TestStorage().openOutputFile("$kind-failed-${testName.methodName}.xml").use { device.dumpWindowHierarchy(it) }
+            throw AssertionError("\"$text\" is not on screen")
+        }
 
     private fun save(name: String) {
         val shot = instrumentation.uiAutomation.takeScreenshot() ?: throw AssertionError("No screenshot for $name")
