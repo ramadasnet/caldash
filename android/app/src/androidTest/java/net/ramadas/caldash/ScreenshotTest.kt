@@ -91,8 +91,8 @@ class ScreenshotTest {
             .putExtra(DemoOptions.EXTRA_MODE, options.mode.name)
             .putExtra(DemoOptions.EXTRA_OVERDUE_TODAY, options.overdueToday)
         ActivityScenario.launch<MainActivity>(intent).use {
-            // Every view shows this event of today, in both demo variants.
-            waitForText(TODAY_EVENT)
+            // Every view shows the calendar labels once the sample calendars are loaded.
+            waitForText(CALENDAR_LABEL)
             // Lets the sample weather, the layout and the entry animations settle.
             device.waitForIdle()
             SystemClock.sleep(2_500)
@@ -118,7 +118,7 @@ class ScreenshotTest {
     }
 
     private companion object {
-        const val TODAY_EVENT = "Project review"
+        const val CALENDAR_LABEL = "Family"
         const val OVERDUE_TASK = "Water the plants"
         const val MARK_DONE = "Mark as done"
         const val MARK_NOT_DONE = "Mark as not done"
