@@ -110,6 +110,11 @@ struct DetailView: View {
         }
         .opacity(fading ? 0 : 1)
         .task(id: closingTask) { await closeAfterCompletion() }
+        // Going back from a pushed task to its day cancels the pending close, which would close the whole sheet.
+        .onChange(of: path) {
+            completedTask = nil
+            fading = false
+        }
     }
 
     /// The task completed here while it is still done, so marking it incomplete again cancels the close.
