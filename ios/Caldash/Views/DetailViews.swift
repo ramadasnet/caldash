@@ -123,10 +123,10 @@ struct DetailView: View {
     }
 
     private func closeAfterCompletion() async {
-        guard closingTask != nil, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+        guard let taskID = closingTask, (try? await Task.sleep(for: .seconds(2))) != nil, closingTask == taskID else { return }
         if dashboard.preferences.animates && !reduceMotion {
             withAnimation(.easeOut(duration: 0.35)) { fading = true }
-            guard (try? await Task.sleep(for: .seconds(0.35))) != nil else {
+            guard (try? await Task.sleep(for: .seconds(0.35))) != nil, closingTask == taskID else {
                 fading = false
                 return
             }
