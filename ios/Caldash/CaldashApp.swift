@@ -38,7 +38,9 @@ final class Dashboard {
     var lastTouch = Date()
     var calendar: Calendar { .autoupdatingCurrent }
     var today: Date { calendar.startOfDay(for: now) }
-    var focus: Date { DashboardRules.focusedDay(now: now, events: agenda.events, calendar: calendar) }
+    var focus: Date {
+        DashboardRules.focusedDay(now: now, events: agenda.events, tasks: calendarTasks, calendar: calendar)
+    }
     var month: Date { calendar.date(byAdding: .month, value: monthOffset, to: calendar.monthStart(today)) ?? today }
     var timeline: Date { calendar.addDays(timelineOffset, to: focus) }
     var calendarDay: Date { calendar.addDays(calendarOffset, to: focus) }
@@ -107,6 +109,12 @@ final class Dashboard {
         let ids = Set(chosenLists.map(\.id))
         return DashboardRules.reminders(agenda.reminders.filter { ids.contains($0.sourceID) },
                                         now: now, horizon: preferences.horizon, calendar: calendar)
+    }
+
+    /// Tasks drawn on the calendar ("tasks on the calendar"), without hidden labels.
+    var calendarTasks: [ReminderItem] {
+        guard preferences.tasksOnCalendar else { return [] }
+        return preferences.showLabels ? tasks.filter { !preferences.hiddenLabels.contains($0.sourceID) } : tasks
     }
 
     var events: [DayEntry] {

@@ -55,12 +55,16 @@ enum DashboardRules {
         return calendar.addDays(1, to: max(first, last))
     }
 
-    static func focusedDay(now: Date, events: [DayEntry], calendar: Calendar) -> Date {
+    /// Today until its last event ends (all-day events until 21:00), then tomorrow. Open `tasks` due today or
+    /// earlier keep today all day, so overdue tasks aren't listed under tomorrow; undated tasks don't count.
+    static func focusedDay(now: Date, events: [DayEntry], tasks: [ReminderItem] = [], calendar: Calendar) -> Date {
         let today = calendar.startOfDay(for: now)
+        let tomorrow = calendar.addDays(1, to: today)
+        if tasks.contains(where: { task in !task.completed && task.due.map { $0 < tomorrow } == true }) { return today }
         let todayEvents = events.filter { $0.reminder == nil && $0.occurs(on: today, calendar: calendar) }
         let atNight = calendar.date(bySettingHour: 21, minute: 0, second: 0, of: today) ?? today
         let cutoff = todayEvents.map { $0.allDay ? atNight : $0.end }.max()
-        return cutoff.map { now < $0 } == true ? today : calendar.addDays(1, to: today)
+        return cutoff.map { now < $0 } == true ? today : tomorrow
     }
 
     /// Completed reminders stay visible for this many days so they can be reverted, matching Android.
