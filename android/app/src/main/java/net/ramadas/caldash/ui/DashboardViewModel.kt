@@ -248,10 +248,12 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setTaskCompleted(task: TaskItem, completed: Boolean) {
+    /** Saves the task's new state; [onResult] gets whether it was saved (a failed save is rolled back). */
+    fun setTaskCompleted(task: TaskItem, completed: Boolean, onResult: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
-            tasksRepo.setCompleted(task, completed)
-            _nav.update { n -> n.selectedTask?.let { if (it.key == task.key) n.copy(selectedTask = it.copy(completed = completed)) else n } ?: n }
+            val saved = tasksRepo.setCompleted(task, completed)
+            if (saved) _nav.update { n -> n.selectedTask?.let { if (it.key == task.key) n.copy(selectedTask = it.copy(completed = completed)) else n } ?: n }
+            onResult(saved)
         }
     }
 

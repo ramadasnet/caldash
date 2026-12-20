@@ -208,13 +208,16 @@ private fun reminderText(minutes: Int): String = when {
 }
 
 @Composable
-fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onClose: () -> Unit) {
+/** [onToggle] flips the task and reports whether the change was saved. */
+fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: (onSaved: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) {
     val c = Caldash.colors
     val f = LocalFormats.current
     val accent = task.color?.let { Color(it) } ?: c.accent
-    // Completing the task here shows the done state for a moment, then fades the popup out; undoing it keeps it open.
-    var completedHere by remember(task.key) { mutableStateOf(false) }
-    val closeSoon = completedHere && task.completed
+    // Once completing the task here is saved, the popup shows the done state for a moment, then fades out.
+    // Undoing it, or a failed save, keeps the popup open; results of earlier toggles are ignored.
+    var savedDone by remember(task.key) { mutableStateOf(false) }
+    var toggles by remember(task.key) { mutableIntStateOf(0) }
+    val closeSoon = savedDone && task.completed
     LaunchedEffect(task.key, closeSoon) {
         if (closeSoon) {
             delay(TASK_DONE_CLOSE_MS)
@@ -222,8 +225,10 @@ fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onCl
         }
     }
     val toggle = {
-        completedHere = !task.completed
-        onToggle()
+        val completing = !task.completed
+        val attempt = ++toggles
+        savedDone = false
+        onToggle { ok -> if (ok && completing && attempt == toggles) savedDone = true }
     }
     PopupCard(
         accent, onClose,
