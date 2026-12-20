@@ -68,6 +68,14 @@ class TasksRepository(
     private val mutex = Mutex()
     @Volatile private var googleAccount: String? = null
 
+    /** True in the debug demo mode: [state] holds sample tasks, and completing one is only kept in memory. */
+    @Volatile private var demo = false
+
+    fun startDemo(sample: TasksState) {
+        demo = true
+        _state.value = sample
+    }
+
     fun openTasksChanges(): Flow<Unit> = openTasks.changes()
 
     fun openTasksInstalled(): Boolean = OpenTasksSource.AUTHORITIES.any {
@@ -83,6 +91,7 @@ class TasksRepository(
      * [googleAccount] is the linked Google account, or null when none is linked.
      */
     suspend fun refresh(selected: Set<String>, googleAccount: String?): TasksState = mutex.withLock {
+        if (demo) return@withLock _state.value
         this.googleAccount = googleAccount
         val googleConnected = googleAccount != null
         val lists = mutableListOf<TaskListInfo>()
@@ -189,6 +198,7 @@ class TasksRepository(
         _state.update { s ->
             s.copy(items = s.items.map { if (it.key == task.key) it.copy(completed = completed) else it })
         }
+        if (demo) return true
         val ok = runCatching {
             if (task.listId.startsWith(GoogleTasksSource.PREFIX)) {
                 val r = auth.authorize(googleAccount) as? GoogleTasksAuth.Result.Token ?: error("Not authorized")
@@ -212,6 +222,7 @@ class TasksRepository(
      * [maxAgeDays] ago, in [lists] only. Runs at most once an hour for the same configuration.
      */
     suspend fun cleanupCompleted(lists: List<TaskListInfo>, maxAgeDays: Int) {
+        if (demo) return
         val config = "${lists.map { it.id }.sorted()}|$maxAgeDays"
         val now = System.currentTimeMillis()
         lastCleanup?.let { (c, at) -> if (c == config && now - at < 3_600_000L) return }

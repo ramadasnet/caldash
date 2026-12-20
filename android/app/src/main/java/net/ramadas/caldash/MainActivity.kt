@@ -48,6 +48,7 @@ import net.ramadas.caldash.data.CalendarInfo
 import net.ramadas.caldash.data.settings.ReminderSound
 import net.ramadas.caldash.data.tasks.GoogleTasksAuth
 import net.ramadas.caldash.data.tasks.OpenTasksSource
+import net.ramadas.caldash.demo.DemoOptions
 import net.ramadas.caldash.system.CallAutoAnswerService
 import net.ramadas.caldash.system.PhoneAutoAnswerReceiver
 import net.ramadas.caldash.ui.CaldashRoot
@@ -91,7 +92,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Before the view model first reads settings and data (refreshEnv creates it).
+        val demo = if (BuildConfig.DEBUG) DemoOptions.fromIntent(intent) else null
+        demo?.let(container::startDemo)
         refreshEnv()
+        // The view model may have picked the saved default view before the demo settings arrived.
+        demo?.let { vm.selectView(it.view) }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             // As a dashboard / home screen, back at the root should never close the app.

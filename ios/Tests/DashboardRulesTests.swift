@@ -25,6 +25,18 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 20), events: [timed, taskEntry], calendar: calendar), date(15))
     }
 
+    func testOpenTasksDueByTodayHoldFocus() {
+        let timed = event("concert", start: date(14, 9), end: date(14, 10))
+        let overdue = [reminder("old", due: date(12))]
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 18), events: [timed], tasks: overdue, calendar: calendar), date(14))
+        let dueToday = [reminder("today", due: date(14, 12))]
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 23), events: [], tasks: dueToday, calendar: calendar), date(14))
+        // Done, undated and future tasks still let the focus move on.
+        let other = [reminder("done", due: date(12), completed: true, completedAt: date(13)), reminder("anytime"),
+                     reminder("later", due: date(15))]
+        XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 18), events: [timed], tasks: other, calendar: calendar), date(15))
+    }
+
     func testAllDayEventHoldsFocusUntilNinePM() {
         let allDay = event("holiday", start: date(14), end: date(15), allDay: true)
         XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 20), events: [allDay], calendar: calendar), date(14))

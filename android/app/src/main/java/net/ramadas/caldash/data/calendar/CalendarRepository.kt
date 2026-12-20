@@ -24,13 +24,21 @@ import java.time.ZoneOffset
 class CalendarRepository(private val context: Context) {
     private val resolver = context.contentResolver
 
-    fun hasPermission(): Boolean =
+    /** Sample calendars and events of the debug demo mode, shown instead of the device's. */
+    @Volatile private var demo: Pair<List<CalendarInfo>, List<CalendarEvent>>? = null
+
+    fun startDemo(calendars: List<CalendarInfo>, events: List<CalendarEvent>) {
+        demo = calendars to events
+    }
+
+    fun hasPermission(): Boolean = demo != null ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     /** Emits whenever the calendar provider reports a change. */
     val changes: Flow<Unit> = resolver.observeChanges(CalendarContract.CONTENT_URI)
 
     suspend fun loadCalendars(colorOverrides: Map<Long, Int>): List<CalendarInfo> = withContext(Dispatchers.IO) {
+        demo?.let { (calendars, _) -> return@withContext calendars }
         if (!hasPermission()) return@withContext emptyList()
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
@@ -101,6 +109,10 @@ class CalendarRepository(private val context: Context) {
         calendars: List<CalendarInfo>,
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<CalendarEvent> = withContext(Dispatchers.IO) {
+        demo?.let { (_, events) ->
+            val ids = calendars.mapTo(mutableSetOf()) { it.id }
+            return@withContext events.filter { it.calendarId in ids && it.endDate >= from && it.startDate < toExclusive }
+        }
         if (!hasPermission() || calendars.isEmpty()) return@withContext emptyList()
         val byId = calendars.associateBy { it.id }
         val begin = from.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -167,6 +179,7 @@ class CalendarRepository(private val context: Context) {
      * when a sync updates them, so no polling is needed.
      */
     suspend fun withAlerts(events: List<CalendarEvent>): List<CalendarEvent> = withContext(Dispatchers.IO) {
+        if (demo != null) return@withContext events
         val ids = events.filter { it.task == null && !it.allDay }.map { it.eventId }.distinct()
         if (ids.isEmpty()) return@withContext events
         val methods = listOf(

@@ -97,9 +97,21 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val _data = MutableStateFlow(DataState())
     val data: StateFlow<DataState> = _data.asStateFlow()
 
-    /** The day the dashboard focuses on: today, or tomorrow once today's events are over. */
-    val focusDay: StateFlow<LocalDate> = combine(clock, _data) { now, d ->
-        if (!d.loaded) LocalDate.now() else DashboardRules.effectiveToday(now, ZoneId.systemDefault(), d.events)
+    /**
+     * Tasks drawn on the calendar ("tasks on the calendar"). Hidden lists count too: like the events,
+     * they still appear in the Schedule and Per calendar views, which aren't filtered by labels.
+     */
+    private val calendarTasks = combine(tasksState, settings.filterNotNull(), entitlement) { state, s, ent ->
+        if (!s.tasksOnCalendar) emptyList()
+        else {
+            val allowed = state.allowedLists(s.selectedTaskListIds, ent)
+            state.items.filter { it.listId in allowed }
+        }
+    }
+
+    /** The day the dashboard focuses on: today, or tomorrow once today's events are over and no shown task is overdue. */
+    val focusDay: StateFlow<LocalDate> = combine(clock, _data, calendarTasks) { now, d, tasks ->
+        if (!d.loaded) LocalDate.now() else DashboardRules.effectiveToday(now, ZoneId.systemDefault(), d.events, tasks)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LocalDate.now())
 
     private val _weather = MutableStateFlow(WeatherState())
@@ -243,10 +255,12 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setTaskCompleted(task: TaskItem, completed: Boolean) {
+    /** Saves the task's new state; [onResult] gets whether it was saved (a failed save is rolled back). */
+    fun setTaskCompleted(task: TaskItem, completed: Boolean, onResult: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
-            tasksRepo.setCompleted(task, completed)
-            _nav.update { n -> n.selectedTask?.let { if (it.key == task.key) n.copy(selectedTask = it.copy(completed = completed)) else n } ?: n }
+            val saved = tasksRepo.setCompleted(task, completed)
+            if (saved) _nav.update { n -> n.selectedTask?.let { if (it.key == task.key) n.copy(selectedTask = it.copy(completed = completed)) else n } ?: n }
+            onResult(saved)
         }
     }
 

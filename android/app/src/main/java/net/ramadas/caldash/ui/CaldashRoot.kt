@@ -333,10 +333,13 @@ fun CaldashRoot(
                 EventDetails(live, defaults, canEdit, { onEditEvent(live) }, { vm.openEvent(null) })
             }
         }
+        // The closed task stays drawn while the popup fades out.
+        var shownTask by remember { mutableStateOf(nav.selectedTask) }
+        if (nav.selectedTask != null) shownTask = nav.selectedTask
         Overlay(nav.selectedTask != null, { vm.openTask(null) }) {
-            nav.selectedTask?.let { t ->
+            shownTask?.let { t ->
                 val live = tasksState.items.firstOrNull { it.key == t.key } ?: t
-                TaskDetails(live, settings.allowTaskCompletion, { vm.setTaskCompleted(live, !live.completed) }, { vm.openTask(null) })
+                TaskDetails(live, settings.allowTaskCompletion, { onSaved -> vm.setTaskCompleted(live, !live.completed, onSaved) }, { vm.openTask(null) })
             }
         }
         Overlay(nav.showApps, { vm.openApps(false) }) {

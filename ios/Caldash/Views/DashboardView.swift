@@ -35,8 +35,7 @@ struct DashboardView: View {
     private var controlsVisible: Bool {
         !dashboard.preferences.autoHideControls || dashboard.now.timeIntervalSince(dashboard.lastTouch) < 5
     }
-    /// Paper imitates e-ink, which redraws instantly instead of animating.
-    private var animated: Bool { dashboard.preferences.motion && !reduceMotion && dashboard.preferences.theme != .paper }
+    private var animated: Bool { dashboard.preferences.animates && !reduceMotion }
     private var eventChanges: EventChanges { EventChanges(query: dashboard.query, revision: storeRevision) }
     private var weatherEnabled: Bool { scene == .active && dashboard.pro.unlocked && dashboard.preferences.weather }
     /// iOS keeps only 64 pending notifications, so the capped schedule is refilled every 15 minutes and on scene changes.
