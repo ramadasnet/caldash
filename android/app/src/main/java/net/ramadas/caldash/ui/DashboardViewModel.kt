@@ -102,7 +102,11 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
      * they still appear in the Schedule and Per calendar views, which aren't filtered by labels.
      */
     private val calendarTasks = combine(tasksState, settings.filterNotNull(), entitlement) { state, s, ent ->
-        if (!s.tasksOnCalendar) emptyList() else visibleTasks(state, s, ent)
+        if (!s.tasksOnCalendar) emptyList()
+        else {
+            val allowed = state.allowedLists(s.selectedTaskListIds, ent)
+            state.items.filter { it.listId in allowed }
+        }
     }
 
     /** The day the dashboard focuses on: today, or tomorrow once today's events are over and no shown task is overdue. */
