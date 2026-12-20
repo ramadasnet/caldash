@@ -97,9 +97,12 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val _data = MutableStateFlow(DataState())
     val data: StateFlow<DataState> = _data.asStateFlow()
 
-    /** Tasks drawn on the calendar ("tasks on the calendar"), without hidden lists. */
+    /**
+     * Tasks drawn on the calendar ("tasks on the calendar"). Hidden lists count too: like the events,
+     * they still appear in the Schedule and Per calendar views, which aren't filtered by labels.
+     */
     private val calendarTasks = combine(tasksState, settings.filterNotNull(), entitlement) { state, s, ent ->
-        if (!s.tasksOnCalendar) emptyList() else visibleTasks(state, s, ent).filter { it.listId !in s.hiddenCalendars }
+        if (!s.tasksOnCalendar) emptyList() else visibleTasks(state, s, ent)
     }
 
     /** The day the dashboard focuses on: today, or tomorrow once today's events are over and no shown task is overdue. */

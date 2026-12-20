@@ -111,11 +111,9 @@ final class Dashboard {
                                         now: now, horizon: preferences.horizon, calendar: calendar)
     }
 
-    /// Tasks drawn on the calendar ("tasks on the calendar"), without hidden labels.
-    var calendarTasks: [ReminderItem] {
-        guard preferences.tasksOnCalendar else { return [] }
-        return preferences.showLabels ? tasks.filter { !preferences.hiddenLabels.contains($0.sourceID) } : tasks
-    }
+    /// Tasks drawn on the calendar ("tasks on the calendar"). Hidden labels count too: like the events, they
+    /// still appear in the Schedule and Per calendar boards, which aren't filtered by labels.
+    var calendarTasks: [ReminderItem] { preferences.tasksOnCalendar ? tasks : [] }
 
     var events: [DayEntry] {
         guard preferences.tasksOnCalendar else { return agenda.events }
