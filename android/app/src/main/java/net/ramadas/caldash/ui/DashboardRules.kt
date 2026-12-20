@@ -34,10 +34,12 @@ object DashboardRules {
     /**
      * The day the dashboard focuses on. Becomes tomorrow once today's last timed event has
      * ended (or immediately when today has no events). All-day events keep today until
-     * [ALL_DAY_CUTOFF]. Tasks are ignored.
+     * [ALL_DAY_CUTOFF]. Open [tasks] due today or earlier keep today all day, so overdue
+     * tasks aren't listed under tomorrow; undated tasks don't count.
      */
-    fun effectiveToday(now: Instant, zone: ZoneId, events: List<CalendarEvent>): LocalDate {
+    fun effectiveToday(now: Instant, zone: ZoneId, events: List<CalendarEvent>, tasks: List<TaskItem> = emptyList()): LocalDate {
         val today = now.atZone(zone).toLocalDate()
+        if (tasks.any { !it.completed && it.due != null && !it.due.isAfter(today) }) return today
         val todays = events.filter { it.task == null && it.occursOn(today) }
         var cutoff: Instant? = todays.filter { !it.allDay }.maxOfOrNull { it.end }
         if (todays.any { it.allDay }) {

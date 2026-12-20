@@ -97,9 +97,14 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val _data = MutableStateFlow(DataState())
     val data: StateFlow<DataState> = _data.asStateFlow()
 
-    /** The day the dashboard focuses on: today, or tomorrow once today's events are over. */
-    val focusDay: StateFlow<LocalDate> = combine(clock, _data) { now, d ->
-        if (!d.loaded) LocalDate.now() else DashboardRules.effectiveToday(now, ZoneId.systemDefault(), d.events)
+    /** Tasks drawn on the calendar ("tasks on the calendar"), without hidden lists. */
+    private val calendarTasks = combine(tasksState, settings.filterNotNull(), entitlement) { state, s, ent ->
+        if (!s.tasksOnCalendar) emptyList() else visibleTasks(state, s, ent).filter { it.listId !in s.hiddenCalendars }
+    }
+
+    /** The day the dashboard focuses on: today, or tomorrow once today's events are over and no shown task is overdue. */
+    val focusDay: StateFlow<LocalDate> = combine(clock, _data, calendarTasks) { now, d, tasks ->
+        if (!d.loaded) LocalDate.now() else DashboardRules.effectiveToday(now, ZoneId.systemDefault(), d.events, tasks)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, LocalDate.now())
 
     private val _weather = MutableStateFlow(WeatherState())
