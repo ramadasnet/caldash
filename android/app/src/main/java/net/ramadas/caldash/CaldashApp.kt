@@ -21,6 +21,8 @@ import net.ramadas.caldash.data.tasks.GoogleTasksSource
 import net.ramadas.caldash.data.tasks.OpenTasksSource
 import net.ramadas.caldash.data.tasks.TasksRepository
 import net.ramadas.caldash.data.weather.WeatherRepository
+import net.ramadas.caldash.demo.DemoAgenda
+import net.ramadas.caldash.demo.DemoOptions
 import net.ramadas.caldash.system.AlarmScheduler
 import net.ramadas.caldash.system.DashboardCoordinator
 import net.ramadas.caldash.system.LauncherManager
@@ -96,6 +98,19 @@ class AppContainer(app: Application) {
 
     val billing = BillingManager(app, scope) { owned ->
         settingsRepository.update { it.copy(proPurchased = owned) }
+    }
+
+    /**
+     * Debug builds only: shows the [DemoAgenda] sample calendars, tasks and weather instead of the device's,
+     * with settings kept in memory. Stays on until the process ends.
+     */
+    fun startDemo(options: DemoOptions) {
+        if (!BuildConfig.DEBUG) return
+        val demo = DemoAgenda(options)
+        settingsRepository.startDemo(demo.settings)
+        calendarRepository.startDemo(demo.calendars, demo.events)
+        tasksRepository.startDemo(demo.tasksState)
+        weatherRepository.startDemo(demo.weather)
     }
 
     val coordinator = DashboardCoordinator(
