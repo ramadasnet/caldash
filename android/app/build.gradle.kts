@@ -61,6 +61,11 @@ android {
         versionCode = gitVersionCode
         versionName = gitVersionName
 
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Screenshot tests write PNGs through the test storage service. connectedDebugAndroidTest copies them
+        // to build/outputs/connected_android_test_additional_output.
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
+
         buildConfigField("String", "WEATHER_URL", "\"${secret("caldash.weatherUrl")}\"")
         buildConfigField("String", "WEATHER_KEY", "\"${secret("caldash.weatherKey")}\"")
         buildConfigField("String", "WEATHER_CLIENT_ID", "\"${secret("caldash.weatherClientId")}\"")
@@ -147,4 +152,11 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.serialization.json)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.storage)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestUtil(libs.androidx.test.services)
 }
