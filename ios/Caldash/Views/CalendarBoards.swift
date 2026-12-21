@@ -10,6 +10,7 @@ struct MonthBoard: View {
     var body: some View {
         GeometryReader { geometry in
             let dates = dashboard.calendar.monthGrid(dashboard.month)
+            let byDay = DashboardRules.entriesByDay(dashboard.filteredEvents, days: dates, calendar: dashboard.calendar)
             let height = max(49, (geometry.size.height - 27 - inset) / 6)
             let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7)
             VStack(spacing: 0) {
@@ -25,7 +26,7 @@ struct MonthBoard: View {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 0) {
                         ForEach(Array(dates.enumerated()), id: \.element) { index, day in
-                            cell(day, height: height, narrow: geometry.size.width < 560, lastColumn: index % 7 == 6)
+                            cell(day, entries: byDay[day] ?? [], height: height, narrow: geometry.size.width < 560, lastColumn: index % 7 == 6)
                         }
                     }
                 }
@@ -36,10 +37,9 @@ struct MonthBoard: View {
         .dashboardSurface()
     }
 
-    private func cell(_ date: Date, height: CGFloat, narrow: Bool, lastColumn: Bool) -> some View {
+    private func cell(_ date: Date, entries: [DayEntry], height: CGFloat, narrow: Bool, lastColumn: Bool) -> some View {
         let today = dashboard.calendar.isDate(date, inSameDayAs: dashboard.today)
         let inMonth = dashboard.calendar.isDate(date, equalTo: dashboard.month, toGranularity: .month)
-        let entries = dashboard.filteredEvents.filter { $0.occurs(on: date, calendar: dashboard.calendar) }
         let rowHeight = 19 * design.scale
         let availableRows = max(0, Int((height - 31) / rowHeight))
         let shown = entries.count > availableRows ? max(0, availableRows - 1) : availableRows
@@ -93,8 +93,8 @@ struct TimelineBoard: View {
 
     var body: some View {
         let dates = (0..<count).map { dashboard.calendar.addDays($0, to: start) }
-        let entries = dashboard.filteredEvents
-        let allDay = dates.map { day in entries.filter { $0.allDay && $0.occurs(on: day, calendar: dashboard.calendar) } }
+        let byDay = DashboardRules.entriesByDay(dashboard.filteredEvents, days: dates, calendar: dashboard.calendar)
+        let allDay = dates.map { day in (byDay[day] ?? []).filter(\.allDay) }
         VStack(spacing: 6) {
             HStack(alignment: .top, spacing: 0) {
                 Color.clear.frame(width: 45, height: 1)
@@ -123,7 +123,7 @@ struct TimelineBoard: View {
                             }
                         }
                         ForEach(dates, id: \.self) { day in
-                            dayTrack(day, entries: entries.filter { !$0.allDay && $0.occurs(on: day, calendar: dashboard.calendar) })
+                            dayTrack(day, entries: (byDay[day] ?? []).filter { !$0.allDay })
                         }
                     }
                 }
@@ -215,12 +215,13 @@ struct ScheduleBoard: View {
 
     var body: some View {
         let entries = filtered ? dashboard.filteredEvents : dashboard.events
-        let dates = (0..<days).map { dashboard.calendar.addDays($0, to: dashboard.focus) }
+        let focus = dashboard.focus
+        let dates = (0..<days).map { dashboard.calendar.addDays($0, to: focus) }
+        let byDay = DashboardRules.entriesByDay(entries, days: dates, calendar: dashboard.calendar)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: design.spacing) {
                 ForEach(dates, id: \.self) { day in
-                    let items = entries.filter { $0.occurs(on: day, calendar: dashboard.calendar) }
-                    if !items.isEmpty {
+                    if let items = byDay[day] {
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
                                 Text(day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
@@ -235,7 +236,7 @@ struct ScheduleBoard: View {
                         .dashboardSurface()
                     }
                 }
-                if !dates.contains(where: { day in entries.contains { $0.occurs(on: day, calendar: dashboard.calendar) } }) {
+                if byDay.isEmpty {
                     ContentUnavailableView("No upcoming events", systemImage: "calendar")
                 }
             }
@@ -253,13 +254,14 @@ struct PerCalendarBoard: View {
         if sources.isEmpty {
             ContentUnavailableView("No calendars selected", systemImage: "calendar")
         } else {
+            let day = dashboard.calendarDay
+            let entries = DashboardRules.entriesByDay(dashboard.events, days: [day], calendar: dashboard.calendar)
+            let bySource = Dictionary(grouping: entries[day] ?? [], by: \.sourceID)
             GeometryReader { geometry in
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: design.spacing) {
                         ForEach(sources) { source in
-                            let events = dashboard.events.filter {
-                                $0.sourceID == source.id && $0.occurs(on: dashboard.calendarDay, calendar: dashboard.calendar)
-                            }
+                            let events = bySource[source.id] ?? []
                             VStack(alignment: .leading, spacing: 8) {
                                 Label(source.title, systemImage: "circle.fill")
                                     .foregroundStyle(design.tint(dashboard.color(for: source.id)))

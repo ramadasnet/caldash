@@ -17,6 +17,14 @@ final class DashboardRulesTests: XCTestCase {
         XCTAssertTrue(days.contains(date(1)))
     }
 
+    func testEntriesByDayPreservesOrderAcrossMidnightAndOmitsEmptyDays() {
+        let overnight = event("late", start: date(13, 23), end: date(15, 1))
+        let holiday = event("holiday", start: date(14), end: date(15), allDay: true)
+        let next = event("next", start: date(17), end: date(17, 2))
+        let grouped = DashboardRules.entriesByDay([holiday, overnight, next], days: [date(14), date(15), date(16)], calendar: calendar)
+        XCTAssertEqual(grouped, [date(14): [holiday, overnight], date(15): [overnight]])
+    }
+
     func testFocusUsesLastTimedEventAndIgnoresReminders() {
         let timed = event("concert", start: date(14, 18), end: date(14, 20))
         XCTAssertEqual(DashboardRules.focusedDay(now: date(14, 19), events: [timed], calendar: calendar), date(14))

@@ -7,13 +7,13 @@ struct OwnedPurchase: Equatable {
 }
 
 /// PRO access from the purchases the user owns. PRO is the paid non-consumable `caldash_pro`.
-/// The free non-consumable `caldash_trial` ("7-day Trial") unlocks PRO for seven days from its purchase,
+/// The free non-consumable `caldash_trial` ("14-day Trial") unlocks PRO for 14 days from its purchase,
 /// as App Store Review Guideline 3.1.1 allows for apps without subscriptions.
 struct ProStatus: Equatable {
     static let proProductID = "caldash_pro"
     static let trialProductID = "caldash_trial"
     static let productIDs = [proProductID, trialProductID]
-    static let trialDays = 7
+    static let trialDays = 14
     static let trialLength: TimeInterval = Double(trialDays) * 86400
 
     enum Phase: Equatable {

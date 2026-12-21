@@ -288,12 +288,17 @@ class LogicTest {
     }
 
     @Test
-    fun trialLastsSevenDays() {
+    fun trialLastsFourteenDays() {
         val install = Instant.parse("2026-12-01T12:00:00Z")
-        val during = Entitlement.of(false, install, install + Duration.ofDays(6))
+        val end = install + Duration.ofDays(14)
+        assertEquals(14, Entitlement.of(false, install, install).trialDaysLeft)
+        assertEquals(14, Entitlement.of(false, install, install.plusSeconds(3599)).trialDaysLeft)
+        assertEquals(7, Entitlement.of(false, install, install + Duration.ofDays(7)).trialDaysLeft)
+        val during = Entitlement.of(false, install, end.minusMillis(1))
         assertTrue(during.unlocked)
         assertEquals(1, during.trialDaysLeft)
-        assertFalse(Entitlement.of(false, install, install + Duration.ofDays(7)).unlocked)
+        assertFalse(Entitlement.of(false, install, end).unlocked)
+        assertEquals(0, Entitlement.of(false, install, end).trialDaysLeft)
         assertTrue(Entitlement.of(true, install, install + Duration.ofDays(30)).unlocked)
     }
 
@@ -304,6 +309,16 @@ class LogicTest {
         startDate = start.atZone(zone).toLocalDate(), endDate = end.minusMillis(1).atZone(zone).toLocalDate(),
     )
     private val holiday = event("h", Instant.parse("2026-12-07T00:00:00Z"), Instant.parse("2026-12-08T00:00:00Z"), allDay = true)
+
+    @Test
+    fun eventsByDayClipsToTheWindowAndKeepsOrderAtMidnight() {
+        val next = dec7.plusDays(1)
+        val spanning = timed(at(22, day = dec7.minusDays(1)), at(10, day = dec7.plusDays(5)))
+        val late = timed(at(21), at(0, day = next))
+        val outside = timed(at(9, day = dec7.plusDays(2)), at(10, day = dec7.plusDays(2)))
+        val grouped = DashboardRules.eventsByDay(listOf(holiday, spanning, late, outside), dec7, 2)
+        assertEquals(mapOf(dec7 to listOf(holiday, spanning, late), next to listOf(spanning)), grouped)
+    }
 
     @Test
     fun dashboardMovesToTomorrowAfterLastEventEnds() {

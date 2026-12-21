@@ -134,7 +134,6 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         observeEvents()
         observeTasks()
         observeWeather()
-        container.billing.connect()
     }
 
     // --- Events -------------------------------------------------------------------------------
@@ -153,12 +152,14 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val today = clock.map { LocalDate.now() }.distinctUntilChanged()
             val range = combine(_nav, today) { n, t -> rangeFor(n, t) }.distinctUntilChanged()
-            val selection = combine(settings.filterNotNull(), entitlement.map { it.unlocked }.distinctUntilChanged()) { s, _ -> s }
+            val selection = combine(settings.filterNotNull(), entitlement) { s, ent ->
+                s.selectedCalendarIds.limitedTo(ent, Entitlement.FREE_CALENDARS) to s.calendarColors
+            }.distinctUntilChanged()
             val changes = _permissionsVersion.flatMapLatest { calendarRepo.changes }
-            combine(range, selection, changes) { r, s, _ -> r to s }.collectLatest { (r, s) ->
+            combine(range, selection, changes) { r, calendars, _ -> r to calendars }.collectLatest { (r, calendars) ->
+                val (selected, colors) = calendars
                 _calendarPermission.value = calendarRepo.hasPermission()
-                val all = calendarRepo.loadCalendars(s.calendarColors)
-                val selected = s.selectedCalendarIds.limitedTo(entitlement.value, Entitlement.FREE_CALENDARS)
+                val all = calendarRepo.loadCalendars(colors)
                 val visible = all.filter { it.id in selected }
                 val events = calendarRepo.withAlerts(calendarRepo.loadEvents(r.first, r.second, visible))
                 _data.value = DataState(all, visible, events, loaded = true)

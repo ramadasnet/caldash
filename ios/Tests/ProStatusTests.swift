@@ -17,9 +17,9 @@ final class ProStatusTests: XCTestCase {
         XCTAssertTrue(status.canStartTrial)
     }
 
-    func testTrialUnlocksProForSevenDaysFromItsPurchase() {
+    func testTrialUnlocksProForFourteenDaysFromItsPurchase() {
         let status = ProStatus(purchases: [trial(start)])
-        let end = start.addingTimeInterval(7 * day)
+        let end = start.addingTimeInterval(14 * day)
         XCTAssertEqual(status.trialEnd, end)
         XCTAssertFalse(status.canStartTrial)
         XCTAssertTrue(status.unlocked(at: start))
@@ -41,6 +41,7 @@ final class ProStatusTests: XCTestCase {
                                            OwnedPurchase(productID: "other", purchaseDate: start)])
         XCTAssertEqual(status.trialStart, start)
         XCTAssertFalse(status.purchased)
-        XCTAssertFalse(status.unlocked(at: start.addingTimeInterval(8 * day)))
+        XCTAssertTrue(status.unlocked(at: start.addingTimeInterval(8 * day)))
+        XCTAssertFalse(status.unlocked(at: start.addingTimeInterval(14 * day)))
     }
 }

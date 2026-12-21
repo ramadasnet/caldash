@@ -5,6 +5,7 @@ import SwiftUI
 struct DashboardView: View {
     @Environment(\.scenePhase) private var scene
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var dashboard = Dashboard.shared
     @State private var settings = false
     @State private var paywall = Dashboard.demoPaywall
@@ -34,7 +35,7 @@ struct DashboardView: View {
                         compact: dashboard.preferences.compact)
     }
     private var controlsVisible: Bool {
-        !dashboard.preferences.autoHideControls || dashboard.now.timeIntervalSince(dashboard.lastTouch) < 5
+        voiceOver || !dashboard.preferences.autoHideControls || dashboard.now.timeIntervalSince(dashboard.lastTouch) < 5
     }
     private var animated: Bool { dashboard.preferences.animates && !reduceMotion }
     private var eventChanges: EventChanges { EventChanges(query: dashboard.query, revision: storeRevision) }
@@ -134,6 +135,7 @@ struct DashboardView: View {
             if newValue != .inactive { sceneRevision += 1 }
             if newValue == .active {
                 touched()
+                dashboard.pro.tick(dashboard.now)
                 lastAlertCheck = dashboard.now
                 refreshSources()
                 Task { await dashboard.alerts.checkDeliveredEventReminders() }

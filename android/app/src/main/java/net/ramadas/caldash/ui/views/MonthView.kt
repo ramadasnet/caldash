@@ -80,12 +80,7 @@ fun MonthView(
         while (gridStart.plusDays(7L * n) <= last) n++
         n
     }
-    val byDay = remember(events, month) {
-        (0 until weeks * 7).associate { i ->
-            val d = gridStart.plusDays(i.toLong())
-            d to events.filter { it.occursOn(d) }
-        }
-    }
+    val byDay = remember(events, gridStart, weeks) { DashboardRules.eventsByDay(events, gridStart, weeks * 7) }
     Column(modifier.card().padding(8.dp.spaced())) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp.spaced())) {
             for (i in 0 until 7) {

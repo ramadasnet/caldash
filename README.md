@@ -53,7 +53,7 @@ The sections below cover Android. See the [iOS guide](ios/README.md) for Apple p
 - **Free and PRO**:
   - The free version shows 1 calendar and 1 task list, and has no weather.
   - PRO is a one-time Google Play purchase of 2.99 EUR. PRO has no calendar or task list limits and adds weather and auto-answer.
-  - Every install gets a 7-day PRO trial. The trial starts at the `firstInstallTime` of the package, so clearing the app data does not restart it.
+  - Every install gets a 14-day PRO trial. The trial starts at the `firstInstallTime` of the package, so clearing the app data does not restart it.
 - **Languages**: English, German, Dutch, French, Spanish and Portuguese (pt-PT). Dates and times use the device locale and its 12-hour or 24-hour setting.
 
 ## Requirements
