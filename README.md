@@ -14,6 +14,7 @@ The sections below cover Android. See the [iOS guide](ios/README.md) for Apple p
   - Today ends when its last timed event ends.
   - If today has all-day events, today ends at 21:00 at the earliest.
   - If today has no events at all, the views show tomorrow straight away.
+  - When tasks are shown on the calendar, an open task that is overdue or due today keeps the views on today. Tasks with no due date don't count.
   - The month grid still marks the real date.
 - **Task display**:
   - Tasks with no due date come first, then tasks ordered by due date. Completed tasks come last.
