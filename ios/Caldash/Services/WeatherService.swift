@@ -13,6 +13,9 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
     @ObservationIgnored private var unknownLocationFailures = 0
     @ObservationIgnored private var nextAttributionAttempt = Date.distantPast
     @ObservationIgnored private var attributionFailures = 0
+    #if DEBUG
+    @ObservationIgnored private var demo = false
+    #endif
     private var cached = UserDefaults.standard.data(forKey: "weather.cache").flatMap {
         try? JSONDecoder().decode(WeatherSnapshot.self, from: $0)
     }
@@ -30,7 +33,18 @@ final class WeatherService: NSObject, @preconcurrency CLLocationManagerDelegate 
         manager.delegate = self
     }
 
+    #if DEBUG
+    /// Demo mode shows sample weather and never asks for location or calls WeatherKit.
+    func showDemo(_ snapshot: WeatherSnapshot) {
+        demo = true
+        cached = snapshot
+    }
+    #endif
+
     func run() async {
+        #if DEBUG
+        if demo { return }
+        #endif
         var nextRefresh = Date.distantPast
         while !Task.isCancelled {
             await loadAttributionIfNeeded()

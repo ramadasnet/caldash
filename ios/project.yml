@@ -3,6 +3,8 @@ options:
   minimumXcodeGenVersion: 2.42.0
   deploymentTarget:
     iOS: "26.0"
+fileGroups:
+  - Caldash.storekit
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -13,8 +15,10 @@ targets:
     platform: iOS
     sources:
       - path: Caldash
-        excludes: [Info.plist, Audio]
+        excludes: [Info.plist, Audio, PrivacyInfo.xcprivacy]
       - path: Caldash/Audio
+        buildPhase: resources
+      - path: Caldash/PrivacyInfo.xcprivacy
         buildPhase: resources
     entitlements:
       path: Caldash/Caldash.entitlements
@@ -23,8 +27,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash
+        # Local builds only. The TestFlight workflow passes the version and build number from the HEAD commit,
+        # and the team from the APPLE_TEAM_ID secret (set DEVELOPMENT_TEAM yourself to run on a device).
         MARKETING_VERSION: "1.26.506"
         CURRENT_PROJECT_VERSION: "21"
+        CODE_SIGN_STYLE: Automatic
         INFOPLIST_FILE: Caldash/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   CaldashTests:
@@ -39,10 +46,32 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Caldash.app/Caldash"
         BUNDLE_LOADER: "$(TEST_HOST)"
+  CaldashUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Caldash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Caldash
 schemes:
   Caldash:
     build:
       targets:
         Caldash: all
+    run:
+      # Local StoreKit testing in Xcode with both in-app purchases; App Store builds ignore it.
+      storeKitConfiguration: Caldash.storekit
     test:
       targets: [CaldashTests]
+  # App Store screenshots of the demo dashboard; see .github/workflows/screenshots.yml.
+  CaldashScreenshots:
+    build:
+      targets:
+        Caldash: all
+        CaldashUITests: [test]
+    test:
+      targets: [CaldashUITests]

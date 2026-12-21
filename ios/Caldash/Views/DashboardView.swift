@@ -7,6 +7,7 @@ struct DashboardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dashboard = Dashboard.shared
     @State private var settings = false
+    @State private var paywall = Dashboard.demoPaywall
     @State private var selection: DashboardSelection?
     @State private var editor: DayEntry?
     @State private var storeRevision = 0
@@ -78,6 +79,7 @@ struct DashboardView: View {
         .animation(animated ? .easeInOut(duration: 0.2) : nil, value: controlsVisible)
         .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in touched() })
         .sheet(isPresented: $settings) { SettingsView(dashboard: dashboard) }
+        .sheet(isPresented: $paywall) { ProPaywall(pro: dashboard.pro) }
         .sheet(item: $selection, onDismiss: openEditor) { item in
             themed {
                 DetailView(dashboard: dashboard, selection: item) { entry in
