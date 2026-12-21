@@ -95,8 +95,12 @@ struct DetailView: View {
     let edit: (DayEntry) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dashboardDesign) private var design
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Entries opened from a day list are pushed, so the system Back button returns to that day.
     @State private var path: [DayEntry] = []
+    /// The task last marked complete here; the sheet then shows it done for a moment and fades out.
+    @State private var completedTask: String?
+    @State private var fading = false
     var body: some View {
         NavigationStack(path: $path) {
             page { content }
@@ -104,6 +108,30 @@ struct DetailView: View {
                     page { entryDetails(entry) }
                 }
         }
+        .opacity(fading ? 0 : 1)
+        .task(id: closingTask) { await closeAfterCompletion() }
+        // Going back from a pushed task to its day cancels the pending close, which would close the whole sheet.
+        .onChange(of: path) {
+            completedTask = nil
+            fading = false
+        }
+    }
+
+    /// The task completed here while it is still done, so marking it incomplete again cancels the close.
+    private var closingTask: String? {
+        completedTask.flatMap { id in dashboard.agenda.reminders.first { $0.id == id }?.completed == true ? id : nil }
+    }
+
+    private func closeAfterCompletion() async {
+        guard let taskID = closingTask, (try? await Task.sleep(for: .seconds(2))) != nil, closingTask == taskID else { return }
+        if dashboard.preferences.animates && !reduceMotion {
+            withAnimation(.easeOut(duration: 0.35)) { fading = true }
+            guard (try? await Task.sleep(for: .seconds(0.35))) != nil, closingTask == taskID else {
+                fading = false
+                return
+            }
+        }
+        dismiss()
     }
 
     private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -216,6 +244,7 @@ struct DetailView: View {
         if dashboard.preferences.allowReminderCompletion,
            dashboard.chosenLists.contains(where: { $0.id == item.sourceID && $0.writable }) {
             Button {
+                completedTask = item.completed ? nil : item.id
                 dashboard.agenda.toggleCompletion(of: item)
             } label: {
                 Label(item.completed ? "Mark incomplete" : "Mark complete", systemImage: "checkmark.circle")

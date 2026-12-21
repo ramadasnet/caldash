@@ -34,16 +34,24 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
     }
 
 
-    fun hasLocationPermission(): Boolean =
+    /** Sample weather of the debug demo mode, returned instead of asking the weather service. */
+    @Volatile private var demo: Weather? = null
+
+    fun startDemo(weather: Weather) {
+        demo = weather
+    }
+
+    fun hasLocationPermission(): Boolean = demo != null ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    fun isConfigured(): Boolean = listOf(BuildConfig.WEATHER_URL, BuildConfig.WEATHER_CLIENT_ID, BuildConfig.WEATHER_KEY).none { it.isBlank() }
+    fun isConfigured(): Boolean = demo != null || listOf(BuildConfig.WEATHER_URL, BuildConfig.WEATHER_CLIENT_ID, BuildConfig.WEATHER_KEY).none { it.isBlank() }
 
     private val cacheFile = File(context.cacheDir, "weather.json")
     private val userAgent = "Ramadas.net / Caldash ${BuildConfig.VERSION_NAME}"
 
     /** The last weather saved on disk, if it is recent enough to show (see [WeatherSchedule.MAX_AGE]). */
     suspend fun cached(now: Instant = Instant.now()): Weather? = withContext(Dispatchers.IO) {
+        demo?.let { return@withContext it }
         runCatching {
             if (!cacheFile.exists()) return@runCatching null
             val o = Json.parseToJsonElement(cacheFile.readText()).jsonObject
@@ -58,6 +66,7 @@ class WeatherRepository(private val context: Context, private val http: OkHttpCl
      * Requests are signed with the client token, which is never sent.
      */
     suspend fun fetch(): Weather {
+        demo?.let { return it }
         if (!isConfigured()) throw IOException("Weather service not configured")
         val location = location() ?: throw IOException("Location unavailable")
         // Two decimals (~1 km) is plenty for a forecast, limits shared precision and improves server cache hits.

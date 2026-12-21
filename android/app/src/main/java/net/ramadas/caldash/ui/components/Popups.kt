@@ -90,6 +90,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.ramadas.caldash.R
 import net.ramadas.caldash.billing.Entitlement
@@ -207,10 +208,28 @@ private fun reminderText(minutes: Int): String = when {
 }
 
 @Composable
-fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onClose: () -> Unit) {
+/** [onToggle] flips the task and reports whether the change was saved. */
+fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: (onSaved: (Boolean) -> Unit) -> Unit, onClose: () -> Unit) {
     val c = Caldash.colors
     val f = LocalFormats.current
     val accent = task.color?.let { Color(it) } ?: c.accent
+    // Once completing the task here is saved, the popup shows the done state for a moment, then fades out.
+    // Undoing it, or a failed save, keeps the popup open; results of earlier toggles are ignored.
+    var savedDone by remember(task.key) { mutableStateOf(false) }
+    var toggles by remember(task.key) { mutableIntStateOf(0) }
+    val closeSoon = savedDone && task.completed
+    LaunchedEffect(task.key, closeSoon) {
+        if (closeSoon) {
+            delay(TASK_DONE_CLOSE_MS)
+            onClose()
+        }
+    }
+    val toggle = {
+        val completing = !task.completed
+        val attempt = ++toggles
+        savedDone = false
+        onToggle { ok -> if (ok && completing && attempt == toggles) savedDone = true }
+    }
     PopupCard(
         accent, onClose,
         header = {
@@ -223,7 +242,7 @@ fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onCl
     ) {
         task.due?.let { DetailLine(Icons.Filled.DateRange, stringResource(R.string.due_date, f.format(f.dayMonthLong, it))) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TaskCheck(task.completed, accent, enabled = canComplete, onToggle = onToggle, size = 24)
+            TaskCheck(task.completed, accent, enabled = canComplete, onToggle = toggle, size = 24)
             Spacer(Modifier.width(14.dp))
             Text(stringResource(if (task.completed) R.string.task_completed else R.string.task_open), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
         }
@@ -233,7 +252,7 @@ fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onCl
         }
         if (canComplete) {
             Button(
-                onClick = onToggle,
+                onClick = toggle,
                 colors = ButtonDefaults.buttonColors(containerColor = c.filled(accent).background, contentColor = c.filled(accent).content),
                 modifier = Modifier.align(Alignment.End).height(48.dp),
             ) {
@@ -244,6 +263,9 @@ fun TaskDetails(task: TaskItem, canComplete: Boolean, onToggle: () -> Unit, onCl
         }
     }
 }
+
+/** How long a task completed in its popup stays visible before the popup closes. */
+private const val TASK_DONE_CLOSE_MS = 2_000L
 
 @Composable
 fun DayDetails(date: LocalDate, today: LocalDate, events: List<CalendarEvent>, onEvent: (CalendarEvent) -> Unit, onClose: () -> Unit) {

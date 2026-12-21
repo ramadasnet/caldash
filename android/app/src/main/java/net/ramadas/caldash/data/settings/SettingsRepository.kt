@@ -10,17 +10,38 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 class SettingsRepository(context: Context) {
     private val store = context.applicationContext.dataStore
 
-    val settings: Flow<Settings> = store.data.map { it.toSettings() }
+    /** Settings of the debug demo mode: shown instead of the saved ones, and changes stay in memory. */
+    private val demo = MutableStateFlow<Settings?>(null)
+
+    // Saved settings read after the demo started are dropped, so they can't replace the demo's.
+    private val saved = store.data.filter { demo.value == null }.map { it.toSettings() }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val settings: Flow<Settings> = demo.flatMapLatest { it?.let(::flowOf) ?: saved }
+
+    fun startDemo(settings: Settings) {
+        demo.value = settings
+    }
 
     suspend fun update(transform: (Settings) -> Settings) {
+        if (demo.value != null) {
+            demo.update { it?.let(transform) }
+            return
+        }
         store.edit { prefs ->
             val old = prefs.toSettings()
             prefs.write(old, transform(old))

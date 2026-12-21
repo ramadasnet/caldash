@@ -330,6 +330,17 @@ class LogicTest {
     )
 
     @Test
+    fun openTasksDueByTodayKeepTodayAfterLastEvent() {
+        val events = listOf(timed(at(9), at(10)))
+        val tomorrow = dec7.plusDays(1)
+        assertEquals(dec7, DashboardRules.effectiveToday(at(18), zone, events, listOf(task("o", dec7.minusDays(2)))))
+        assertEquals(dec7, DashboardRules.effectiveToday(at(23), zone, emptyList(), listOf(task("t", dec7))))
+        // Done, undated and future tasks still let the dashboard move on.
+        val other = listOf(task("d", dec7.minusDays(2), done = true), task("u", null), task("f", tomorrow))
+        assertEquals(tomorrow, DashboardRules.effectiveToday(at(18), zone, events, other))
+    }
+
+    @Test
     fun newlyConnectedSingleGoogleListIsSelected() {
         val existing = Settings(selectedTaskListIds = setOf("ot:x"))
         assertEquals(setOf("ot:x", "g:1"), existing.withSingleGoogleList(listOf("g:1"), unlocked = true).selectedTaskListIds)

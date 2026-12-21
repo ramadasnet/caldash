@@ -93,6 +93,9 @@ struct Preferences: Codable, Equatable {
         set { automation = newValue }
     }
 
+    /// Transitions are on, except with Paper, which imitates e-ink that redraws instantly instead of animating.
+    var animates: Bool { motion && theme != .paper }
+
     func alerts(for source: String) -> CalendarAlerts { calendarAlerts?[source] ?? CalendarAlerts() }
 
     /// Stores `alerts` for `source`, dropping it once nothing differs from the global settings.
