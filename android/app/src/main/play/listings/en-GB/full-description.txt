@@ -32,7 +32,7 @@ SAFE BY DEFAULT
 Caldash is view-only unless you turn on editing, so little hands can't change your schedule. No ads, no tracking, and no account to create.
 
 FREE AND PRO
-The free version shows one calendar and one task list. Caldash PRO is a single one-time purchase with no subscription. It unlocks unlimited calendars and task lists, plus weather. Every install starts with a free 7-day PRO trial.
+The free version shows one calendar and one task list. Caldash PRO is a single one-time purchase with no subscription. It unlocks unlimited calendars and task lists, plus weather. Every install starts with a free 14-day PRO trial.
 
 Available in English, German, Dutch, French, Spanish and Portuguese.
 Requires Android 12 or later. Designed for tablets.

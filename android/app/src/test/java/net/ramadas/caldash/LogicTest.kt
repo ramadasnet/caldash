@@ -288,12 +288,17 @@ class LogicTest {
     }
 
     @Test
-    fun trialLastsSevenDays() {
+    fun trialLastsFourteenDays() {
         val install = Instant.parse("2026-12-01T12:00:00Z")
-        val during = Entitlement.of(false, install, install + Duration.ofDays(6))
+        val end = install + Duration.ofDays(14)
+        assertEquals(14, Entitlement.of(false, install, install).trialDaysLeft)
+        assertEquals(14, Entitlement.of(false, install, install.plusSeconds(3599)).trialDaysLeft)
+        assertEquals(7, Entitlement.of(false, install, install + Duration.ofDays(7)).trialDaysLeft)
+        val during = Entitlement.of(false, install, end.minusMillis(1))
         assertTrue(during.unlocked)
         assertEquals(1, during.trialDaysLeft)
-        assertFalse(Entitlement.of(false, install, install + Duration.ofDays(7)).unlocked)
+        assertFalse(Entitlement.of(false, install, end).unlocked)
+        assertEquals(0, Entitlement.of(false, install, end).trialDaysLeft)
         assertTrue(Entitlement.of(true, install, install + Duration.ofDays(30)).unlocked)
     }
 

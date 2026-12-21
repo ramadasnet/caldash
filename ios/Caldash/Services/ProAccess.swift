@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import StoreKit
 
-/// PRO through StoreKit: the paid non-consumable `caldash_pro`, or the free "7-day Trial" non-consumable
-/// `caldash_trial`, which unlocks PRO for seven days after the user starts it. See `ProStatus`.
+/// PRO through StoreKit: the paid non-consumable `caldash_pro`, or the free "14-day Trial" non-consumable
+/// `caldash_trial`, which unlocks PRO for 14 days after the user starts it. See `ProStatus`.
 @MainActor @Observable
 final class ProAccess {
     private(set) var product: Product?
@@ -11,7 +11,7 @@ final class ProAccess {
     private(set) var status = ProStatus()
     private(set) var message: String?
     private(set) var checkedAt = Date()
-    @ObservationIgnored private var loadingProducts = false
+    private(set) var loadingProducts = false
     #if DEBUG
     /// Skips StoreKit calls and ignores the saved Simulate PRO switch (debug builds launched with `-CaldashDemo`).
     @ObservationIgnored var demo = false
@@ -20,7 +20,7 @@ final class ProAccess {
     var purchased: Bool { status.purchased }
     /// The local App Store price of PRO, once the product has loaded.
     var proPrice: String? { product?.displayPrice ?? demoPrice }
-    var trialAvailable: Bool { trialProduct != nil || demoPrice != nil }
+    var trialAvailable: Bool { (trialProduct != nil && product != nil) || demoPrice != nil }
     var unlocked: Bool { status.unlocked(at: checkedAt) || simulated }
     var phase: ProStatus.Phase { status.phase(at: checkedAt) }
 
@@ -91,8 +91,10 @@ final class ProAccess {
         defer { loadingProducts = false }
         do {
             let products = try await Product.products(for: ProStatus.productIDs)
-            product = products.first { $0.id == ProStatus.proProductID }
-            trialProduct = products.first { $0.id == ProStatus.trialProductID }
+            product = products.first { $0.id == ProStatus.proProductID && $0.type == .nonConsumable }
+            trialProduct = products.first {
+                $0.id == ProStatus.trialProductID && $0.type == .nonConsumable && $0.price == 0
+            }
             message = nil
         } catch {
             if !Task.isCancelled { message = error.localizedDescription }
@@ -108,9 +110,9 @@ final class ProAccess {
         await purchase(product)
     }
 
-    /// "Buys" the free 7-day Trial product. The trial runs from that transaction's purchase date.
+    /// "Buys" the free 14-day Trial product. The trial runs from that transaction's purchase date.
     func startTrial() async {
-        guard let trialProduct, status.canStartTrial else { return }
+        guard let trialProduct, trialAvailable, status.canStartTrial else { return }
         await purchase(trialProduct)
     }
 

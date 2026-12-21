@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// What PRO adds, the free 7-day trial and the one-time PRO purchase. Before the trial starts it states its length,
+/// What PRO adds, the free 14-day trial and the one-time PRO purchase. Before the trial starts it states its length,
 /// what stops working when it ends and what PRO costs afterwards (App Store Review Guideline 3.1.1).
 struct ProPaywall: View {
     let pro: ProAccess
@@ -20,7 +20,7 @@ struct ProPaywall: View {
                         Button("Restore purchases") { run { await pro.restore() } }
                             .buttonStyle(.glass)
                             .disabled(busy)
-                        Text("Restores PRO and the free trial on this device. A restored trial keeps its original end date.")
+                        Text("Restore PRO or your trial with the same Apple Account. A restored trial keeps its original end date.")
                             .font(.footnote).foregroundStyle(.secondary)
                         if let message = pro.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
                     }
@@ -97,6 +97,14 @@ struct ProPaywall: View {
                 Divider()
                 buyButton
             }
+            if !pro.purchased && (pro.proPrice == nil || (pro.status.canStartTrial && !pro.trialAvailable)) {
+                if pro.loadingProducts {
+                    ProgressView("Loading App Store prices…")
+                } else {
+                    Button("Retry loading prices") { run { await pro.loadProductsIfNeeded() } }
+                        .disabled(busy)
+                }
+            }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,17 +114,19 @@ struct ProPaywall: View {
     private var trialOffer: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Try PRO free for \(ProStatus.trialDays) days").font(.headline)
-            Text("The free trial unlocks every PRO feature for \(ProStatus.trialDays) days from the moment you start it. It costs nothing, is not a subscription and ends on its own. You won’t be charged.")
+            Text("Confirm the free purchase in the App Store to start. The trial ends automatically. You won’t be charged.")
                 .font(.subheadline)
             lockNotice(trialRunning: false)
-            if pro.trialAvailable {
+            if pro.trialAvailable, let price = pro.proPrice {
+                Text("Keep PRO with a one-time purchase of \(price). No subscription.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 Button { run { await pro.startTrial() } } label: {
                     Text("Start \(ProStatus.trialDays)-day free trial").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .disabled(busy)
-            } else {
+            } else if !pro.loadingProducts {
                 Text("The free trial isn’t available right now.").font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -138,11 +148,15 @@ struct ProPaywall: View {
                 .controlSize(.large)
                 .disabled(busy)
                 // The trial button is the prominent one while it's on offer.
-                if pro.status.canStartTrial { buy.buttonStyle(.glass) } else { buy.buttonStyle(.glassProminent) }
-                Text("PRO is a one-time purchase of \(price). No subscription and no renewals. Use Restore purchases to unlock it on your other devices with the same Apple Account.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                if pro.status.canStartTrial && pro.trialAvailable {
+                    buy.buttonStyle(.glass)
+                } else {
+                    buy.buttonStyle(.glassProminent)
+                    Text("PRO is a one-time purchase of \(price). No subscription and no renewals.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
-        } else {
+        } else if !pro.loadingProducts {
             Text("Purchase not available right now.").font(.footnote).foregroundStyle(.secondary)
         }
     }

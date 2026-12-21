@@ -11,10 +11,10 @@ data class Entitlement(
     val trialActive: Boolean get() = !purchased && now.isBefore(trialEndsAt)
     val unlocked: Boolean get() = purchased || trialActive
     val trialDaysLeft: Int get() = if (!trialActive) 0 else
-        ((Duration.between(now, trialEndsAt).toHours() + 23) / 24).toInt().coerceAtLeast(1)
+        Duration.between(now, trialEndsAt).minusNanos(1).toDays().toInt() + 1
 
     companion object {
-        val TRIAL: Duration = Duration.ofDays(7)
+        val TRIAL: Duration = Duration.ofDays(14)
         const val FREE_CALENDARS = 1
         const val FREE_TASK_LISTS = 1
 

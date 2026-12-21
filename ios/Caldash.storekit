@@ -25,13 +25,13 @@
       "internalID" : "6740000002",
       "localizations" : [
         {
-          "description" : "Try every PRO feature free for 7 days.",
-          "displayName" : "7-day Trial",
+          "description" : "Try every PRO feature free for 14 days.",
+          "displayName" : "14-day Trial",
           "locale" : "en_US"
         }
       ],
       "productID" : "caldash_trial",
-      "referenceName" : "7-day Trial",
+      "referenceName" : "14-day Trial",
       "type" : "NonConsumable"
     }
   ],

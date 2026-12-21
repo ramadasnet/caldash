@@ -30,11 +30,11 @@ The free tier shows one calendar and one Reminders list, without weather. PRO un
 | Product ID | Type | Reference name | Display name | Price |
 | --- | --- | --- | --- | --- |
 | `caldash_pro` | Non-Consumable | Caldash PRO | Caldash PRO | Paid, one-time (2.99 EUR on Android) |
-| `caldash_trial` | Non-Consumable | 7-day Trial | 7-day Trial | Free (price 0) |
+| `caldash_trial` | Non-Consumable | 14-day Trial | 14-day Trial | Free (price 0) |
 
 Leave Family Sharing off for `caldash_trial`. Submit both purchases for review with the first app version.
 
-The user starts the trial by "buying" `caldash_trial` on the Caldash PRO screen, which is opened from Settings. Before it starts, that screen states the 7-day length, that the trial costs nothing and ends on its own, what stops working when it ends (back to one calendar and one Reminders list, without weather) and the local price of the one-time PRO purchase. The trial runs for 7 days from the verified purchase date of that transaction, so restoring purchases on another device keeps the original end date. PRO is unlocked while the user owns `caldash_pro`, or owns `caldash_trial` and those 7 days have not passed. StoreKit verifies both transactions, and **Restore purchases** restores both. The rules live in `Caldash/Core/ProStatus.swift`.
+The user starts the trial by "buying" `caldash_trial` on the Caldash PRO screen, which is opened from Settings. Before it starts, that screen states the 14-day length, that the trial costs nothing and ends on its own, what stops working when it ends (back to one calendar and one Reminders list, without weather) and the local price of the one-time PRO purchase. The trial runs for 14 days from the verified purchase date of that transaction, so restoring purchases on another device keeps the original end date. PRO is unlocked while the user owns `caldash_pro`, or owns `caldash_trial` and those 14 days have not passed. StoreKit verifies both transactions, and **Restore purchases** restores both. The rules live in `Caldash/Core/ProStatus.swift`.
 
 `Caldash.storekit` holds both products for local testing: the Caldash scheme's Run action uses it, so purchases in the simulator go through Xcode's StoreKit test environment, not the App Store. Debug builds also have a **Simulate PRO** switch in Settings.
 
@@ -100,6 +100,6 @@ in Apple Settings if you want the display to turn off while away.
 | Event countdown popup, sound and do not disturb | Foreground alerts, ten sounds and quiet hours, each overridable per calendar; optional system notifications for the next scheduled alerts, subject to iOS Focus and delivery limits |
 | Always on, Smart, Battery saver | Foreground idle-timer controls using the same event and touch windows |
 | Current conditions and six-day forecast | Apple WeatherKit with coarse location, cache, Celsius/Fahrenheit and Apple Weather attribution |
-| Free tier, PRO and trial | One calendar and one list on the free tier; StoreKit non-consumable for PRO and a free "7-day Trial" non-consumable the user starts, instead of a trial from install |
+| Free tier, PRO and trial | One calendar and one list on the free tier; StoreKit non-consumable for PRO and a free "14-day Trial" non-consumable the user starts, instead of a trial from install |
 
 Not carried over: launcher, app drawer, Android immersive controls, landscape lock, direct Google Tasks OAuth and OpenTasks, forcing individual calendars to sync, waking or locking the device, and permanent cleanup of completed reminders (EventKit does not expose the subtask hierarchy needed to preserve Android’s deletion safeguard). The initial iOS interface is in English; dates, times and numbers respect the device locale.
