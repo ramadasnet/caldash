@@ -166,12 +166,16 @@ final class Dashboard {
         return EventQuery(ranges: DashboardRules.queryRanges(windows, calendar: calendar), ids: Set(chosenCalendars.map(\.id)))
     }
 
+    private func source(for id: String) -> AgendaSource? {
+        agenda.calendars.first { $0.id == id } ?? agenda.lists.first { $0.id == id }
+    }
+
     func title(for id: String) -> String {
-        (agenda.calendars + agenda.lists).first { $0.id == id }?.title ?? ""
+        source(for: id)?.title ?? ""
     }
 
     func color(for id: String) -> UInt32 {
-        preferences.colors[id] ?? (agenda.calendars + agenda.lists).first { $0.id == id }?.color ?? 0x388C75
+        preferences.colors[id] ?? source(for: id)?.color ?? 0x388C75
     }
 
     func choose(_ source: AgendaSource, tasks: Bool, enabled: Bool) {

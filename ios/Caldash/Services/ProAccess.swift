@@ -42,7 +42,7 @@ final class ProAccess {
         #endif
     }
 
-    /// Listens for transaction updates from launch, while the initial refresh loads entitlements and the products.
+    /// Listen from launch. Settings and the paywall load prices when needed.
     func observe() async {
         #if DEBUG
         if demo { return }
@@ -79,14 +79,13 @@ final class ProAccess {
         }
         status = ProStatus(purchases: owned)
         checkedAt = .now
-        await loadProductsIfNeeded()
     }
 
     func loadProductsIfNeeded() async {
         #if DEBUG
         if demo { return }
         #endif
-        guard product == nil || trialProduct == nil, !loadingProducts else { return }
+        guard !purchased, !loadingProducts, product == nil || (status.canStartTrial && trialProduct == nil) else { return }
         loadingProducts = true
         defer { loadingProducts = false }
         do {

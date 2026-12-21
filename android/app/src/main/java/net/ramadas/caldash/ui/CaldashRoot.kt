@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -135,7 +136,7 @@ fun CaldashRoot(
     val weather = weatherState.weather
     val forecast = remember(weather) { weather?.daily?.associateBy { it.date }.orEmpty() }
     val palette = Caldash.colors
-    val tasks = remember(tasksState, settings, entitlement, today, palette) {
+    val tasks = remember(tasksState, settings, entitlement.unlocked, today, palette) {
         vm.visibleTasks(tasksState, settings, entitlement).map { t -> t.color?.let { t.copy(color = palette.tint(it)) } ?: t }
     }
     val showTasks = settings.showTasksPanel && settings.selectedTaskListIds.isNotEmpty() && !settings.tasksOnCalendar
@@ -166,17 +167,20 @@ fun CaldashRoot(
     }
     val onEntry: (CalendarEvent) -> Unit = { e -> e.task?.let { vm.openTask(it) } ?: vm.openEvent(e) }
 
-    // "Auto-hide buttons": the header buttons hide after CONTROLS_AUTO_HIDE_MS without a touch; any touch shows them again.
+    // Honor the user's "Time to take action" setting when hiding the header controls.
     val autoHide = settings.autoHideControls
+    val accessibility = LocalAccessibilityManager.current
     // Taps go through a flow, not composition state, so a touch restarts the timer without recomposing the root.
     val touches = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST) }
     var controlsVisible by remember { mutableStateOf(true) }
-    LaunchedEffect(autoHide, viewMenuOpen, nav.showSettings, nav.showApps) {
+    LaunchedEffect(autoHide, viewMenuOpen, nav.showSettings, nav.showApps, accessibility) {
         controlsVisible = true
         if (autoHide && !viewMenuOpen && !nav.showSettings && !nav.showApps) {
             touches.onStart { emit(Unit) }.collectLatest {
                 controlsVisible = true
-                delay(CONTROLS_AUTO_HIDE_MS)
+                delay(accessibility?.calculateRecommendedTimeoutMillis(
+                    CONTROLS_AUTO_HIDE_MS, containsIcons = true, containsText = true, containsControls = true,
+                ) ?: CONTROLS_AUTO_HIDE_MS)
                 controlsVisible = false
             }
         }

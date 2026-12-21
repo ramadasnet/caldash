@@ -28,6 +28,21 @@ object DashboardRules {
         if (count * row - gap <= available) return count
         return ((available - moreLine) / row).toInt().coerceIn(0, count)
     }
+
+    /** Keep display order and clip multi-day entries to the visible window. */
+    fun eventsByDay(events: List<CalendarEvent>, start: LocalDate, days: Int): Map<LocalDate, List<CalendarEvent>> {
+        val byDay = mutableMapOf<LocalDate, MutableList<CalendarEvent>>()
+        val end = start.plusDays(days.toLong())
+        for (event in events) {
+            var day = maxOf(start, event.startDate)
+            while (day < end && day <= event.endDate) {
+                byDay.getOrPut(day) { mutableListOf() }.add(event)
+                day = day.plusDays(1)
+            }
+        }
+        return byDay
+    }
+
     /** With all-day events and no timed events left, the day ends at this time. */
     val ALL_DAY_CUTOFF: LocalTime = LocalTime.of(21, 0)
 

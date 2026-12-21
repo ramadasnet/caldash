@@ -311,6 +311,16 @@ class LogicTest {
     private val holiday = event("h", Instant.parse("2026-12-07T00:00:00Z"), Instant.parse("2026-12-08T00:00:00Z"), allDay = true)
 
     @Test
+    fun eventsByDayClipsToTheWindowAndKeepsOrderAtMidnight() {
+        val next = dec7.plusDays(1)
+        val spanning = timed(at(22, day = dec7.minusDays(1)), at(10, day = dec7.plusDays(5)))
+        val late = timed(at(21), at(0, day = next))
+        val outside = timed(at(9, day = dec7.plusDays(2)), at(10, day = dec7.plusDays(2)))
+        val grouped = DashboardRules.eventsByDay(listOf(holiday, spanning, late, outside), dec7, 2)
+        assertEquals(mapOf(dec7 to listOf(holiday, spanning, late), next to listOf(spanning)), grouped)
+    }
+
+    @Test
     fun dashboardMovesToTomorrowAfterLastEventEnds() {
         val events = listOf(timed(at(9), at(10)), timed(at(17), at(18, 30)))
         assertEquals(dec7, DashboardRules.effectiveToday(at(18, 29), zone, events))

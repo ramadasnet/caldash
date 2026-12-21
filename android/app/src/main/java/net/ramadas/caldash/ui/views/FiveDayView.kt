@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ramadas.caldash.data.CalendarEvent
+import net.ramadas.caldash.ui.DashboardRules
 import net.ramadas.caldash.data.DailyForecast
 import net.ramadas.caldash.data.settings.TemperatureUnit
 import net.ramadas.caldash.ui.components.EventChip
@@ -77,7 +78,7 @@ fun FiveDayView(
     val gutter = TimeGutter * s
     val zone = ZoneId.systemDefault()
     val dates = (0 until days).map { start.plusDays(it.toLong()) }
-    val perDay = remember(events, start, days) { dates.associateWith { d -> events.filter { it.occursOn(d) } } }
+    val perDay = remember(events, start, days) { DashboardRules.eventsByDay(events, start, days) }
     val timed = remember(perDay) { perDay.mapValues { (_, l) -> l.filter { !it.allDay && it.startDate == it.endDate } } }
     val allDay = remember(perDay) { perDay.mapValues { (_, l) -> l.filter { it.allDay || it.startDate != it.endDate } } }
 

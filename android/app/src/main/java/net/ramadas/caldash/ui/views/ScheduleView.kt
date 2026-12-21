@@ -101,9 +101,13 @@ fun ScheduleView(
 ) {
     val c = Caldash.colors
     val f = LocalFormats.current
-    val grouped = remember(events, today, startDay, now, days, collapseOverdue) {
+    val byDay = remember(events, startDay, days) { DashboardRules.eventsByDay(events, startDay, days) }
+    val grouped = remember(byDay, today, startDay, now, days, collapseOverdue) {
         (0 until days).map { startDay.plusDays(it.toLong()) }
-            .map { d -> d to events.filter { it.occursOn(d) && (d != today || it.allDay || it.end.isAfter(now)) } }
+            .map { d ->
+                val entries = byDay[d].orEmpty()
+                d to if (d == today) entries.filter { it.allDay || it.end.isAfter(now) } else entries
+            }
             .filter { (d, l) -> l.isNotEmpty() || d == startDay }
             .map { (date, entries) ->
                 val (other, overdue) = if (collapseOverdue) DashboardRules.splitScheduleOverdue(entries, date, today) else entries to emptyList()
