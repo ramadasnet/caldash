@@ -13,7 +13,6 @@ struct ProPaywall: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    header
                     features
                     offer
                     VStack(alignment: .leading, spacing: 8) {
@@ -37,19 +36,6 @@ struct ProPaywall: View {
         .environment(\.dashboardDesign, glass)
         .tint(glass.accent)
         .task { await pro.loadProductsIfNeeded() }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: "star.circle.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(glass.accent)
-                .accessibilityHidden(true)
-            Text("Caldash PRO").font(.largeTitle.bold())
-            Text("The whole household on one dashboard.")
-                .font(.callout).foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private var features: some View {
