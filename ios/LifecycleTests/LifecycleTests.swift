@@ -51,7 +51,7 @@ final class LifecycleTests: XCTestCase {
 
     @MainActor func testAwayLinkFromColdLaunchLastsUntilHomeLink() {
         let automation = ["-CaldashDemoAutomation", "YES"]
-        openCold("away", arguments: automation)
+        openCold("away", arguments: automation + ["-integration.isAway", "NO"])
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 30))
         openCold("task-reminders", arguments: automation)
         XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 30))
