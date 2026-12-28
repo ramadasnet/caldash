@@ -107,6 +107,12 @@ final class DeviceAgenda {
     }
 
     func incompleteReminders(ids: Set<String>) async -> [ReminderItem] {
+        #if DEBUG
+        if demo {
+            return DemoAgenda.reminders(now: .now, calendar: .autoupdatingCurrent)
+                .filter { ids.contains($0.sourceID) && !$0.completed }
+        }
+        #endif
         let sources = reminderSources(ids: ids)
         guard !sources.isEmpty else { return [] }
         return await incompleteReminders(in: sources, calendar: .autoupdatingCurrent)

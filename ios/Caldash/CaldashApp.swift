@@ -75,6 +75,7 @@ final class Dashboard {
         preferences = DemoAgenda.preferences(page: defaults.string(forKey: "CaldashDemoPage"),
                                              theme: defaults.string(forKey: "CaldashDemoTheme"),
                                              appearance: defaults.string(forKey: "CaldashDemoAppearance"))
+        preferences.allowsAutomation = defaults.bool(forKey: "CaldashDemoAutomation")
         page = preferences.defaultPage
         agenda.demo = true
         pro.demo = true

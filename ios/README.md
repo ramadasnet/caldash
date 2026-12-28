@@ -15,7 +15,7 @@ open Caldash.xcodeproj
 
 Select the Caldash scheme and an iPad or iPhone simulator in Xcode. Select a development team in **Signing & Capabilities** (or set `DEVELOPMENT_TEAM`) to run on a device. The generated project is intentionally not tracked; run XcodeGen again when the file layout or project settings change.
 
-To run the same unit tests on macOS or Linux without Apple frameworks, install Swift 6.2 or newer and run `swift test` from `ios/`. The **iOS Simulator** GitHub Actions workflow generates the project, builds the app and runs the tests with Xcode.
+To run the same unit tests on macOS or Linux without Apple frameworks, install Swift 6.2 or newer and run `swift test` from `ios/`. The **iOS Simulator** GitHub Actions workflow generates the project, builds the app and runs the tests with Xcode, including the UI tests in `LifecycleTests/`: cold launches through `caldash://` links, links opened while a sheet is up, and trips to the background. They use the demo mode described under [App Store screenshots](#app-store-screenshots).
 
 ## Device setup
 
@@ -61,7 +61,7 @@ The workflow writes the key to a temporary file and deletes it when the job ends
 
 The **App Store screenshots** workflow (`.github/workflows/screenshots.yml`) runs the `CaldashScreenshots` scheme's UI tests on a 6.9-inch iPhone (portrait, 1320 × 2868) and a 13-inch iPad (landscape, 2752 × 2064) and uploads the PNGs as artifacts. Run it from the Actions tab; it also runs when `UITests/` or the workflow change.
 
-The tests launch debug builds with `-CaldashDemo`, which shows sample calendars, reminders and weather instead of the device's data and doesn't save settings. `-CaldashDemoPage`, `-CaldashDemoTheme` and `-CaldashDemoAppearance` pick the view, theme and appearance (for example `-CaldashDemoPage schedule`), and `-CaldashDemoPaywall` opens the Caldash PRO screen on the free tier with a sample price, because UI tests can't serve StoreKit test products to the app. Add the same arguments to the scheme in Xcode to try them in the simulator.
+The tests launch debug builds with `-CaldashDemo`, which shows sample calendars, reminders and weather instead of the device's data and doesn't save settings. `-CaldashDemoPage`, `-CaldashDemoTheme` and `-CaldashDemoAppearance` pick the view, theme and appearance (for example `-CaldashDemoPage schedule`), `-CaldashDemoAutomation YES` allows Home and Away links, and `-CaldashDemoPaywall` opens the Caldash PRO screen on the free tier with a sample price, because UI tests can't serve StoreKit test products to the app. Add the same arguments to the scheme in Xcode to try them in the simulator.
 
 ## Apple Shortcuts and URL automation
 

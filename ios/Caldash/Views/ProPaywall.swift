@@ -33,6 +33,7 @@ struct ProPaywall: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .overdueTaskReminder(EventAlerts.shared)
         .environment(\.dashboardDesign, glass)
         .tint(glass.accent)
         .task { await pro.loadProductsIfNeeded() }

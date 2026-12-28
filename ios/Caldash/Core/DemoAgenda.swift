@@ -4,7 +4,8 @@ import Foundation
 /// Sample calendars, events, reminders and weather around today, for App Store screenshots.
 /// Debug builds launched with `-CaldashDemo` show them instead of EventKit data and never touch saved settings.
 /// Optional launch arguments: `-CaldashDemoPage <DashboardPage>`, `-CaldashDemoTheme <DashboardTheme>`,
-/// `-CaldashDemoAppearance <Appearance>`, and `-CaldashDemoPaywall` to open the PRO screen on the free tier.
+/// `-CaldashDemoAppearance <Appearance>`, `-CaldashDemoAutomation YES` to allow Home and Away links, and
+/// `-CaldashDemoPaywall` to open the PRO screen on the free tier.
 enum DemoAgenda {
     static let argument = "-CaldashDemo"
     static let paywallArgument = "-CaldashDemoPaywall"

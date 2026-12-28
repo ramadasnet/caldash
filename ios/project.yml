@@ -57,6 +57,17 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Caldash
+  CaldashLifecycleTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [LifecycleTests]
+    dependencies:
+      - target: Caldash
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.ramadas.caldash.lifecycletests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Caldash
 schemes:
   Caldash:
     build:
@@ -66,7 +77,7 @@ schemes:
       # Local StoreKit testing in Xcode with both in-app purchases; App Store builds ignore it.
       storeKitConfiguration: Caldash.storekit
     test:
-      targets: [CaldashTests]
+      targets: [CaldashTests, CaldashLifecycleTests]
   # App Store screenshots of the demo dashboard; see .github/workflows/screenshots.yml.
   CaldashScreenshots:
     build:
