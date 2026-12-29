@@ -1,6 +1,7 @@
 package net.ramadas.caldash
 
 import net.ramadas.caldash.billing.Entitlement
+import net.ramadas.caldash.billing.limitedTo
 import net.ramadas.caldash.data.CalendarEvent
 import net.ramadas.caldash.data.WeatherCondition
 import net.ramadas.caldash.data.calendar.CalendarRepository
@@ -288,18 +289,31 @@ class LogicTest {
     }
 
     @Test
-    fun trialLastsFourteenDays() {
+    fun trialLastsThirtyDays() {
         val install = Instant.parse("2026-12-01T12:00:00Z")
-        val end = install + Duration.ofDays(14)
-        assertEquals(14, Entitlement.of(false, install, install).trialDaysLeft)
-        assertEquals(14, Entitlement.of(false, install, install.plusSeconds(3599)).trialDaysLeft)
-        assertEquals(7, Entitlement.of(false, install, install + Duration.ofDays(7)).trialDaysLeft)
+        val end = install + Duration.ofDays(30)
+        assertEquals(30, Entitlement.of(false, install, install).trialDaysLeft)
+        assertEquals(30, Entitlement.of(false, install, install.plusSeconds(3599)).trialDaysLeft)
+        assertEquals(23, Entitlement.of(false, install, install + Duration.ofDays(7)).trialDaysLeft)
         val during = Entitlement.of(false, install, end.minusMillis(1))
         assertTrue(during.unlocked)
         assertEquals(1, during.trialDaysLeft)
         assertFalse(Entitlement.of(false, install, end).unlocked)
         assertEquals(0, Entitlement.of(false, install, end).trialDaysLeft)
-        assertTrue(Entitlement.of(true, install, install + Duration.ofDays(30)).unlocked)
+        assertTrue(Entitlement.of(true, install, install + Duration.ofDays(365)).unlocked)
+    }
+
+    /** The trial used to last 14 days. An install past that gets PRO back, with everything it had selected. */
+    @Test
+    fun endedFourteenDayTrialResumesUntilDayThirty() {
+        val install = Instant.parse("2026-12-01T12:00:00Z")
+        val selected = setOf(1L, 2L, 3L)
+        val resumed = Entitlement.of(false, install, install + Duration.ofDays(20))
+        assertTrue(resumed.trialActive)
+        assertEquals(10, resumed.trialDaysLeft)
+        assertEquals(selected, selected.limitedTo(resumed, Entitlement.FREE_CALENDARS))
+        val ended = Entitlement.of(false, install, install + Duration.ofDays(31))
+        assertEquals(setOf(1L), selected.limitedTo(ended, Entitlement.FREE_CALENDARS))
     }
 
     private val zone = ZoneId.of("Europe/Amsterdam")
