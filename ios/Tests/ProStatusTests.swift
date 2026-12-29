@@ -17,9 +17,9 @@ final class ProStatusTests: XCTestCase {
         XCTAssertTrue(status.canStartTrial)
     }
 
-    func testTrialUnlocksProForFourteenDaysFromItsPurchase() {
+    func testTrialUnlocksProForThirtyDaysFromItsPurchase() {
         let status = ProStatus(purchases: [trial(start)])
-        let end = start.addingTimeInterval(14 * day)
+        let end = start.addingTimeInterval(30 * day)
         XCTAssertEqual(status.trialEnd, end)
         XCTAssertFalse(status.canStartTrial)
         XCTAssertTrue(status.unlocked(at: start))
@@ -27,6 +27,16 @@ final class ProStatusTests: XCTestCase {
         XCTAssertEqual(status.phase(at: start.addingTimeInterval(3 * day)), .trial(ends: end))
         XCTAssertFalse(status.unlocked(at: end))
         XCTAssertEqual(status.phase(at: end.addingTimeInterval(day)), .trialEnded(end))
+    }
+
+    /// The trial used to last 14 days. A trial started before the change that had ended runs again until day 30.
+    func testAnEndedFourteenDayTrialResumesUntilDayThirty() {
+        let status = ProStatus(purchases: [trial(start)])
+        let end = start.addingTimeInterval(30 * day)
+        XCTAssertEqual(status.phase(at: start.addingTimeInterval(20 * day)), .trial(ends: end))
+        XCTAssertTrue(status.unlocked(at: start.addingTimeInterval(20 * day)))
+        XCTAssertFalse(status.canStartTrial)
+        XCTAssertEqual(status.phase(at: start.addingTimeInterval(31 * day)), .trialEnded(end))
     }
 
     func testThePaidPurchaseUnlocksProForGood() {
@@ -42,6 +52,6 @@ final class ProStatusTests: XCTestCase {
         XCTAssertEqual(status.trialStart, start)
         XCTAssertFalse(status.purchased)
         XCTAssertTrue(status.unlocked(at: start.addingTimeInterval(8 * day)))
-        XCTAssertFalse(status.unlocked(at: start.addingTimeInterval(14 * day)))
+        XCTAssertFalse(status.unlocked(at: start.addingTimeInterval(30 * day)))
     }
 }

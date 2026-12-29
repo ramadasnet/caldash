@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// What PRO adds, the free 14-day trial and the one-time PRO purchase. Before the trial starts it states its length,
+/// What PRO adds, the free 30-day trial and the one-time PRO purchase. Before the trial starts it states its length,
 /// what stops working when it ends and what PRO costs afterwards (App Store Review Guideline 3.1.1).
 struct ProPaywall: View {
     let pro: ProAccess
