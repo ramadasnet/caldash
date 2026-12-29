@@ -28,7 +28,7 @@ final class ScreenshotTests: XCTestCase {
     @MainActor func testProScreen() {
         let app = launch(extra: ["-CaldashDemoPaywall"])
         XCTAssertTrue(app.navigationBars["Caldash PRO"].waitForExistence(timeout: 30))
-        let trial = app.buttons["Start 14-day free trial"]
+        let trial = app.buttons["Start 30-day free trial"]
         XCTAssertTrue(trial.waitForExistence(timeout: 10))
         sleep(3)
         XCTAssertTrue(trial.isHittable)

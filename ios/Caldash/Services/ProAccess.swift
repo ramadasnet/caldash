@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import StoreKit
 
-/// PRO through StoreKit: the paid non-consumable `caldash_pro`, or the free "14-day Trial" non-consumable
-/// `caldash_trial`, which unlocks PRO for 14 days after the user starts it. See `ProStatus`.
+/// PRO through StoreKit: the paid non-consumable `caldash_pro`, or the free "30-day Trial" non-consumable
+/// `caldash_trial`, which unlocks PRO for 30 days after the user starts it. See `ProStatus`.
 @MainActor @Observable
 final class ProAccess {
     private(set) var product: Product?
@@ -109,7 +109,7 @@ final class ProAccess {
         await purchase(product)
     }
 
-    /// "Buys" the free 14-day Trial product. The trial runs from that transaction's purchase date.
+    /// "Buys" the free 30-day Trial product. The trial runs from that transaction's purchase date.
     func startTrial() async {
         guard let trialProduct, trialAvailable, status.canStartTrial else { return }
         await purchase(trialProduct)
